@@ -218,7 +218,7 @@ O catálogo de features fica na tabela `features` (alterado só por migration); 
 | `read:activation_token`                                                             | Permite utilizar o fluxo de ativação                                                                          |
 | `create:password_reset`, `update:password_reset`                                    | Pedir a recuperação e trocar a senha pelo link                                                                |
 | `create:migration`, `read:migration`                                                | Aplicar e consultar migrations                                                                                |
-| `read:status:all`                                                                   | Permite incluir a versão do banco na resposta de status                                                       |
+| `read:status:all`                                                                   | Inclui no status a versão do banco e o tempo e o motivo de cada serviço                                       |
 | `read:usage`                                                                        | Consultar o detalhamento de uso das ferramentas e aplicações (`/admin/usage`)                                 |
 | `read:audit`                                                                        | Consultar a trilha de auditoria de banimentos e as migrations aplicadas                                       |
 | `create/update/delete:role`                                                         | Gerenciar os perfis de acesso                                                                                 |

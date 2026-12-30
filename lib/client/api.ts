@@ -14,7 +14,7 @@ import type {
 import type { Position } from "@/models/position.ts";
 import type { RealEstateProperty } from "@/models/real-estate-property.ts";
 import type { Role } from "@/models/role.ts";
-import type { StatusSummary } from "@/models/status.ts";
+import type { ServicesSummary, StatusSummary } from "@/models/status.ts";
 import type { UsageDetail, UsageSummary } from "@/models/usage.ts";
 import type { User } from "@/models/user.ts";
 
@@ -107,6 +107,7 @@ export type PocketSetCards = {
 };
 
 export type StatusReport = StatusSummary;
+export type ServicesReport = ServicesSummary;
 export type UsageOverview = UsageSummary;
 export type UsageReport = UsageDetail;
 

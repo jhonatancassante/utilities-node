@@ -1,4 +1,11 @@
 const SCRYFALL_API_URL = "https://api.scryfall.com";
+// Uma lista curta e fixa, para conferir se o serviço responde.
+export const SCRYFALL_CHECK_URL = SCRYFALL_API_URL + "/catalog/supertypes";
+// A Scryfall recusa pedidos sem estes dois cabeçalhos.
+export const SCRYFALL_HEADERS = {
+  Accept: "application/json;q=0.9,*/*;q=0.8",
+  "User-Agent": "Utilities-MTG-Adventure-Creator/1.0",
+};
 const REQUEST_INTERVAL_IN_MILLISECONDS = 100;
 const REQUEST_TIMEOUT_IN_MILLISECONDS = 8 * 1000; // 8 segundos
 
@@ -126,10 +133,7 @@ async function waitForNextRequest() {
 async function requestRandomCard(query: string): Promise<ScryfallCard> {
   const url = SCRYFALL_API_URL + "/cards/random?q=" + encodeURIComponent(query);
   const response = await fetch(url, {
-    headers: {
-      Accept: "application/json;q=0.9,*/*;q=0.8",
-      "User-Agent": "Utilities-MTG-Adventure-Creator/1.0",
-    },
+    headers: SCRYFALL_HEADERS,
     cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_IN_MILLISECONDS),
   });

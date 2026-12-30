@@ -114,6 +114,38 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /api/v1/status/services:
+    get:
+      tags: [Status]
+      operationId: getServicesStatus
+      summary: Verifica os serviços externos usados pelo servidor
+      description: |
+        Rota pública. O resultado, inclusive a falha, fica guardado por cinco minutos.
+        O tempo de resposta e o motivo só são incluídos quando o usuário autenticado
+        possui a feature read:status:all. O cookie session_id inválido ou expirado é
+        removido, e a consulta continua como visitante anônimo.
+      responses:
+        "200":
+          description: Situação de cada serviço, mesmo com algum fora do ar.
+          headers:
+            Set-Cookie:
+              description: Se o cookie recebido for inválido ou expirado, limpa session_id.
+              schema:
+                type: string
+              example: session_id=invalid; Max-Age=-1; Path=/; HttpOnly; SameSite=Lax
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServicesStatusResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /api/v1/migrations:
     get:
       tags: [Migrations]
@@ -3311,6 +3343,39 @@ components:
         collected_at:
           type: [string, "null"]
           format: date-time
+    ServiceStatus:
+      type: object
+      required: [is_available]
+      properties:
+        is_available:
+          type: boolean
+        response_time_in_milliseconds:
+          type: integer
+          description: Só com read:status:all.
+        reason:
+          type: [string, "null"]
+          description: Motivo da falha. Só com read:status:all.
+
+    ServicesStatusResponse:
+      type: object
+      required: [updated_at, services]
+      properties:
+        updated_at:
+          type: string
+          format: date-time
+        services:
+          type: object
+          required: [email, cloudinary, pocketdecks, scryfall]
+          properties:
+            email:
+              $ref: "#/components/schemas/ServiceStatus"
+            cloudinary:
+              $ref: "#/components/schemas/ServiceStatus"
+            pocketdecks:
+              $ref: "#/components/schemas/ServiceStatus"
+            scryfall:
+              $ref: "#/components/schemas/ServiceStatus"
+
     StatusResponse:
       type: object
       required: [updated_at, dependencies]

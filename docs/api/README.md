@@ -17,6 +17,7 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | Método   | Caminho                                                           | Acesso                                                                                         |
 | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `GET`    | `/api/v1/status`                                                  | Público; detalhes de versão condicionados a `read:status:all`                                  |
+| `GET`    | `/api/v1/status/services`                                         | Público; tempo e motivo condicionados a `read:status:all`                                      |
 | `GET`    | `/api/v1/migrations`                                              | Feature `read:migration`                                                                       |
 | `POST`   | `/api/v1/migrations`                                              | Feature `create:migration`                                                                     |
 | `POST`   | `/api/v1/users`                                                   | Feature `create:user` (visitante padrão)                                                       |
@@ -95,7 +96,7 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 
 ## Autorização e erros
 
-O middleware `injectAnonymousOrUser` injeta o visitante quando não há cookie ou carrega o usuário associado a uma sessão válida; se um cookie for inválido ou expirado, a requisição termina em `401`. O middleware `injectUserOrAnonymousOnInvalidSession` é mais tolerante: em `POST /api/v1/sessions`, `DELETE /api/v1/sessions`, `POST /api/v1/login-codes/{login_code_id}`, `POST /api/v1/users`, `GET /api/v1/users/{username}`, `PATCH /api/v1/activations/{token_id}`, `PATCH /api/v1/email-changes/{token_id}`, `/api/v1/password-resets` (todas), `GET /api/v1/status`, `GET /api/v1/entertainment/mtg-adventure`, `POST /api/v1/usage/*` e `GET /api/v1/usage/summary`, limpa o cookie inválido e continua como visitante anônimo. Essa tolerância não transforma o logout em operação pública: `DELETE /api/v1/sessions` ainda exige uma sessão válida. O middleware `canRequest(feature)` verifica a permissão exigida pelo endpoint. A autorização de atualização também compara o identificador do usuário autenticado com o recurso solicitado.
+O middleware `injectAnonymousOrUser` injeta o visitante quando não há cookie ou carrega o usuário associado a uma sessão válida; se um cookie for inválido ou expirado, a requisição termina em `401`. O middleware `injectUserOrAnonymousOnInvalidSession` é mais tolerante: em `POST /api/v1/sessions`, `DELETE /api/v1/sessions`, `POST /api/v1/login-codes/{login_code_id}`, `POST /api/v1/users`, `GET /api/v1/users/{username}`, `PATCH /api/v1/activations/{token_id}`, `PATCH /api/v1/email-changes/{token_id}`, `/api/v1/password-resets` (todas), `GET /api/v1/status`, `GET /api/v1/status/services`, `GET /api/v1/entertainment/mtg-adventure`, `POST /api/v1/usage/*` e `GET /api/v1/usage/summary`, limpa o cookie inválido e continua como visitante anônimo. Essa tolerância não transforma o logout em operação pública: `DELETE /api/v1/sessions` ainda exige uma sessão válida. O middleware `canRequest(feature)` verifica a permissão exigida pelo endpoint. A autorização de atualização também compara o identificador do usuário autenticado com o recurso solicitado.
 
 Os erros seguem o formato:
 
@@ -144,6 +145,26 @@ Verifica a conectividade com o banco de dados. A página `/status` consulta o en
 ```
 
 Com `read:status:all`, a resposta inclui também `dependencies.database.version`. A rota é pública. Se a requisição trouxer um cookie `session_id` inválido ou expirado, a API o remove e continua como visitante anônimo. Se a consulta ao banco falhar, a API responde `503`.
+
+## `GET /api/v1/status/services`
+
+Verifica os serviços externos que o servidor usa: e-mail (SMTP), Cloudinary, PocketDecks e Scryfall. Responde `200` mesmo com um serviço fora do ar. Cada verificação espera até cinco segundos, e o resultado, inclusive a falha, fica guardado por cinco minutos; `updated_at` diz quando ela aconteceu. Os serviços que o navegador usa direto (MarkItDown, ViaCEP e IBGE) são verificados pela própria página `/status`.
+
+**Resposta 200 para visitante ou usuário sem `read:status:all`:**
+
+```json
+{
+  "updated_at": "2026-12-30T13:06:00.000Z",
+  "services": {
+    "email": { "is_available": true },
+    "cloudinary": { "is_available": true },
+    "pocketdecks": { "is_available": true },
+    "scryfall": { "is_available": false }
+  }
+}
+```
+
+Com `read:status:all`, cada serviço traz também `response_time_in_milliseconds` e `reason` (o motivo da falha, ou `null`). A rota é pública e trata o cookie inválido como `GET /api/v1/status`.
 
 ## `GET /api/v1/migrations`
 
@@ -470,7 +491,7 @@ As duas rotas exigem `create:markdown_conversion`. `GET /api/v1/markitdown/quota
 - O limite de tentativas é por IP e, em alguns casos, por IP e e-mail ou por conta (veja [Autenticação](../authentication.md#limite-de-tentativas)); não há captcha.
 - A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.ts`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
-- A rota de status é pública. A feature `read:status:all` controla apenas a inclusão da versão do banco.
+- A rota de status é pública. A feature `read:status:all` controla apenas a inclusão da versão do banco e do tempo e do motivo de cada serviço.
 - Dar features avulsas exige `update:user:features`, e dar um perfil de acesso, `update:user:role`; a edição de dados gerais continua exigindo `update:user:others`. Nenhuma delas alcança contas de [nível](../authentication.md#níveis) igual ou maior. As features ocultas (`is_visible = false`) não podem ser dadas; as que a conta já tem são mantidas.
 - Contas banidas não conseguem iniciar sessão; sessões existentes são expiradas no banimento. O desbanimento não restaura sessões anteriores.
 - `read:audit` permite consultar os eventos de banimento e desbanimento e o histórico de migrations aplicadas, sem conceder acesso às demais operações administrativas.

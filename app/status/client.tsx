@@ -2,13 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
+
 import AdminBackButton from "@/components/AdminBackButton";
+import Container from "@/components/Container";
 import Layout from "@/components/Layout";
+import ErrorAlert from "@/components/ErrorAlert";
+import PageCard from "@/components/PageCard";
+import ServicesStatus, { useServicesReport } from "@/components/ServicesStatus";
+import { Badge } from "@/components/ui/badge";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import site from "@/configs/site.ts";
 import type { StatusReport } from "@/lib/client/api.ts";
 import { goBack } from "@/lib/client/navigation.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
 
 const REFRESH_INTERVAL_IN_MILLISECONDS = 5 * 1000; // 5 segundos
 
@@ -22,173 +34,117 @@ async function fetchAPI(key: string): Promise<StatusReport> {
 
 function StatusPage() {
   const router = useRouter();
-  const { isLoading, data, error } = useSWR<StatusReport, Error>(
-    "/api/v1/status",
-    fetchAPI,
-    {
-      refreshInterval: REFRESH_INTERVAL_IN_MILLISECONDS,
-    },
+  const { isLoading, data, error } = useSWR("/api/v1/status", fetchAPI, {
+    refreshInterval: REFRESH_INTERVAL_IN_MILLISECONDS,
+  });
+  const { data: servicesReport } = useServicesReport();
+  const hasServiceDown = Object.values(servicesReport?.services ?? {}).some(
+    (service) => !service.is_available,
   );
-  const isWarning = isLoading;
-
-  const statusBadgeText = error
-    ? "ERRO NO SISTEMA"
-    : isWarning
-      ? "CARREGANDO..."
-      : "SISTEMA OPERACIONAL";
-  const statusBadgeClass = error
-    ? styles.badgeError
-    : isWarning
-      ? styles.badgeWarning
-      : styles.badgeSuccess;
+  const badge = error
+    ? ({ label: "Fora do ar", variant: "destructive" } as const)
+    : isLoading
+      ? ({ label: "Verificando...", variant: "secondary" } as const)
+      : hasServiceDown
+        ? ({ label: "Funcionando em parte", variant: "warning" } as const)
+        : ({ label: "Funcionando", variant: "success" } as const);
 
   return (
     <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section className={`${shared.card} ${styles.card}`}>
-          <AdminBackButton
-            label="Voltar à página anterior"
-            onClick={() => goBack(router)}
-          />
+      <Container>
+        <div className="grid w-full max-w-155 gap-6">
+          <PageCard>
+            <AdminBackButton
+              label="Voltar à página anterior"
+              onClick={() => goBack(router)}
+            />
 
-          <div className={styles.header}>
-            <h1>Status do sistema</h1>
-            <span className={`${shared.badge} ${statusBadgeClass}`}>
-              {statusBadgeText}
-            </span>
-          </div>
+            <div className="text-center">
+              {/* Espaço para o botão de voltar, que flutua sobre o canto do cartão. */}
+              <h1 className="mb-5 px-13 text-4xl leading-tight max-sm:text-3xl">
+                Status do sistema
+              </h1>
+              <Badge
+                variant={badge.variant}
+                className="mb-4.5 h-7 px-3 font-mono"
+              >
+                {badge.label}
+              </Badge>
+            </div>
 
-          <UpdatedAt
-            isLoading={isLoading}
-            error={error}
-            data={data?.updated_at}
-          />
+            <p className="mb-6 text-center text-md leading-relaxed text-muted-foreground">
+              <strong>Última atualização:</strong>{" "}
+              {error
+                ? "Falha ao obter última atualização"
+                : data
+                  ? new Date(data.updated_at).toLocaleString("pt-BR")
+                  : "Carregando..."}
+            </p>
 
-          <DatabaseStatus
-            isLoading={isLoading}
-            error={error}
-            data={data?.dependencies?.database}
-          />
+            {error ? (
+              <ErrorAlert>
+                Não foi possível conectar ao banco de dados.
+              </ErrorAlert>
+            ) : (
+              <DatabaseStatus data={data?.dependencies.database} />
+            )}
 
-          <small>{site.name} · Atualização automática a cada 5s</small>
-        </section>
-      </main>
+            <small className="mt-6 block text-center font-mono text-xs text-muted-foreground">
+              {site.name}: atualização automática a cada 5s
+            </small>
+          </PageCard>
+          <ServicesStatus />
+        </div>
+      </Container>
     </Layout>
   );
 }
 
-export default StatusPage;
-
-type MetricProps<Data> = { isLoading: boolean; error?: Error; data?: Data };
-
-function UpdatedAt({ isLoading, error, data }: MetricProps<string>) {
-  let updatedAtText = "Carregando...";
-
-  if (error) {
-    updatedAtText = "Falha ao obter última atualização";
-  } else if (!isLoading && data) {
-    updatedAtText = new Date(data).toLocaleString("pt-BR");
-  }
-
-  return (
-    <p className={styles.secondaryText}>
-      <strong>Última atualização:</strong> {updatedAtText}
-    </p>
-  );
-}
-
-const STATUS = {
-  success: {
-    tag: styles.tagSuccess,
-    badge: styles.valueBadgeSuccess,
-    label: "OK",
-  },
-  warning: {
-    tag: styles.tagWarning,
-    badge: styles.valueBadgeWarning,
-    label: "ATENÇÃO",
-  },
-  error: {
-    tag: styles.tagError,
-    badge: styles.valueBadgeError,
-    label: "FALHA",
-  },
-};
-
-const hasValue = <Value,>(value: Value): value is NonNullable<Value> =>
-  value !== null && value !== undefined;
-
-function MetricRow({
-  title,
-  value,
-  isWarning = false,
-}: {
-  title: string;
-  value?: string | number;
-  isWarning?: boolean;
-}) {
-  const status = !hasValue(value) ? "error" : isWarning ? "warning" : "success";
-  const { tag, badge, label } = STATUS[status];
-
-  return (
-    <div className={styles.metricRow}>
-      <span>
-        <span className={tag}>{label}</span>
-        <strong>{title}</strong>
-      </span>
-      <span className={`${styles.valueBadge} ${badge}`}>
-        {hasValue(value) ? value : "N/A"}
-      </span>
-    </div>
-  );
-}
-
+// Sem `data`, os números ainda estão carregando.
 function DatabaseStatus({
-  isLoading,
-  error,
   data,
-}: MetricProps<StatusReport["dependencies"]["database"]>) {
-  const {
-    version,
-    max_connections: max,
-    opened_connections: opened,
-  } = data ?? {};
-  const isHighLoad = hasValue(opened) && hasValue(max) && opened / max > 0.8;
-
-  if (error) {
-    return (
-      <div className={styles.metricsBoxError}>
-        <p>Não foi possível conectar ao banco de dados.</p>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className={styles.metricsBox}>
-        <div className={styles.progress}>
-          <div className={styles.progressBar}></div>
-        </div>
-        <p style={{ textAlign: "center", margin: 0 }}>
-          Carregando métricas do banco de dados...
-        </p>
-      </div>
-    );
-  }
+}: {
+  data?: StatusReport["dependencies"]["database"];
+}) {
+  const isNearLimit =
+    data && data.opened_connections / data.max_connections > 0.8;
+  const metrics = [
+    { title: "Versão", value: data?.version },
+    { title: "Máximo de conexões", value: data?.max_connections },
+    {
+      title: "Conexões abertas",
+      value: data?.opened_connections,
+      isWarning: isNearLimit,
+    },
+    // A versão só vem para quem pode ver.
+  ].filter(({ value }) => !data || value !== undefined);
 
   return (
-    <div className={styles.metricsBox}>
-      <div className={styles.metricsBoxTitle}>
-        <strong>Banco de dados</strong>
-      </div>
-
-      {version && <MetricRow title="Versão" value={version} />}
-      <MetricRow title="Máximo de conexões" value={max} />
-      <MetricRow
-        title="Conexões abertas"
-        value={opened}
-        isWarning={isHighLoad}
-      />
-    </div>
+    <section aria-labelledby="database-heading">
+      <h2 id="database-heading" className="mb-3 text-center text-lg">
+        Banco de dados
+      </h2>
+      <ItemGroup>
+        {metrics.map(({ title, value, isWarning }) => (
+          <Item key={title} variant="muted" size="sm" role="listitem">
+            <ItemContent>
+              <ItemTitle>{title}</ItemTitle>
+            </ItemContent>
+            <ItemActions>
+              {value === undefined ? (
+                <Skeleton className="h-5 w-14" />
+              ) : (
+                <Badge variant={isWarning ? "warning" : "success"}>
+                  {isWarning && "Atenção: "}
+                  {value}
+                </Badge>
+              )}
+            </ItemActions>
+          </Item>
+        ))}
+      </ItemGroup>
+    </section>
   );
 }
+
+export default StatusPage;

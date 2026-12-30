@@ -238,4 +238,9 @@ async function deleteProfilePhoto(publicId: string) {
   }
 }
 
-export { uploadProfilePhoto, deleteProfilePhoto };
+// Confere o endereço e as credenciais, sem tocar nas fotos.
+async function checkConnection() {
+  await getCloudinary().api.ping();
+}
+
+export { uploadProfilePhoto, deleteProfilePhoto, checkConnection };
