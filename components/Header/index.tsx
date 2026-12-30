@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Wrench } from "lucide-react";
@@ -15,6 +16,7 @@ import site from "@/configs/site.ts";
 import { tools, TOOLS_BASE_PATH } from "@/configs/tools.ts";
 import useUser from "@/hooks/use-user.ts";
 import { showError } from "@/lib/client/feedback.ts";
+import { REMEMBERED_USER_KEY } from "@/lib/client/remembered-user.ts";
 import session from "@/lib/client/session.ts";
 import AccountMenu from "./AccountMenu.tsx";
 import MainMenu, { type MenuLink, type MenuProps } from "./MainMenu.tsx";
@@ -28,8 +30,22 @@ const AUTH_LINKS: MenuLink[] = [
 function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, expectedUser, isLoading, clearUser } = useUser();
+  const { user, expectedUser, isLoading, clearUser, refreshUser } = useUser();
   const isVisitor = !isLoading && user === null;
+
+  // Entrar ou sair em outra aba muda o usuário lembrado, e o navegador avisa as
+  // demais: elas perguntam ao servidor quem está conectado agora.
+  useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      // Sem `key`, o navegador apagou todos os dados do site.
+      if (event.key === REMEMBERED_USER_KEY || event.key === null) {
+        refreshUser();
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [refreshUser]);
 
   const menu: MenuProps = {
     pathname,
