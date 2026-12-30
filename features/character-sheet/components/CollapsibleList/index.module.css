@@ -5,11 +5,11 @@
 
 .group h4 {
   margin: 0 0 8px;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
 }
 
 .group h4 span {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   font-weight: 500;
 }
 
@@ -22,13 +22,13 @@
 }
 
 .item {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
 }
 
 .item[open] {
-  border-color: var(--accent);
+  border-color: var(--primary);
 }
 
 .item summary {
@@ -46,7 +46,7 @@
 
 .item summary::after {
   margin-left: auto;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   content: "▾";
   transition: transform 0.2s ease;
 }
@@ -56,8 +56,8 @@
 }
 
 .item summary:focus-visible {
-  border-radius: var(--radius-md);
-  outline: 2px solid var(--accent);
+  border-radius: 10px;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -71,16 +71,16 @@
   flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-12);
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
 .content {
   padding: 0 12px 12px;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -93,13 +93,13 @@
 }
 
 .details {
-  color: var(--text-primary);
+  color: var(--foreground);
   font-weight: 600;
 }
 
 .empty,
 .muted {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }

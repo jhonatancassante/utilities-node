@@ -5,12 +5,12 @@
 
 .summary,
 .description {
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
 .error {
-  color: var(--danger);
-  font-size: var(--fs-13);
+  color: var(--destructive);
+  font-size: 0.8125rem;
 }

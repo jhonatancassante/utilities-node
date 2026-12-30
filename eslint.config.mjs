@@ -3,6 +3,7 @@ import globals from "globals";
 import json from "@eslint/json";
 import markdown from "@eslint/markdown";
 import css from "@eslint/css";
+import { tailwind4 } from "tailwind-csstree";
 import { defineConfig } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
@@ -68,6 +69,11 @@ export default defineConfig([
       ...css.configs.recommended.rules,
       "css/no-invalid-properties": ["error", { allowUnknownVariables: true }],
     },
+  },
+  {
+    files: ["styles/globals.css"],
+    language: "css/css",
+    languageOptions: { customSyntax: tailwind4 },
   },
   prettier,
   {

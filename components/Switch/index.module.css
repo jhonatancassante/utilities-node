@@ -21,8 +21,8 @@
   width: 46px;
   height: 26px;
   border-radius: 20px;
-  background: var(--input-border);
-  transition: background-color var(--transition-fast);
+  background: var(--input);
+  transition: background-color 0.18s ease;
 }
 
 .switchControl > span::after {
@@ -32,13 +32,13 @@
   height: 20px;
   margin: 3px;
   border-radius: 50%;
-  background: var(--knob);
-  transition: transform var(--transition-fast);
-  box-shadow: var(--shadow-sm);
+  background: #ffffff;
+  transition: transform 0.18s ease;
+  box-shadow: var(--elevation-sm);
 }
 
 .switchControl input:checked + span {
-  background: var(--accent);
+  background: var(--primary);
 }
 
 .switchControl input:checked + span::after {
@@ -46,7 +46,7 @@
 }
 
 .switchControl input:focus-visible + span {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 

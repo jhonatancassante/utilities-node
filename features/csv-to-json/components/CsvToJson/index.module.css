@@ -2,17 +2,17 @@
 
 .settingHint {
   margin: 0 0 10px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
 .headerLineList {
   max-height: 220px;
   overflow-y: auto;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
 }
 
 .headerLineItem {
@@ -21,10 +21,10 @@
   align-items: flex-start;
   gap: 10px;
   padding: 9px 12px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
   cursor: pointer;
-  font-size: var(--fs-13);
-  transition: background-color var(--transition-fast);
+  font-size: 0.8125rem;
+  transition: background-color 0.18s ease;
 }
 
 .headerLineItem:last-child {
@@ -33,11 +33,11 @@
 
 .headerLineItem:hover,
 .headerLineItem.selected {
-  background: var(--accent-soft);
+  background: var(--accent);
 }
 
 .headerLineItem.selected {
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .headerLineItem input {
@@ -53,14 +53,14 @@
 }
 
 .headerLineItem:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
 
 .lineNumber {
   min-width: 22px;
   flex: 0 0 auto;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   font-family: var(--font-mono);
   text-align: right;
 }
@@ -68,18 +68,18 @@
 .lineNumber::after {
   content: "—";
   margin-left: 8px;
-  color: var(--text-faint);
+  color: var(--muted-foreground);
 }
 
 .selected .lineNumber,
 .selected .lineText {
-  color: var(--accent);
+  color: var(--primary);
   font-weight: 600;
 }
 
 .lineText {
   min-width: 0;
   overflow-wrap: anywhere;
-  color: var(--text-primary);
+  color: var(--foreground);
   font-family: var(--font-mono);
 }

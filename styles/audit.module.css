@@ -5,22 +5,22 @@
   display: grid;
   gap: 5px;
   padding: 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
   text-align: center;
 }
 
 .summary strong {
-  color: var(--text-primary);
-  font-size: var(--fs-24);
+  color: var(--foreground);
+  font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
 
 .summary span,
 .footnote {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .footnote {

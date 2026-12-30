@@ -19,12 +19,12 @@
   gap: 9px;
   margin-bottom: 18px;
   padding: 8px 14px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--bg-card);
-  color: var(--accent);
+  background: var(--card);
+  color: var(--primary);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -39,8 +39,8 @@
 .hero > p {
   max-width: 650px;
   margin: 0 auto;
-  color: var(--text-secondary);
-  font-size: var(--fs-16);
+  color: var(--muted-foreground);
+  font-size: 1rem;
   line-height: 1.8;
 }
 
@@ -54,11 +54,11 @@
 
 .dismiss {
   padding: 6px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -70,7 +70,7 @@
 
 .loading {
   margin: 40px 0;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   text-align: center;
 }
 

@@ -7,7 +7,7 @@
 }
 
 .field > span {
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   font-weight: 650;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .compact > span {
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
 }
 
 .optionDetails {
@@ -27,8 +27,8 @@
 }
 
 .missingRequirements {
-  color: var(--danger);
-  font-size: var(--fs-12);
+  color: var(--destructive);
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -46,18 +46,18 @@
   justify-content: space-between;
   gap: 12px;
   padding: 9px 11px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
   cursor: pointer;
   font: inherit;
   text-align: left;
 }
 
 .powerChoiceTrigger:focus-visible {
-  border-color: var(--accent);
-  outline: 2px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in srgb, var(--primary) 18%, transparent);
   outline-offset: 1px;
 }
 
@@ -69,17 +69,17 @@
 .powerChoiceMenu {
   position: absolute;
   scroll-margin-bottom: 16px;
-  z-index: var(--z-raised);
+  z-index: 10;
   top: calc(100% + 4px);
   right: 0;
   left: 0;
   display: grid;
   max-height: 320px;
   overflow-y: auto;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--elevation-md);
 }
 
 .optionRow {
@@ -90,7 +90,7 @@
 
 .optionRow,
 .powerChoiceMenu > .powerChoiceOption {
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
 }
 
 .powerChoiceOption {
@@ -101,7 +101,7 @@
   padding: 9px 11px;
   border: 0;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--foreground);
   cursor: pointer;
   font: inherit;
   text-align: left;
@@ -113,7 +113,7 @@
 
 .optionRow:hover:has(.powerChoiceOption:enabled),
 .powerChoiceOption:hover:not(:disabled) {
-  background: var(--bg-primary);
+  background: var(--background);
 }
 
 .powerChoiceOption:disabled {
@@ -125,14 +125,14 @@
   width: 100%;
   padding: 9px 11px;
   border: 0;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
   font: inherit;
 }
 
 .powerChoiceSearch:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--primary) 30%, transparent);
   outline-offset: -2px;
 }
 
@@ -141,7 +141,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -153,8 +153,8 @@
 
 .selectedGuide {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -162,7 +162,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--primary);
   cursor: pointer;
   font: inherit;
   font-weight: 650;
@@ -171,15 +171,15 @@
 }
 
 .selectedGuide button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
 .optionDescription {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -188,6 +188,6 @@
 .noResults {
   margin: 0;
   padding: 12px;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }

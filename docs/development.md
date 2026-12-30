@@ -87,7 +87,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 
 As páginas de ferramentas seguem a estrutura `app/tools/<slug>/page.tsx`, com componentes e lógica isolados em `features/<slug>/`. Para adicionar uma ferramenta, atualizar seu status ou conhecer os componentes compartilhados, consulte o [guia Adicionando uma nova ferramenta](adding-tools.md).
 
-O Gerador de QR Code executa a validação da URL e a renderização no navegador. A captura para PNG usa `html2canvas`, importado dinamicamente para não incluir a dependência no carregamento inicial.
+O Gerador de QR Code executa a validação da URL e a renderização no navegador. A captura para PNG usa `html2canvas-pro`, importado dinamicamente para não incluir a dependência no carregamento inicial.
 
 O Unificador de PDF combina dois ou mais arquivos com `pdf-lib`, ordena os nomes com comparação numérica natural e oferece a inclusão de uma página em branco ao final de cada arquivo com quantidade ímpar de páginas. O processamento também ocorre no navegador.
 

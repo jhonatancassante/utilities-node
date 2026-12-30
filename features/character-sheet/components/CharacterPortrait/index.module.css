@@ -5,11 +5,11 @@
   flex: 0 0 auto;
   place-items: center;
   overflow: hidden;
-  border: 2px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-32);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 2rem;
   font-weight: 800;
 }
 
@@ -22,5 +22,5 @@
 .small {
   width: 64px;
   height: 64px;
-  font-size: var(--fs-24);
+  font-size: 1.5rem;
 }

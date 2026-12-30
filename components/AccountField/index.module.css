@@ -9,14 +9,14 @@
 
 .invalid,
 .invalid:focus-visible {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 1px var(--danger);
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 1px var(--destructive);
 }
 
 .hint {
   display: block;
   margin-top: 6px;
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.5;
 }

@@ -1,12 +1,12 @@
 .panel {
   margin: 0 auto 24px;
   max-width: 860px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
   padding: 20px 24px;
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
-  color: var(--text-primary);
+  background: var(--card);
+  box-shadow: var(--elevation-sm);
+  color: var(--foreground);
 }
 
 .heading {
@@ -18,25 +18,25 @@
 
 .panel h2 {
   margin: 0 0 10px;
-  font-size: var(--fs-18);
+  font-size: 1.125rem;
 }
 
 .counter {
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .muted {
   margin: 0 0 10px;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
 .error {
   margin: 0 0 10px;
-  color: var(--danger);
-  font-size: var(--fs-14);
+  color: var(--destructive);
+  font-size: 0.875rem;
 }
 
 .list {
@@ -53,8 +53,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   padding: 12px 14px;
 }
 
@@ -66,13 +66,13 @@
 
 .info .muted {
   margin: 0;
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
 }
 
 .badge {
   margin-left: 8px;
-  color: var(--accent);
-  font-size: var(--fs-12);
+  color: var(--primary);
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

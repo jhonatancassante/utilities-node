@@ -7,14 +7,14 @@
 }
 .header h1 {
   margin: 0 0 10px;
-  color: var(--text-primary);
-  font-size: var(--fs-28);
+  color: var(--foreground);
+  font-size: 1.75rem;
 }
 .header p {
   max-width: 620px;
   margin: 0 auto;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 .feedback {
@@ -27,8 +27,8 @@
 .counter {
   display: block;
   margin-top: 6px;
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   text-align: right;
 }
 .actions {
@@ -39,6 +39,6 @@
 }
 .empty {
   padding: 24px;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   text-align: center;
 }

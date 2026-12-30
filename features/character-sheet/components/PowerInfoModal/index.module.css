@@ -1,5 +1,5 @@
 .text {
   margin: 0;
-  color: var(--text-primary);
+  color: var(--foreground);
   line-height: 1.6;
 }

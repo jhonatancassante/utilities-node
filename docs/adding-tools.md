@@ -101,7 +101,7 @@ O Gerador de QR Code demonstra a organização adotada:
 - Lógica auxiliar: `features/qr-code/lib/url.ts` e `download.ts`.
 - Testes: `tests/unit/features/qr-code/lib/`.
 
-A ferramenta valida e normaliza URLs HTTP/HTTPS, permite personalizar as cores do código, do fundo, da borda e do texto, e gera o download de uma imagem PNG. A dependência `html2canvas` é importada dinamicamente, pois a captura do componente depende do DOM do navegador.
+A ferramenta valida e normaliza URLs HTTP/HTTPS, permite personalizar as cores do código, do fundo, da borda e do texto, e gera o download de uma imagem PNG. A dependência `html2canvas-pro` é importada dinamicamente, pois a captura do componente depende do DOM do navegador.
 
 ## Referência: Divisor de PDF
 

@@ -10,12 +10,12 @@
 
 .header h1 {
   margin: 10px 0;
-  color: var(--text-primary);
-  font-size: var(--fs-32);
+  color: var(--foreground);
+  font-size: 2rem;
 }
 
 .header p {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   line-height: 1.6;
 }
 
@@ -29,19 +29,19 @@
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--foreground);
   text-decoration: none;
   transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
+    border-color 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .menuItem:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--primary);
+  background: var(--accent);
 }
 
 .menuIcon {
@@ -50,9 +50,9 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--primary);
 }
 
 .menuItem > span:nth-child(2) {
@@ -63,10 +63,10 @@
 }
 
 .menuItem small {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   line-height: 1.5;
 }
 
 .menuItem > i {
-  color: var(--text-faint);
+  color: var(--muted-foreground);
 }

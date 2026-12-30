@@ -16,9 +16,9 @@
 }
 
 .value {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
 }
 
 .barArea {
@@ -30,17 +30,17 @@
 
 .bar {
   width: 100%;
-  background: var(--accent-soft);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  transition: height var(--transition-fast);
+  background: var(--accent);
+  border-radius: 6px 6px 0 0;
+  transition: height 0.18s ease;
 }
 
 .highlight {
-  background: var(--accent);
+  background: var(--primary);
 }
 
 .label {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   text-transform: capitalize;
 }

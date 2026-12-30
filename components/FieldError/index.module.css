@@ -1,7 +1,7 @@
 .fieldError {
   display: block;
   margin-top: 6px;
-  color: var(--danger-fg);
-  font-size: var(--fs-13);
+  color: var(--destructive);
+  font-size: 0.8125rem;
   line-height: 1.45;
 }

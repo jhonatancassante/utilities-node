@@ -7,14 +7,14 @@
 
 .unavailable {
   margin-top: 10px;
-  color: var(--danger-fg);
-  font-size: var(--fs-14);
+  color: var(--destructive);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .empty {
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .facts {
@@ -22,9 +22,9 @@
   gap: 8px;
   margin: 18px 0 0;
   padding: 14px;
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  font-size: var(--fs-14);
+  border-radius: 10px;
+  background: var(--background);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -35,7 +35,7 @@
 }
 
 .facts dt {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 .facts dd {
@@ -50,7 +50,7 @@
 .group h3,
 .group summary {
   margin: 0 0 10px;
-  font-size: var(--fs-16);
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -59,7 +59,7 @@
 }
 
 .group summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -68,20 +68,20 @@
   gap: 12px;
   margin: 0;
   padding: 0;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   line-height: 1.55;
   list-style: none;
 }
 
 .entries p {
   margin: 2px 0 0;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 .badge {
   margin-left: 8px;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -92,8 +92,8 @@
   bottom: -24px;
   margin: 22px -24px -24px;
   padding: 14px 24px;
-  border-top: 1px solid var(--border-color);
-  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  background: var(--card);
 }
 
 @media (max-width: 600px) {

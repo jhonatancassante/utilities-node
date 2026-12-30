@@ -15,9 +15,9 @@
   align-items: flex-end;
   gap: 14px;
   padding: 20px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
 }
 
 .searchField {
@@ -43,13 +43,13 @@
 
 .sectionHeading h2 {
   margin: 0;
-  color: var(--text-primary);
-  font-size: var(--fs-18);
+  color: var(--foreground);
+  font-size: 1.125rem;
 }
 
 .sectionHeading > span {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .actions {
@@ -64,20 +64,20 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--primary);
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    color var(--transition-fast);
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .iconButton:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--primary);
+  background: var(--accent);
 }
 
 .iconButton:disabled {
@@ -86,26 +86,26 @@
 }
 
 .deleteButton {
-  color: var(--danger-fg);
+  color: var(--destructive);
 }
 
 .deleteButton:hover:not(:disabled) {
-  border-color: var(--danger);
-  background: var(--danger-bg);
+  border-color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
 }
 
 .emptyState {
   padding: 22px;
-  border: 1px dashed var(--border-color);
-  border-radius: var(--radius-md);
-  color: var(--text-faint);
-  font-size: var(--fs-13);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   text-align: center;
 }
 
 .confirmText {
   margin: 4px 0 22px;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -132,9 +132,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
 }
 
 .roleDetails {
@@ -145,21 +145,21 @@
 .roleDetails h3 {
   margin: 0;
   overflow-wrap: anywhere;
-  color: var(--text-primary);
-  font-size: var(--fs-15);
+  color: var(--foreground);
+  font-size: 0.9375rem;
 }
 
 .roleDetails p {
   margin: 5px 0 0;
   overflow-wrap: anywhere;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
 .roleDetails .roleCount {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .roleFeatures {
@@ -174,10 +174,10 @@
 .roleFeatures code {
   display: block;
   padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-12);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 

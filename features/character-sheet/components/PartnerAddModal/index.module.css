@@ -5,7 +5,7 @@
 
 .empty {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 .list {
@@ -20,9 +20,9 @@
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
 }
 
 .header {
@@ -33,8 +33,8 @@
 }
 
 .kind {
-  font-size: var(--fs-14);
-  color: var(--text-secondary);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
 }
 
 .add {
@@ -44,12 +44,12 @@
 .description,
 .requirement {
   margin: 0;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .requirement {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 .levels {
@@ -57,6 +57,6 @@
   gap: 4px;
   margin: 0;
   padding-left: 18px;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   line-height: 1.45;
 }

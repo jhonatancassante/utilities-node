@@ -8,7 +8,7 @@
 
 /* Mensagem que fica na tela (erro do arquivo ou serviço fora do ar). */
 .converter > [role="alert"] {
-  margin: var(--space-4) 0;
+  margin: 16px 0;
 }
 
 .configPanel {
@@ -17,7 +17,7 @@
   gap: 24px;
   margin-top: 20px;
   padding-top: 24px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--border);
   text-align: left;
 }
 
@@ -33,7 +33,7 @@
 }
 
 .settingField select {
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
 }
 
 .settingBlock {
@@ -42,8 +42,8 @@
 
 .sectionTitle {
   margin-bottom: 8px;
-  color: var(--text-primary);
-  font-size: var(--fs-15);
+  color: var(--foreground);
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -55,31 +55,31 @@
   height: 16px;
   margin: 2px 0 0;
   appearance: none;
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--input);
   border-radius: 4px;
-  background: var(--bg-elevated);
+  background: var(--popover);
   cursor: pointer;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
+    background-color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .columnItem input:checked {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--primary);
+  background: var(--primary);
 }
 
 .columnItem input:checked::after {
   width: 4px;
   height: 8px;
-  border: solid var(--on-accent);
+  border: solid var(--primary-foreground);
   border-width: 0 2px 2px 0;
   content: "";
   transform: rotate(45deg);
 }
 
 .columnItem input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -106,8 +106,8 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--accent);
-  font-size: var(--fs-13);
+  color: var(--primary);
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
@@ -118,9 +118,9 @@
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
 }
 
 .columnItem {
@@ -128,8 +128,8 @@
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  color: var(--text-primary);
-  font-size: var(--fs-13);
+  color: var(--foreground);
+  font-size: 0.8125rem;
   text-align: left;
 }
 
@@ -147,7 +147,7 @@
 }
 
 .outputHeader h2 {
-  font-size: var(--fs-16);
+  font-size: 1rem;
 }
 
 .copyButton {
@@ -156,21 +156,21 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: var(--fs-12);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--popover);
+  color: var(--foreground);
+  font-size: 0.75rem;
   cursor: pointer;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
+    background-color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .copyButton:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--primary);
 }
 
 .actions {
@@ -184,7 +184,7 @@
 
 .linkButton:hover:not(:disabled) {
   background: transparent;
-  color: var(--accent-hover);
+  color: var(--primary-hover);
 }
 
 .linkButton:disabled {
@@ -194,8 +194,8 @@
 
 .copyButton.copied {
   border-color: var(--success);
-  background: var(--success-bg);
-  color: var(--success-fg);
+  background: color-mix(in oklab, var(--success) 10%, transparent);
+  color: var(--success);
 }
 
 .outputContainer {
@@ -212,11 +212,11 @@
   padding: 20px;
   overflow: auto;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: var(--code-bg);
   color: var(--code-fg);
   font-family: var(--font-mono);
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
   line-height: 1.6;
   text-align: left;
   white-space: pre-wrap;
@@ -235,6 +235,6 @@
 
   .output {
     padding: 14px;
-    font-size: var(--fs-12);
+    font-size: 0.75rem;
   }
 }

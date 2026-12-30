@@ -43,8 +43,8 @@ a.card:hover::after {
 
 a.card:hover {
   transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-md);
+  border-color: var(--primary);
+  box-shadow: var(--elevation-md);
 }
 
 .cardSoon {
@@ -56,10 +56,10 @@ a.card:hover {
   margin-top: auto;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--primary);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   letter-spacing: 1px;
   text-transform: uppercase;
 }

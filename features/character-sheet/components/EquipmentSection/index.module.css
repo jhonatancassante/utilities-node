@@ -4,8 +4,8 @@
 }
 
 .moneyResult small {
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .actions {

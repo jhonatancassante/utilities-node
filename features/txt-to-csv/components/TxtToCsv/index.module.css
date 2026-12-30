@@ -6,9 +6,9 @@
   gap: 12px;
   margin-top: 10px;
   padding: 14px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
 }
 
 .switchRow {
@@ -16,9 +16,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: var(--text-primary);
+  color: var(--foreground);
   cursor: pointer;
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
@@ -29,9 +29,9 @@
 
 .switchState {
   min-width: 32px;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
   font-weight: 500;
   text-align: left;
 }
@@ -47,15 +47,15 @@
 
 .stats {
   margin: 0 0 12px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 
 .settingHint {
   margin: 8px 0 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 

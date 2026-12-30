@@ -14,38 +14,38 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 6px;
-  font-size: var(--fs-15);
+  font-size: 0.9375rem;
 }
 
 .label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-primary);
+  color: var(--foreground);
   font-weight: 500;
 }
 
 .label i {
-  color: var(--accent);
+  color: var(--primary);
 }
 
 .value {
   flex-shrink: 0;
-  color: var(--text-faint);
+  color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
 }
 
 .track {
   height: 8px;
   overflow: hidden;
-  background: var(--accent-soft);
+  background: var(--accent);
   border-radius: 999px;
 }
 
 .bar {
   height: 100%;
-  background: var(--accent);
+  background: var(--primary);
   border-radius: 999px;
-  transition: width var(--transition-fast);
+  transition: width 0.18s ease;
 }

@@ -25,33 +25,33 @@
   min-width: 44px;
   min-height: 44px;
   margin: -9px;
-  color: var(--text-primary);
+  color: var(--foreground);
   font-size: 1.6em;
   transition:
-    color var(--transition-fast),
-    transform var(--transition-fast);
+    color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .social a:hover {
-  color: var(--accent);
+  color: var(--primary);
   transform: translateY(-2px);
 }
 
 .copyright {
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 .attribution {
   padding-block: 14px;
   margin-block: -14px;
-  font-size: var(--fs-12);
-  color: var(--text-secondary);
-  transition: color var(--transition-fast);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  transition: color 0.18s ease;
 }
 
 .attribution:hover {
-  color: var(--accent);
+  color: var(--primary);
   text-decoration: underline;
 }

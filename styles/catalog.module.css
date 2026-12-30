@@ -22,8 +22,8 @@
 .intro p {
   max-width: 520px;
   margin: 0 auto;
-  color: var(--text-secondary);
-  font-size: var(--fs-18);
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
   line-height: 1.6;
 }
 
@@ -38,9 +38,9 @@
 .sectionEyebrow {
   display: block;
   margin-bottom: 8px;
-  color: var(--accent);
+  color: var(--primary);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -52,9 +52,9 @@
 
 .count {
   flex-shrink: 0;
-  color: var(--text-faint);
+  color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
 }
 
 .grid {
@@ -71,14 +71,14 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--elevation-sm);
   transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast),
-    border-color var(--transition-fast);
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .card::before,
@@ -87,10 +87,10 @@
   position: absolute;
   width: 16px;
   height: 16px;
-  border: 2px solid var(--accent);
+  border: 2px solid var(--primary);
   opacity: 0.45;
   pointer-events: none;
-  transition: opacity var(--transition-fast);
+  transition: opacity 0.18s ease;
 }
 
 .card::before {
@@ -116,20 +116,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-24);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 1.5rem;
 }
 
 .card h2 {
-  font-size: var(--fs-18);
+  font-size: 1.125rem;
   line-height: 1.3;
 }
 
 .card p {
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
@@ -138,8 +138,8 @@
   gap: 6px;
   max-width: 480px;
   margin-bottom: 20px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -147,25 +147,25 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  border: 1px solid var(--input);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--foreground);
   font: inherit;
-  font-size: var(--fs-15);
+  font-size: 0.9375rem;
   font-weight: 400;
 }
 
 .search input:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
 .emptyResult {
   padding: 28px 16px;
-  border: 1px dashed var(--input-border);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
+  border: 1px dashed var(--input);
+  border-radius: 10px;
+  color: var(--muted-foreground);
   text-align: center;
 }
 
@@ -198,15 +198,15 @@
     width: 44px;
     height: 44px;
     margin-bottom: 0;
-    font-size: var(--fs-18);
+    font-size: 1.125rem;
   }
 
   .card h2 {
-    font-size: var(--fs-16);
+    font-size: 1rem;
   }
 
   .card p {
-    font-size: var(--fs-13);
+    font-size: 0.8125rem;
     line-height: 1.5;
   }
 

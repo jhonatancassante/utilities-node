@@ -1,7 +1,9 @@
 import { jest } from "@jest/globals";
 
 const html2canvasMock = jest.fn<() => Promise<{ toDataURL: () => string }>>();
-jest.unstable_mockModule("html2canvas", () => ({ default: html2canvasMock }));
+jest.unstable_mockModule("html2canvas-pro", () => ({
+  default: html2canvasMock,
+}));
 
 const { downloadElementAsPng } =
   await import("@/features/qr-code/lib/download.ts");

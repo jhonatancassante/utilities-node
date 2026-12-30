@@ -8,12 +8,12 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--accent);
-  font-size: var(--fs-18);
+  color: var(--primary);
+  font-size: 1.125rem;
   cursor: pointer;
 }
 
 .button:hover,
 .button[aria-expanded="true"] {
-  background: var(--bg-elevated);
+  background: var(--popover);
 }

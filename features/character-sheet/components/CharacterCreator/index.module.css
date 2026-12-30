@@ -2,7 +2,7 @@
   width: min(1440px, calc(100% - 40px));
   margin: 0 auto;
   padding: 40px 0 72px;
-  color: var(--text-primary);
+  color: var(--foreground);
 }
 
 .header {
@@ -12,8 +12,8 @@
 }
 
 .eyebrow {
-  color: var(--accent);
-  font-size: var(--fs-12);
+  color: var(--primary);
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -27,16 +27,16 @@
 
 .header p {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   line-height: 1.65;
 }
 
 .success,
 .errors {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--elevation-sm);
 }
 
 .success,
@@ -50,19 +50,19 @@
 }
 
 .errors {
-  border-color: var(--danger);
+  border-color: var(--destructive);
 }
 
 .success h2,
 .errors h2 {
   margin: 0 0 10px;
-  font-size: var(--fs-16);
+  font-size: 1rem;
 }
 
 .success p,
 .errors li {
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -72,23 +72,23 @@
 
 .importErrors {
   margin: 20px 0;
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--destructive);
+  border-radius: 16px;
   padding: 20px 24px;
-  background: var(--bg-card);
+  background: var(--card);
 }
 
 .importErrors h2 {
   margin: 0 0 10px;
-  font-size: var(--fs-16);
+  font-size: 1rem;
 }
 
 .importErrors ul {
   list-style: disc;
   margin: 0;
   padding-left: 20px;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -117,22 +117,22 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--elevation-sm);
 }
 
 .toolbar button {
   padding: 8px 12px;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
 }
 
 .toolbarDivider {
   align-self: stretch;
   width: 1px;
   margin: 2px 4px;
-  background: var(--border-color);
+  background: var(--border);
 }
 
 .compactActions {
@@ -152,10 +152,10 @@
     justify-content: space-between;
     gap: 10px;
     padding: 10px 12px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    background: var(--bg-card);
-    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--elevation-sm);
   }
 }
 
@@ -175,8 +175,8 @@
 
 .pdfError {
   margin: 0 0 12px;
-  color: var(--danger);
-  font-size: var(--fs-14);
+  color: var(--destructive);
+  font-size: 0.875rem;
 }
 
 .notice {
@@ -187,11 +187,11 @@
   gap: 12px;
   margin: 0 auto 24px;
   max-width: 860px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   padding: 14px 18px;
-  background: var(--bg-card);
-  color: var(--text-secondary);
+  background: var(--card);
+  color: var(--muted-foreground);
 }
 
 .notice p {
@@ -200,6 +200,6 @@
 
 .saveMessage {
   margin: 12px 0 0;
-  color: var(--success-fg);
-  font-size: var(--fs-14);
+  color: var(--success);
+  font-size: 0.875rem;
 }
