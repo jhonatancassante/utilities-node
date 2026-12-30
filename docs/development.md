@@ -199,6 +199,7 @@ Migrations existentes na branch principal:
 | `1798542149216_add-level-to-roles.js`                            | Adiciona aos perfis de acesso o nível e a edição de contas do mesmo nível                        |
 | `1798602717990_grant-default-role-to-active-users.ts`            | Dá o perfil Usuário às contas ativadas que estavam sem perfil e tira das avulsas o que ele já dá |
 | `1798663987803_add-dots-to-property-registrations.ts`            | Põe os pontos na inscrição física dos imóveis gravados só com os números                         |
+| `1798670365292_fix-property-numbers.ts`                          | Conserta os números de casa gravados divididos por 100 (1.23 volta a ser 123)                    |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 
