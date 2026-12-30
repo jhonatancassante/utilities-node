@@ -64,13 +64,6 @@ describe("features/character-sheet/components/CharacterCreator/index.tsx", () =>
 
           character.actions.changeClass("bard");
           character.actions.changeOrigin("amnesiac");
-          character.actions.applyStartingEquipment({
-            classId: "bard",
-            originId: "amnesiac",
-            armorId: "",
-            shieldId: "",
-            items: [],
-          });
           character.actions.setProgressionSummary({
             errors: ["Pendência da evolução."],
           });

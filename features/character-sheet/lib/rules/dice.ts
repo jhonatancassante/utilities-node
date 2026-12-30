@@ -39,3 +39,15 @@ export function rollNotation(notation: string, random = Math.random) {
 
   return { dice, total: sumDice(dice) };
 }
+
+const withoutCurrency = (amount: string) => amount.replace("T$", "").trim();
+
+export const isFixedMoney = (amount: string) =>
+  /^\d+$/.test(withoutCurrency(amount));
+
+// Dinheiro da origem, como o livro o escreve: "2d6 T$", "T$ 6d12" ou "T$ 100".
+export function rollMoney(amount: string, random = Math.random) {
+  return isFixedMoney(amount)
+    ? Number(withoutCurrency(amount))
+    : rollNotation(withoutCurrency(amount), random).total;
+}

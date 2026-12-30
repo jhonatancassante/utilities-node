@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { PlusIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,6 @@ import TextField from "@/components/TextField";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import type { CreationView } from "@/features/character-sheet/lib/creation-view.ts";
 import type {
-  ClassEquipmentChoices,
   DraftEquipment,
   EquipmentEntry,
   EquipmentType,
@@ -43,8 +42,8 @@ import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchant
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
 import {
-  getOriginStartingItems,
-  startingCommonItems,
+  getStartingChoices,
+  wearsStartingArmor,
   type OriginItemChoice,
 } from "@/features/character-sheet/lib/rules/starting-items.ts";
 
@@ -62,7 +61,7 @@ import {
 type EquipmentInventoryProps = {
   value?: Partial<DraftEquipment>;
   onChange: (equipment: DraftEquipment) => void;
-  onStartingEquipmentChange?: CharacterCreation["actions"]["applyStartingEquipment"];
+  onStartingEquipmentChange: CharacterCreation["actions"]["applyStartingEquipment"];
   onOriginMoneyChange?: (total: number) => void;
   originMoneyBonus?: number;
   classId: string;
@@ -144,10 +143,6 @@ function getEntryEnchantmentKind(entry: EquipmentEntry) {
   return getEnchantableKind(entry.type, catalog);
 }
 
-type OriginChoices = Record<number, OriginItemChoice | undefined>;
-
-const emptyOriginChoices: OriginChoices = Object.freeze({});
-
 function EquipmentInventory({
   value = {},
   onChange,
@@ -164,30 +159,14 @@ function EquipmentInventory({
   const [newItem, setNewItem] = useState("");
   const [customName, setCustomName] = useState("");
   const [customSpaces, setCustomSpaces] = useState("");
-  // As escolhas do equipamento inicial ficam no rascunho (para exportar e
-  // importar a ficha); ao montar, valem só se forem da mesma classe/origem.
+  const itemsRef = useRef<HTMLDivElement>(null);
+  const customNameRef = useRef<HTMLInputElement>(null);
   const savedStarting = value.startingEquipment;
-  const [classChoices, setClassChoices] = useState<ClassEquipmentChoices>({
-    simpleWeaponId: "dagger",
-    martialWeaponId: "handaxe",
-    armorId: "leather-armor",
-    shieldId: "light-shield",
-    ...(savedStarting?.classId === classId ? savedStarting.choices?.class : {}),
-  });
-  const [originChoiceState, setOriginChoiceState] = useState<{
-    originId: string;
-    choices: OriginChoices;
-  }>({
+  const choices = getStartingChoices({
+    classId,
     originId,
-    choices:
-      savedStarting?.originId === originId
-        ? (savedStarting.choices?.origin ?? {})
-        : {},
+    startingEquipment: savedStarting,
   });
-  const originChoices =
-    originChoiceState.originId === originId
-      ? originChoiceState.choices
-      : emptyOriginChoices;
   const equipment: DraftEquipment = {
     ...value,
     armorId: value.armorId || "",
@@ -206,20 +185,17 @@ function EquipmentInventory({
     [originId],
   );
   // Itens mágicos específicos não são equipamento inicial.
-  const { simpleWeapons, wearsStartingArmor } = useMemo(() => {
+  const simpleWeapons = useMemo(() => {
     const proficiencies = collectProficiencies({
       base: selectedClass?.proficiencies,
     });
 
-    return {
-      simpleWeapons: weapons.filter(
-        (weapon) =>
-          weapon.proficiency === "simple" &&
-          !weapon.specific &&
-          isWeaponProficient(weapon, proficiencies),
-      ),
-      wearsStartingArmor: proficiencies.categories.has("light-armor"),
-    };
+    return weapons.filter(
+      (weapon) =>
+        weapon.proficiency === "simple" &&
+        !weapon.specific &&
+        isWeaponProficient(weapon, proficiencies),
+    );
   }, [selectedClass]);
   const martialWeapons = useMemo(
     () =>
@@ -228,75 +204,15 @@ function EquipmentInventory({
       ),
     [],
   );
-  const originItems = useMemo(
-    () => getOriginStartingItems(originId, originChoices),
-    [originId, originChoices],
-  );
+  // Só fichas gravadas antes de a troca de classe e origem cuidar disto chegam
+  // aqui sem os itens iniciais ou com os de outra classe ou origem.
+  const outdated =
+    savedStarting?.classId !== classId || savedStarting.originId !== originId;
   useEffect(() => {
-    if (!onStartingEquipmentChange || !selectedClass) {
-      return;
+    if (outdated) {
+      onStartingEquipmentChange();
     }
-
-    const proficientWithMartialWeapons =
-      selectedClass.proficiencies.includes("martial-weapons");
-    const proficientWithShields =
-      selectedClass.proficiencies.includes("shields");
-    const classItems: EquipmentEntry[] = [
-      ...startingCommonItems.map((id): EquipmentEntry => ({
-        type: "item",
-        id,
-        quantity: 1,
-        source: "starting-equipment",
-      })),
-      {
-        type: "weapon",
-        id: classChoices.simpleWeaponId,
-        quantity: 1,
-        source: "starting-equipment",
-      },
-      ...(proficientWithMartialWeapons
-        ? [
-            {
-              type: "weapon" as const,
-              id: classChoices.martialWeaponId,
-              quantity: 1,
-              source: "starting-equipment",
-            },
-          ]
-        : []),
-    ];
-
-    const armorId = classId === "arcanist" ? "" : classChoices.armorId;
-    const shieldId = proficientWithShields
-      ? classChoices.shieldId || "light-shield"
-      : "";
-    const gearItems = [armorId, shieldId]
-      .filter(Boolean)
-      .map((id): EquipmentEntry => ({
-        type: "armor",
-        id,
-        quantity: 1,
-        source: "starting-equipment",
-      }));
-
-    onStartingEquipmentChange({
-      classId,
-      originId,
-      armorId: wearsStartingArmor ? armorId : "",
-      shieldId,
-      items: [...classItems, ...gearItems, ...originItems],
-      choices: { class: classChoices, origin: originChoices },
-    });
-  }, [
-    classChoices,
-    classId,
-    onStartingEquipmentChange,
-    originChoices,
-    originId,
-    originItems,
-    selectedClass,
-    wearsStartingArmor,
-  ]);
+  }, [outdated, onStartingEquipmentChange]);
 
   function updateEquipment(changes: Partial<DraftEquipment>) {
     onChange({ ...equipment, ...changes });
@@ -311,16 +227,8 @@ function EquipmentInventory({
   }
 
   function updateOriginChoice(index: number, changes: OriginItemChoice) {
-    setOriginChoiceState((current) => {
-      const currentChoices =
-        current.originId === originId ? current.choices : {};
-      return {
-        originId,
-        choices: {
-          ...currentChoices,
-          [index]: { ...(currentChoices[index] || {}), ...changes },
-        },
-      };
+    onStartingEquipmentChange({
+      origin: { [index]: { ...choices.origin[index], ...changes } },
     });
   }
 
@@ -341,7 +249,13 @@ function EquipmentInventory({
         changes.shieldId = "";
       }
     }
-    updateEquipment(changes);
+    // O botão some com a linha: o foco passa ao vizinho.
+    flushSync(() => updateEquipment(changes));
+    const buttons =
+      itemsRef.current?.querySelectorAll<HTMLElement>("[data-remove]");
+    (
+      buttons?.[Math.min(index, items.length - 1)] ?? customNameRef.current
+    )?.focus();
   }
 
   function addItem() {
@@ -384,6 +298,8 @@ function EquipmentInventory({
     });
     setCustomName("");
     setCustomSpaces("");
+    // Sem nome, o botão fica desativado e perderia o foco.
+    customNameRef.current?.focus();
   }
 
   const handsError = getFieldErrors("hands").join(" ");
@@ -393,16 +309,16 @@ function EquipmentInventory({
       <StartingEquipment
         classId={classId}
         selectedClass={selectedClass}
-        classChoices={classChoices}
-        setClassChoices={setClassChoices}
+        classChoices={choices.class}
+        onChange={(changes) => onStartingEquipmentChange({ class: changes })}
         simpleWeapons={simpleWeapons}
         martialWeapons={martialWeapons}
-        wearsStartingArmor={wearsStartingArmor}
+        wearsStartingArmor={wearsStartingArmor(classId)}
       />
       <OriginEquipment
         originId={originId}
         originEntries={originEntries}
-        originChoices={originChoices}
+        originChoices={choices.origin}
         updateOriginChoice={updateOriginChoice}
         error={getFieldErrors("originEquipment").join(" ")}
         onOriginMoneyChange={onOriginMoneyChange}
@@ -422,13 +338,19 @@ function EquipmentInventory({
             selected={newItem}
             onChange={setNewItem}
           />
-          <Button variant="outline" onClick={addItem} disabled={!newItem}>
+          <Button
+            variant="outline"
+            onClick={addItem}
+            disabled={!newItem}
+            focusableWhenDisabled
+          >
             <PlusIcon />
             Adicionar
           </Button>
         </div>
         <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_--spacing(52)_auto]">
           <TextField
+            ref={customNameRef}
             label="Item inicial ou personalizado"
             value={customName}
             onChange={(event) => setCustomName(event.target.value)}
@@ -457,6 +379,7 @@ function EquipmentInventory({
         </SheetHelper>
         {equipment.items.length ? (
           <ItemGroup
+            ref={itemsRef}
             className="gap-2"
             aria-describedby={
               getFieldErrors("inventory").length ? "inventory-error" : undefined
@@ -567,6 +490,8 @@ function EquipmentInventory({
               </Badge>
             </div>
             <ul className="flex flex-col gap-1 text-sm text-muted-foreground empty:hidden">
+              {/* Sem role=alert: os itens empunhados já avisam o leitor de tela. */}
+              {handsError && <li className="text-destructive">{handsError}</li>}
               {summary.overloaded && (
                 <li className="text-destructive">
                   Sobrecarregado: −5 nas perícias afetadas e −3 m de

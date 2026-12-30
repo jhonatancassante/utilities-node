@@ -114,6 +114,7 @@ function InventoryRow({
             variant="destructive"
             size="icon"
             aria-label={`Remover ${name}`}
+            data-remove=""
             onClick={onRemove}
           >
             <Trash2Icon />

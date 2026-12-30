@@ -13,9 +13,10 @@ import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   draftReducer,
-  initialDraft,
+  newDraft,
   type CharacterDraft,
   type DraftAction,
+  type StartingEquipmentChoices,
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
 import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
@@ -44,7 +45,7 @@ type ActionOf<Type extends DraftAction["type"]> = Extract<
 // magias iniciais, dinheiro inicial) e as ações com nome. Toda alteração do
 // rascunho marca a ficha como "iniciada" e desfaz o "validado".
 function useCharacterDraft() {
-  const [draft, dispatch] = useReducer(draftReducer, initialDraft);
+  const [draft, dispatch] = useReducer(draftReducer, newDraft);
   const [submitted, setSubmitted] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [progressionSummary, setProgressionSummary] =
@@ -317,9 +318,8 @@ function useCharacterDraft() {
         setInitialMoneyState(next);
       },
       // Chamadas pelos componentes filhos (equipamento e evolução).
-      applyStartingEquipment: (
-        equipment: Omit<ActionOf<"applyStartingEquipment">, "type">,
-      ) => dispatch({ type: "applyStartingEquipment", ...equipment }),
+      applyStartingEquipment: (choices?: StartingEquipmentChoices) =>
+        dispatch({ type: "applyStartingEquipment", choices }),
       setOriginMoneyBonus,
       setProgressionSummary: (summary: ProgressionSummary | null) => {
         setProgressionSummary(summary);

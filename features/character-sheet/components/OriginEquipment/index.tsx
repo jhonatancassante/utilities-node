@@ -11,7 +11,6 @@ import {
   toWeaponOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import type { OriginItemChoice } from "@/features/character-sheet/lib/rules/starting-items.ts";
-
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";
 import {

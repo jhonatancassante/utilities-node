@@ -1,5 +1,7 @@
+import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
 import {
   parseDiceNotation,
+  rollMoney,
   rollDice,
   rollDie,
   rollNotation,
@@ -74,6 +76,27 @@ describe("features/character-sheet/lib/rules/dice.ts", () => {
         dice: [1, 6],
         total: 7,
       });
+    });
+  });
+
+  describe(".rollMoney()", () => {
+    test.each([
+      ["2d6 T$", 2],
+      ["T$ 6d12", 6],
+      ["T$ 100", 100],
+    ])("Com %s, no menor resultado", (amount, total) => {
+      expect(rollMoney(amount, () => 0)).toBe(total);
+    });
+
+    test("Rola o dinheiro de todas as origens", () => {
+      const amounts = Object.values(originStartingEquipment)
+        .flat()
+        .flatMap(({ dice }) => dice ?? []);
+
+      expect(amounts).not.toEqual([]);
+      for (const amount of amounts) {
+        expect(rollMoney(amount)).toBeGreaterThan(0);
+      }
     });
   });
 });

@@ -1,6 +1,7 @@
 import {
   draftReducer,
   initialDraft,
+  newDraft,
   type CharacterDraft,
   type EquipmentEntry,
   type RolledAttribute,
@@ -317,31 +318,120 @@ describe("features/character-sheet/lib/rules/creation-draft.ts", () => {
       });
     });
 
-    test("ApplyStartingEquipment troca só os itens iniciais e mantém os manuais", () => {
-      const withItems = {
-        ...initialDraft,
+    const listIds = ({ equipment }: CharacterDraft) =>
+      equipment.items.map(({ id }) => id);
+
+    test("A ficha nova já começa com os itens iniciais", () => {
+      expect(newDraft.equipment.armorId).toBe("leather-armor");
+      expect(listIds(newDraft)).toContain("handaxe");
+      expect(newDraft.equipment.startingEquipment).toMatchObject({
+        classId: newDraft.classId,
+        originId: newDraft.originId,
+      });
+    });
+
+    test("Trocar a classe ou a origem troca só os itens iniciais", () => {
+      const tent: EquipmentEntry = { type: "item", id: "tent", quantity: 2 };
+      const withTent = {
+        ...newDraft,
         equipment: {
-          ...initialDraft.equipment,
-          items: [
-            { id: "a", source: "starting-equipment" },
-            { id: "b", source: "manual" },
-          ] as EquipmentEntry[],
+          ...newDraft.equipment,
+          items: [...newDraft.equipment.items, tent],
         },
       };
-      const draft = draftReducer(withItems, {
-        type: "applyStartingEquipment",
-        classId: "warrior",
-        originId: "acolyte",
-        armorId: "leather-armor",
-        shieldId: "",
-        items: [{ id: "c", source: "starting-equipment" } as EquipmentEntry],
+      const sailor = draftReducer(withTent, {
+        type: "changeOrigin",
+        originId: "sailor",
+      });
+      const arcanist = draftReducer(sailor, {
+        type: "changeClass",
+        classId: "arcanist",
       });
 
-      expect(draft.equipment.items.map(({ id }) => id)).toEqual(["b", "c"]);
-      expect(draft.equipment.armorId).toBe("leather-armor");
-      expect(draft.equipment.startingEquipment).toEqual({
-        classId: "warrior",
-        originId: "acolyte",
+      expect(sailor.equipment.items).toContainEqual(tent);
+      expect(listIds(sailor)).toContain("origin-sailor-0");
+      expect(arcanist.equipment).toMatchObject({ armorId: "", shieldId: "" });
+      expect(listIds(arcanist)).toEqual([
+        "tent",
+        "backpack",
+        "bedroll",
+        "traveler-clothes",
+        "dagger",
+        "origin-sailor-0",
+        "rope",
+      ]);
+      expect(
+        listIds(draftReducer(arcanist, { type: "changeRace", raceId: "elf" })),
+      ).toEqual(listIds(arcanist).slice(1));
+    });
+
+    test("Trocar a origem mantém o que a pessoa vestiu, encantou e escolheu", () => {
+      const chosen = draftReducer(newDraft, {
+        type: "applyStartingEquipment",
+        choices: { class: { simpleWeaponId: "spear" } },
+      });
+      const { equipment } = draftReducer(
+        {
+          ...chosen,
+          equipment: {
+            ...chosen.equipment,
+            armorId: "full-plate",
+            armorMaterialId: "mithral",
+            shieldId: "",
+            items: [
+              { type: "armor", id: "full-plate", quantity: 1 },
+              ...chosen.equipment.items.map((item) =>
+                item.id === "spear"
+                  ? { ...item, inUse: true, enchantmentIds: ["x"] }
+                  : item,
+              ),
+            ],
+          },
+        },
+        { type: "changeOrigin", originId: "sailor" },
+      );
+
+      expect(equipment).toMatchObject({
+        armorId: "full-plate",
+        armorMaterialId: "mithral",
+        shieldId: "",
+      });
+      expect(equipment.items.find(({ id }) => id === "spear")).toMatchObject({
+        inUse: true,
+        enchantmentIds: ["x"],
+      });
+    });
+
+    test("Aceita ficha importada com classe inexistente nos itens iniciais", () => {
+      const draft = {
+        ...newDraft,
+        equipment: {
+          ...newDraft.equipment,
+          startingEquipment: { classId: "constructor", originId: "gladiator" },
+        },
+      };
+
+      expect(
+        draftReducer(draft, { type: "changeClass", classId: "barbarian" })
+          .equipment.startingEquipment?.classId,
+      ).toBe("barbarian");
+    });
+
+    test("Trocar a armadura inicial tira o material da que saiu", () => {
+      const { equipment } = draftReducer(
+        {
+          ...newDraft,
+          equipment: { ...newDraft.equipment, armorMaterialId: "mithral" },
+        },
+        {
+          type: "applyStartingEquipment",
+          choices: { class: { armorId: "studded-leather" } },
+        },
+      );
+
+      expect(equipment).toMatchObject({
+        armorId: "studded-leather",
+        armorMaterialId: "",
       });
     });
 
@@ -388,10 +478,10 @@ describe("features/character-sheet/lib/rules/creation-draft.ts", () => {
       }
     });
 
-    test("Reset volta ao rascunho inicial", () => {
+    test("Reset volta à ficha nova", () => {
       expect(
         draftReducer({ ...initialDraft, name: "Ayla" }, { type: "reset" }),
-      ).toBe(initialDraft);
+      ).toBe(newDraft);
     });
 
     test("Mudar a rolagem de um atributo limpa as perícias de Inteligência", () => {

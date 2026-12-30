@@ -1,5 +1,3 @@
-import type { Dispatch, SetStateAction } from "react";
-
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import type { ClassEquipmentChoices } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
@@ -9,7 +7,6 @@ import {
   toArmorOption,
   toWeaponOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
-
 import {
   SheetFieldGrid,
   SheetHelper,
@@ -20,7 +17,7 @@ type StartingEquipmentProps = {
   classId: string;
   selectedClass?: CharacterClass;
   classChoices: ClassEquipmentChoices;
-  setClassChoices: Dispatch<SetStateAction<ClassEquipmentChoices>>;
+  onChange: (changes: Partial<ClassEquipmentChoices>) => void;
   simpleWeapons: Weapon[];
   martialWeapons: Weapon[];
   wearsStartingArmor: boolean;
@@ -37,7 +34,7 @@ function StartingEquipment({
   classId,
   selectedClass,
   classChoices,
-  setClassChoices,
+  onChange,
   simpleWeapons,
   martialWeapons,
   wearsStartingArmor,
@@ -57,12 +54,7 @@ function StartingEquipment({
           allowEmpty={false}
           options={simpleWeapons.map(toWeaponOption)}
           selected={classChoices.simpleWeaponId}
-          onChange={(value) =>
-            setClassChoices((current) => ({
-              ...current,
-              simpleWeaponId: value,
-            }))
-          }
+          onChange={(value) => onChange({ simpleWeaponId: value })}
         />
         {selectedClass?.proficiencies.includes("martial-weapons") && (
           <PowerChoiceList
@@ -71,12 +63,7 @@ function StartingEquipment({
             allowEmpty={false}
             options={martialWeapons.map(toWeaponOption)}
             selected={classChoices.martialWeaponId}
-            onChange={(value) =>
-              setClassChoices((current) => ({
-                ...current,
-                martialWeaponId: value,
-              }))
-            }
+            onChange={(value) => onChange({ martialWeaponId: value })}
           />
         )}
         {classId !== "arcanist" && (
@@ -92,12 +79,7 @@ function StartingEquipment({
               )
               .map(toArmorOption)}
             selected={classChoices.armorId}
-            onChange={(value) =>
-              setClassChoices((current) => ({
-                ...current,
-                armorId: value,
-              }))
-            }
+            onChange={(value) => onChange({ armorId: value })}
           />
         )}
       </SheetFieldGrid>
