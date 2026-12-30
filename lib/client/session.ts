@@ -1,3 +1,4 @@
+import { deleteRealEstatePropertyImportDraft } from "@/lib/client/real-estate-property-import-draft.ts";
 import { rememberUser } from "@/lib/client/remembered-user.ts";
 import requestAPI, { APIError, type CurrentUser } from "@/lib/client/api.ts";
 
@@ -40,6 +41,9 @@ async function logout() {
     method: "DELETE",
   });
   rememberUser(null);
+  // A importação de imóveis guarda dados de pessoas neste navegador. Sem suporte a
+  // ela, não há o que apagar, e a pessoa já saiu.
+  await deleteRealEstatePropertyImportDraft().catch(() => {});
   return expiredSession;
 }
 

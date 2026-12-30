@@ -1,4 +1,4 @@
-import database from "@/infra/database.ts";
+import database, { type DatabaseClient } from "@/infra/database.ts";
 import { ValidationError } from "@/infra/errors.ts";
 import {
   type FieldRule,
@@ -64,14 +64,61 @@ async function findOneById(id: unknown) {
 
 async function update(id: unknown, inputValues: unknown) {
   const position = validateInput(inputValues);
-  if (position.name) {
-    await findOneById(id);
-  }
+  const { id: positionId } = await findOneById(id);
 
   return translateUniqueViolation(
-    updateRecord<Position>("positions", id, position, NOT_FOUND_MESSAGE),
+    database.transaction(async (client) => {
+      const oldName = await runSelectNameQuery(client, positionId);
+      const updatedPosition = await updateRecord<Position>(
+        "positions",
+        id,
+        position,
+        NOT_FOUND_MESSAGE,
+        client,
+      );
+      await runUpdateUsersQuery(client, oldName, updatedPosition.name);
+      return updatedPosition;
+    }),
     toUniqueViolationError,
   );
+
+  async function runSelectNameQuery(client: DatabaseClient, id: string) {
+    const results = await client.query<Pick<Position, "name">>({
+      text: `
+        SELECT
+          name
+        FROM
+          positions
+        WHERE
+          id = $1
+        FOR UPDATE
+      ;`,
+      values: [id],
+    });
+
+    return results.rows[0]!.name;
+  }
+
+  // O usuário guarda o nome do cargo. As certidões já emitidas não mudam.
+  async function runUpdateUsersQuery(
+    client: DatabaseClient,
+    oldName: string,
+    newName: string,
+  ) {
+    await client.query({
+      text: `
+        UPDATE
+          users
+        SET
+          position = $2,
+          updated_at = timezone('utc', now())
+        WHERE
+          LOWER(position) = LOWER($1)
+          AND position <> $2
+      ;`,
+      values: [oldName, newName],
+    });
+  }
 }
 
 async function deletePosition(id: unknown) {

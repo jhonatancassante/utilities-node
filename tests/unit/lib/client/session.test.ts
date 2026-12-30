@@ -95,5 +95,21 @@ describe("lib/client/session.ts", () => {
         headers: { Accept: "application/json" },
       });
     });
+
+    test("Apaga a importação de imóveis guardada no navegador", async () => {
+      const open = jest.fn(() => {
+        throw new Error("Sem suporte.");
+      });
+      globalThis.window = {
+        indexedDB: { open },
+      } as unknown as Window & typeof globalThis;
+      jest.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+
+      // Uma falha ao apagar não impede a saída, que já aconteceu.
+      await expect(session.logout()).resolves.toEqual({});
+      Reflect.deleteProperty(globalThis, "window");
+
+      expect(open).toHaveBeenCalledTimes(1);
+    });
   });
 });

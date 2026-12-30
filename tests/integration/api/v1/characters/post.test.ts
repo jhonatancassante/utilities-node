@@ -233,6 +233,18 @@ describe("POST /api/v1/characters", () => {
       expect(again.status).toBe(201);
     });
 
+    test("Com mais de 30 tentativas na mesma hora, bloqueia só essa conta", async () => {
+      const { cookie } = await createLoggedUser();
+      const other = await createLoggedUser();
+
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        expect((await post(cookie, { content: null })).status).toBe(400);
+      }
+
+      expect((await post(cookie, { content: null })).status).toBe(429);
+      expect((await post(other.cookie, { content: null })).status).toBe(400);
+    });
+
     test("Sem a feature correspondente", async () => {
       const { user: logged, cookie } = await createLoggedUser();
       await orchestrator.removeRoleFromUser(logged);
