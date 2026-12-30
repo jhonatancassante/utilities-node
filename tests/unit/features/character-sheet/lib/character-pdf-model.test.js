@@ -1,5 +1,5 @@
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
-import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.js";
+import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
 describe("features/character-sheet/lib/character-pdf-model.js", () => {
   describe(".buildCharacterPdfModel()", () => {

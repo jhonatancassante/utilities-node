@@ -25,7 +25,7 @@ cp .env.example .env.development
 npm run dev
 ```
 
-O `npm run dev` executa `infra/scripts/dev.js`, que inicia `dev:raw` e encerra os serviços quando o processo termina. O fluxo `dev:raw`:
+O `npm run dev` executa `infra/scripts/dev.ts`, que inicia `dev:raw` e encerra os serviços quando o processo termina. O fluxo `dev:raw`:
 
 1. Executa `npm run services:up`.
 2. Aguarda o PostgreSQL responder por meio de `services:wait:database`.
@@ -48,18 +48,18 @@ O arquivo `.env.development` não é versionado (está no `.gitignore`). Crie-o 
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_PROFILE_PHOTOS_FOLDER` | Fotos de perfil; as quatro são necessárias para enviar foto                                                                       |
 | `NEXT_PUBLIC_MARKITDOWN_API_URL`, `MARKITDOWN_SIGNING_SECRET`, `MARKITDOWN_MONTHLY_QUOTA_MB`               | Conversor para Markdown: endereço do serviço, segredo dos tíquetes (32+ caracteres) e cota mensal (padrão 800 MB)                 |
 
-Em `development` e `test`, `infra/database.js` usa as variáveis `POSTGRES_*`. Nos demais ambientes usa `DATABASE_URL`, adicionando `sslmode=verify-full`. A aplicação exige `PASSWORD_PEPPER` para hash e comparação das senhas.
+Em `development` e `test`, `infra/database.ts` usa as variáveis `POSTGRES_*`. Nos demais ambientes usa `DATABASE_URL`, adicionando `sslmode=verify-full`. A aplicação exige `PASSWORD_PEPPER` para hash e comparação das senhas.
 
 O Nodemailer utiliza as quatro variáveis `EMAIL_SMTP_*`. O Mailcatcher local não exige autenticação. Em produção, configure as credenciais do provedor SMTP e use transporte seguro.
 
-A origem dos links enviados por e-mail é determinada em `infra/webserver.js`: localhost em desenvolvimento/teste, `https://${VERCEL_URL}` em preview e `https://jhonatancassante.com.br` nos demais ambientes.
+A origem dos links enviados por e-mail é determinada em `infra/webserver.ts`: localhost em desenvolvimento/teste, `https://${VERCEL_URL}` em preview e `https://jhonatancassante.com.br` nos demais ambientes.
 
 ## Interface e ferramentas
 
 Durante o desenvolvimento, a interface fica disponível em `http://localhost:3000`:
 
 - `/`: página inicial, com apresentação, números de uso e atalhos para ferramentas e aplicações.
-- `/tools`: catálogo de ferramentas registradas em `configs/tools.js`.
+- `/tools`: catálogo de ferramentas registradas em `configs/tools.ts`.
 - `/tools/qr-code`: Gerador de QR Code.
 - `/tools/pdf-splitter`: Divisor de PDF.
 - `/tools/pdf-merger`: Unificador de PDF.
@@ -85,7 +85,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/admin/usage`: uso das ferramentas e aplicações por período, ferramenta e dia; exige `read:usage`.
 - `/official-gazette/edition-0012026`: página de leitura e download da edição 001/2026 do Diário Oficial.
 
-As páginas de ferramentas seguem a estrutura `app/tools/<slug>/page.js`, com componentes e lógica isolados em `features/<slug>/`. Para adicionar uma ferramenta, atualizar seu status ou conhecer os componentes compartilhados, consulte o [guia Adicionando uma nova ferramenta](adding-tools.md).
+As páginas de ferramentas seguem a estrutura `app/tools/<slug>/page.tsx`, com componentes e lógica isolados em `features/<slug>/`. Para adicionar uma ferramenta, atualizar seu status ou conhecer os componentes compartilhados, consulte o [guia Adicionando uma nova ferramenta](adding-tools.md).
 
 O Gerador de QR Code executa a validação da URL e a renderização no navegador. A captura para PNG usa `html2canvas`, importado dinamicamente para não incluir a dependência no carregamento inicial.
 
@@ -119,6 +119,7 @@ O Gerador de AR e Etiquetas consulta CEP pelo ViaCEP e listas de UFs e municípi
 | `npm run lint:prettier:check`       | Verifica formatação                                                                    |
 | `npm run lint:prettier:fix`         | Formata arquivos                                                                       |
 | `npm run lint:eslint:check`         | Executa ESLint sem avisos permitidos                                                   |
+| `npm run lint:types:check`          | Confere os tipos do TypeScript no projeto inteiro                                      |
 | `npm run secrets:scan`              | Varre arquivos com ggshield                                                            |
 | `npm run secrets:history`           | Varre o histórico do repositório com ggshield                                          |
 | `npm run commit`                    | Abre o assistente Commitizen                                                           |
@@ -303,10 +304,10 @@ Regras:
 
 - **Nunca altere uma migration já aplicada**, nem para formatar. Crie uma migration nova.
 - Nunca renomeie o arquivo de uma migration já aplicada: o `node-pg-migrate` compara os nomes com a tabela `pgmigrations` e passa a recusar o histórico. Os nomes em português acima ficam como estão.
-- Migrations novas usam nome em inglês, no formato `create-...`, `add-...-to-...`, `rename-...` ou `drop-...`; tabelas e colunas em inglês e `snake_case`.
+- Migrations novas nascem em `.ts`, com nome em inglês, no formato `create-...`, `add-...-to-...`, `rename-...` ou `drop-...`; tabelas e colunas em inglês e `snake_case`.
 - Consultas que usam `LOWER(coluna)` não aproveitam o índice normal da coluna; crie um índice por expressão, como o `users_lower_email_key`.
 - Em produção, migrations não são executadas automaticamente no deploy. Após publicar uma alteração de esquema, execute `POST /api/v1/migrations` com uma sessão que possua `create:migration`.
-- `next.config.js` inclui `infra/migrations` e `package.json` no pacote da função serverless da rota. Não remova essa configuração sem validar o funcionamento na Vercel.
+- `next.config.ts` inclui `infra/migrations` e `package.json` no pacote da função serverless da rota. Não remova essa configuração sem validar o funcionamento na Vercel.
 
 ## Testes
 
@@ -318,15 +319,15 @@ O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand -
 
 Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm run test:watch`.
 
-Como nomear, organizar e escrever cada teste está em [Padrões do projeto](standards.md#8-testes). `tests/orchestrator.js` reúne os utilitários compartilhados, `tests/fixtures/` os dados de apoio, e `tests/close-database-pool.js` fecha o pool ao fim de cada arquivo.
+Como nomear, organizar e escrever cada teste está em [Padrões do projeto](standards.md#8-testes). `tests/orchestrator.ts` reúne os utilitários compartilhados, `tests/fixtures/` os dados de apoio, e `tests/close-database-pool.ts` fecha o pool ao fim de cada arquivo.
 
 Da rota `GET /api/v1/entertainment/mtg-adventure`, a integração testa só o limite de tentativas, porque o sorteio depende da Scryfall; ele é coberto em `tests/unit/features/mtg-adventure-creator/lib/`.
 
 ### Orchestrator
 
-`tests/orchestrator.js` fornece:
+`tests/orchestrator.ts` fornece:
 
-- `API_URL`: origem da API versionada, derivada de `infra/webserver.js`.
+- `API_URL`: origem da API versionada, derivada de `infra/webserver.ts`.
 - `waitForAllServices()`: aguarda o endpoint de status e a interface do Mailcatcher responderem.
 - `clearDatabase()`: apaga e recria o schema `public`.
 - `runPendingMigrations()`: aplica migrations pendentes.
@@ -348,7 +349,7 @@ Da rota `GET /api/v1/entertainment/mtg-adventure`, a integração testa só o li
 
 **Cuidado:** `clearDatabase()` executa `DROP SCHEMA public CASCADE` e recria o schema. O `.env.test` usa o **mesmo banco local** do `.env.example`: rodar os testes apaga os dados de desenvolvimento. Nunca aponte esse ambiente para um banco com dados que devam ser preservados.
 
-O teste de status depende dos valores da imagem PostgreSQL: `max_connections=100` e no máximo 10 conexões abertas (5 do servidor e 5 do processo de testes; `tests/close-database-pool.js` fecha o pool ao fim de cada arquivo).
+O teste de status depende dos valores da imagem PostgreSQL: `max_connections=100` e no máximo 10 conexões abertas (5 do servidor e 5 do processo de testes; `tests/close-database-pool.ts` fecha o pool ao fim de cada arquivo).
 
 ## Hooks locais
 
@@ -385,7 +386,7 @@ Os workflows em `.github/workflows/` são:
 
 | Workflow        | Arquivo         | Responsabilidade                                                |
 | --------------- | --------------- | --------------------------------------------------------------- |
-| Linting         | `linting.yaml`  | Prettier, ESLint e Commitlint                                   |
+| Linting         | `linting.yaml`  | Prettier, ESLint, TypeScript e Commitlint                       |
 | Automated Tests | `tests.yaml`    | Jest no Node.js 26, `next build` e pytest do serviço MarkItDown |
 | Gitleaks        | `gitleaks.yaml` | Varredura de segredos no histórico                              |
 
@@ -396,6 +397,7 @@ Antes de abrir um Pull Request, execute localmente:
 ```bash
 npm run lint:prettier:check
 npm run lint:eslint:check
+npm run lint:types:check
 npm test
 npm run build
 ```
@@ -410,18 +412,31 @@ O script abre a lista do [npm-check-updates](https://github.com/raineorshine/npm
 
 1. Atualize `next` e `eslint-config-next` juntos, na mesma versão.
 2. Separe em outro commit as que mudam o primeiro número da versão, para achar mais fácil o que quebrou.
-3. Rode `npm audit`, o lint, os testes e o `npm run build`.
+3. Rode `npm audit`, o lint, a conferência de tipos, os testes e o `npm run build`.
 4. Envie `package.json` e `package-lock.json` no mesmo commit.
 
 Não use `npm audit fix --force`: ele pode trocar ferramentas por versões antigas.
 
 O que está travado de propósito, e quando rever:
 
-| Onde                             | Por quê                                                                                                                                                                  | Quando rever                                                                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `.ncurc.cjs`                     | Esconde o `typescript`, porque o `typescript-eslint` (do `eslint-config-next`) só aceita versões antes da 6.1. O projeto não tem código TypeScript; quem usa é o ESLint. | Quando `npm view typescript-eslint peerDependencies.typescript` aceitar a 7                                                        |
-| `overrides` no `package.json`    | Força versões corrigidas de `glob` e `minimatch` (do Jest) e de `katex` (do `@eslint/markdown`), que tinham alertas de segurança.                                        | Ao atualizar o Jest ou o `@eslint/markdown`: remova, rode `npm install` e confira o `npm audit`                                    |
-| `allowScripts` no `package.json` | Bloqueia os scripts de instalação de `@parcel/watcher` e `unrs-resolver`, que já vêm com o binário pronto.                                                               | Quando o `npm install` avisar de outro pacote: libere com `npm install-scripts approve` ou bloqueie com `npm install-scripts deny` |
+| Onde                             | Por quê                                                                                                                           | Quando rever                                                                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript` e `.ncurc.cjs`      | São duas versões, veja abaixo. O `.ncurc.cjs` esconde a 6 da lista de atualizações, para ela não ser trocada pela 7.              | Quando `npm view typescript-eslint peerDependencies.typescript` aceitar a 7                                                        |
+| `overrides` no `package.json`    | Força versões corrigidas de `glob` e `minimatch` (do Jest) e de `katex` (do `@eslint/markdown`), que tinham alertas de segurança. | Ao atualizar o Jest ou o `@eslint/markdown`: remova, rode `npm install` e confira o `npm audit`                                    |
+| `allowScripts` no `package.json` | Bloqueia os scripts de instalação de `@parcel/watcher` e `unrs-resolver`, que já vêm com o binário pronto.                        | Quando o `npm install` avisar de outro pacote: libere com `npm install-scripts approve` ou bloqueie com `npm install-scripts deny` |
+
+### Duas versões do TypeScript
+
+O TypeScript 7 é muito mais rápido, mas ainda não oferece a biblioteca que outras ferramentas usam para ler o código. Por isso o projeto instala as duas, do jeito que [a equipe do TypeScript indica](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/):
+
+| No `package.json`    | Versão | Quem usa                                                        |
+| -------------------- | ------ | --------------------------------------------------------------- |
+| `@typescript/native` | 7      | O comando `tsc`, em `npm run lint:types:check`                  |
+| `typescript`         | 6      | O ESLint, o `next build` e o editor, que precisam da biblioteca |
+
+Quando o `typescript-eslint` e o Next.js aceitarem a 7, remova o `@typescript/native`, ponha `typescript` na versão mais nova e apague o `.ncurc.cjs`.
+
+Os arquivos `.ts` que rodam fora do Next.js (migrations novas e scripts de `infra/scripts`) são executados direto pelo Node.js, que apaga os tipos. É o que explica a regra de não usar `enum` ([Tipos](standards.md#10-tipos-do-typescript)).
 
 Para mudar a versão do Node, altere `.nvmrc` e `engines` juntos e confira se a Vercel já a oferece.
 
@@ -437,7 +452,7 @@ O `AGENTS.md` é gerado pelo `next dev`, com orientações para assistentes de I
 | Teste de status falha na contagem                 | Nenhuma conexão extra aberta no banco de teste                                          |
 | Resposta 500 ou 503                               | 500: verifique `PASSWORD_PEPPER`; 503: banco e `EMAIL_SMTP_*`. Veja os logs do servidor |
 | Cadastro falha ao enviar e-mail                   | Verifique variáveis `EMAIL_SMTP_*` e disponibilidade do SMTP/Mailcatcher                |
-| Migration não aparece em produção                 | Verifique `outputFileTracingIncludes` no `next.config.js`                               |
+| Migration não aparece em produção                 | Verifique `outputFileTracingIncludes` no `next.config.ts`                               |
 | Nova tabela não existe após deploy                | Execute `POST /api/v1/migrations` com `create:migration`                                |
 | Hook falha no ggshield                            | Instale e autentique ggshield com `ggshield auth login`                                 |
 | Hook informa Gitleaks ausente                     | Instale Gitleaks e confira `gitleaks version`                                           |

@@ -5,8 +5,8 @@ import {
 } from "@/features/character-sheet/lib/character-pdf.js";
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { getDrawnTexts } from "@/tests/fixtures/drawn-texts.js";
-import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.js";
+import { getDrawnTexts } from "@/tests/fixtures/drawn-texts.ts";
+import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
 describe("features/character-sheet/lib/character-pdf.js", () => {
   describe(".generateCharacterPdf()", () => {

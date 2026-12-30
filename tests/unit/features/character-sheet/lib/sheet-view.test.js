@@ -15,7 +15,7 @@ import {
   needsInitialMoneyRoll,
   buildDefenseTraits,
 } from "@/features/character-sheet/lib/sheet-view.js";
-import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.js";
+import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
 describe("features/character-sheet/lib/sheet-view.js", () => {
   describe(".metersToSquares()", () => {

@@ -5,18 +5,18 @@ A área de entretenimento é independente do catálogo de ferramentas de trabalh
 ## Estrutura
 
 ```text
-configs/entertainment.js
-app/entertainment/page.js
-app/entertainment/<slug>/page.js     título e descrição
-app/entertainment/<slug>/client.js   tela, com "use client"
+configs/entertainment.ts
+app/entertainment/page.tsx
+app/entertainment/<slug>/page.tsx     título e descrição
+app/entertainment/<slug>/client.tsx   tela, com "use client"
 features/<slug>/components/
 features/<slug>/lib/
 tests/unit/features/<slug>/
 ```
 
-O registro em `configs/entertainment.js` alimenta o submenu do cabeçalho e o catálogo em `/entertainment`. Identificadores, diretórios e URLs permanecem em inglês; os textos apresentados às pessoas usuárias ficam em português.
+O registro em `configs/entertainment.ts` alimenta o submenu do cabeçalho e o catálogo em `/entertainment`. Identificadores, diretórios e URLs permanecem em inglês; os textos apresentados às pessoas usuárias ficam em português.
 
-As aplicações de entretenimento são públicas por padrão. Não devem exigir login nem adicionar permissões administrativas sem uma necessidade específica. Quando uma aplicação precisar de login, informe `requiredFeature` no registro: ela só aparece no menu e no catálogo para quem tem a feature, e a página deve usar `useAccessGate` com `featureCheck` (ver `app/entertainment/pokemon-pocket/client.js`).
+As aplicações de entretenimento são públicas por padrão. Não devem exigir login nem adicionar permissões administrativas sem uma necessidade específica. Quando uma aplicação precisar de login, informe `requiredFeature` no registro: ela só aparece no menu e no catálogo para quem tem a feature, e a página deve usar `useAccessGate` com `featureCheck` (ver `app/entertainment/pokemon-pocket/client.tsx`).
 
 ## Criador de Aventuras de Magic
 
@@ -34,7 +34,7 @@ As requisições são realizadas pelo endpoint público interno `/api/v1/enterta
 
 Consulte a [documentação da API da Scryfall](https://scryfall.com/docs/api) antes de ampliar o uso da integração.
 
-> Para entrar no painel de uso da página inicial, a página de cada aplicação deve chamar `useUsageTracking("entertainment", "<slug>")` (de `hooks/use-usage-tracking.js`); o `slug` precisa ser o mesmo de `configs/entertainment.js`. Em páginas com controle de acesso, passe `{ enabled: access.state === "allowed" }`.
+> Para entrar no painel de uso da página inicial, a página de cada aplicação deve chamar `useUsageTracking("entertainment", "<slug>")` (de `hooks/use-usage-tracking.ts`); o `slug` precisa ser o mesmo de `configs/entertainment.ts`. Em páginas com controle de acesso, passe `{ enabled: access.state === "allowed" }`.
 
 ## Coleção do Pokémon TCG Pocket
 
@@ -48,7 +48,7 @@ A aplicação `/entertainment/pokemon-pocket` rastreia as cartas obtidas no Pok�
 
 **Sincronização.** As coleções vêm de `data/v5/expansions.min.json` e as cartas de cada coleção de `data/v5/{id}/{id}.collection.min.json`: uma requisição por coleção, já com raridade e pacote. A listagem de cartas (`GET .../sets/{set_id}/cards`) sincroniza a coleção na primeira consulta e, depois, a cada 1 dia. Se o PocketDecks não responder em 5 segundos, valem os dados já salvos; só há erro quando ainda não há nada salvo. Cartas `Shared(...)` valem para todos os pacotes da coleção. Os dados do PocketDecks (v5) usam a licença AGPL-3.0-or-later.
 
-**Tela.** Coleções em seções (mais recentes primeiro), com filtro de coleção, raridade e situação (todas, que tenho, que faltam) e pesquisa por nome ou código (sem diferenciar acentos). Cada carta mostra o código (`A1-001`, em que `A1` é a coleção; no banco o código fica em minúsculas), a raridade e os pacotes em que pode ser encontrada; sem pacote específico (`Shared`), vale todos os pacotes da coleção. Clicar marca a carta (imagem em preto e branco). A marcação começa **bloqueada** e o botão "Marcação bloqueada/liberada" muda o estado, que fica guardado no navegador. Cada coleção pode ser recolhida pelo botão de seta no cabeçalho (ou clicando nele), escondendo só as cartas e mantendo código, nome, pacotes e progresso; o botão "Recolher todas"/"Expandir todas", acima da primeira coleção, faz isso com todas de uma vez. O estado de recolhido não é guardado. Acima das coleções há um **resumo** (obtidas, faltantes e total, mais o progresso por raridade; calculado a partir das cartas já carregadas e restrito à coleção escolhida no filtro). Dentro de cada coleção aparece o progresso por pacote (cartas sem pacote específico contam em todos) e o botão "Ver as N que faltam", que aplica o filtro daquela coleção com a situação "Que faltam". Os cálculos ficam em `features/pokemon-pocket/lib/stats.js`. Ao rolar a página, aparece no canto inferior direito o botão redondo `ScrollToTopButton` (`components/ScrollToTopButton`), que volta ao topo e pode ser reutilizado em outras páginas.
+**Tela.** Coleções em seções (mais recentes primeiro), com filtro de coleção, raridade e situação (todas, que tenho, que faltam) e pesquisa por nome ou código (sem diferenciar acentos). Cada carta mostra o código (`A1-001`, em que `A1` é a coleção; no banco o código fica em minúsculas), a raridade e os pacotes em que pode ser encontrada; sem pacote específico (`Shared`), vale todos os pacotes da coleção. Clicar marca a carta (imagem em preto e branco). A marcação começa **bloqueada** e o botão "Marcação bloqueada/liberada" muda o estado, que fica guardado no navegador. Cada coleção pode ser recolhida pelo botão de seta no cabeçalho (ou clicando nele), escondendo só as cartas e mantendo código, nome, pacotes e progresso; o botão "Recolher todas"/"Expandir todas", acima da primeira coleção, faz isso com todas de uma vez. O estado de recolhido não é guardado. Acima das coleções há um **resumo** (obtidas, faltantes e total, mais o progresso por raridade; calculado a partir das cartas já carregadas e restrito à coleção escolhida no filtro). Dentro de cada coleção aparece o progresso por pacote (cartas sem pacote específico contam em todos) e o botão "Ver as N que faltam", que aplica o filtro daquela coleção com a situação "Que faltam". Os cálculos ficam em `features/pokemon-pocket/lib/stats.ts`. Ao rolar a página, aparece no canto inferior direito o botão redondo `ScrollToTopButton` (`components/ScrollToTopButton`), que volta ao topo e pode ser reutilizado em outras páginas.
 
 Imagens: o campo `image` já é a URL completa do `.webp` (367x512). As raridades são símbolos (`◊` a `◊◊◊◊`, `☆` a `☆☆☆`, `✹` e `✹✹` para as shiny, `Crown Rare`, `Promo`). A origem usa `☆` também nas shiny e as distingue pelo campo `shiny`; a troca do símbolo é feita ao sincronizar.
 

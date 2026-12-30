@@ -5,20 +5,26 @@ import markdown from "@eslint/markdown";
 import css from "@eslint/css";
 import { defineConfig } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
 import jest from "eslint-plugin-jest";
 import prettier from "eslint-config-prettier/flat";
 
 export default defineConfig([
   {
-    files: ["**/*.{js,mjs,cjs,jsx}"],
+    files: ["**/*.{js,mjs,cjs,ts,tsx}"],
     plugins: { js },
     extends: ["js/recommended"],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
   ...nextVitals,
+  ...nextTypescript,
   {
-    files: ["tests/**/*.test.js"],
+    files: ["tests/**/*.test.{js,ts}"],
     ...jest.configs["flat/recommended"],
+  },
+  {
+    files: ["**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   {
     files: ["**/*.json"],
@@ -65,7 +71,7 @@ export default defineConfig([
   },
   prettier,
   {
-    files: ["**/*.{js,mjs,cjs,jsx}"],
+    files: ["**/*.{js,mjs,cjs,ts,tsx}"],
     rules: { curly: ["error", "all"] },
   },
 ]);

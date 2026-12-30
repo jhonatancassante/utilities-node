@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 
 import { parseCharacterFile } from "@/features/character-sheet/lib/character-file.js";
-import useStoredValue from "@/hooks/use-stored-value.js";
+import useStoredValue from "@/hooks/use-stored-value.ts";
 
 // Rascunho da ficha neste navegador (visitantes e logados): evita perder a
 // ficha ao recarregar a página.

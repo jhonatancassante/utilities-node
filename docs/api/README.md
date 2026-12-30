@@ -251,7 +251,7 @@ Rotas públicas, sem dados pessoais.
 
 ### `POST /api/v1/usage/events`
 
-Corpo `{ kind, slug }`, com `kind` igual a `tool` ou `entertainment` e `slug` de uma ferramenta disponível (`configs/tools.js`) ou aplicação (`configs/entertainment.js`). Soma 1 ao contador do dia (tabela `usage_daily_counts`) e responde `201` com `{ kind, slug }`. Valores desconhecidos respondem `400`. O navegador envia no máximo um registro por ferramenta a cada sessão e não envia nada quando o "Do Not Track" está ativo.
+Corpo `{ kind, slug }`, com `kind` igual a `tool` ou `entertainment` e `slug` de uma ferramenta disponível (`configs/tools.ts`) ou aplicação (`configs/entertainment.ts`). Soma 1 ao contador do dia (tabela `usage_daily_counts`) e responde `201` com `{ kind, slug }`. Valores desconhecidos respondem `400`. O navegador envia no máximo um registro por ferramenta a cada sessão e não envia nada quando o "Do Not Track" está ativo.
 
 ### `POST /api/v1/usage/characters`
 
@@ -468,7 +468,7 @@ As duas rotas exigem `create:markdown_conversion`. `GET /api/v1/markitdown/quota
 ## Limitações conhecidas e observações de segurança
 
 - O limite de tentativas é por IP e, em alguns casos, por IP e e-mail ou por conta (veja [Autenticação](../authentication.md#limite-de-tentativas)); não há captcha.
-- A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
+- A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.ts`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - A rota de status é pública. A feature `read:status:all` controla apenas a inclusão da versão do banco.
 - Dar features avulsas exige `update:user:features`, e dar um perfil de acesso, `update:user:role`; a edição de dados gerais continua exigindo `update:user:others`. Nenhuma delas alcança contas de [nível](../authentication.md#níveis) igual ou maior. As features ocultas (`is_visible = false`) não podem ser dadas; as que a conta já tem são mantidas.

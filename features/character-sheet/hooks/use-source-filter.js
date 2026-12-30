@@ -4,7 +4,7 @@ import {
   SOURCE_BASE_BOOK,
   allSourceIds,
 } from "@/features/character-sheet/lib/rules/data/sources.js";
-import useStoredValue from "@/hooks/use-stored-value.js";
+import useStoredValue from "@/hooks/use-stored-value.ts";
 
 // Livros que o usuário desligou nas listas de escolha deste navegador. Guarda
 // só os desligados: livros novos nascem ligados. É uma conveniência por

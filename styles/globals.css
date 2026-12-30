@@ -103,7 +103,7 @@
 
   /*
    * Breakpoints (variáveis CSS não funcionam dentro de @media; use somente
-   * estes valores, cobertos por tests/unit/styles/globals.test.js):
+   * estes valores, cobertos por tests/unit/styles/globals.test.ts):
    * 400, 480, 600, 768, 900, 1024, 1100 e 1280 px.
    */
 

@@ -1,4 +1,4 @@
-import { toSupportedText } from "@/lib/client/pdf-text.js";
+import { toSupportedText } from "@/lib/client/pdf-text.ts";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 // Gera a ficha em PDF no navegador (texto vetorial, A4), sem servidor. A

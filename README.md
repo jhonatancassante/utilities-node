@@ -29,8 +29,8 @@ Nova implementação dos meus utilitários de trabalho, originalmente desenvolvi
 
 O que existe hoje:
 
-- Página inicial em `app/page.js`, com tema claro e escuro, atalhos para ferramentas e aplicações e um painel de uso com números agregados (certidões por mês, ferramentas mais usadas, usuários, fichas de personagem e cartas do Pokémon TCG Pocket). A tela antiga "Em construção" está guardada em `components/UnderConstruction`.
-- Catálogo de ferramentas em `/tools`, com registro centralizado em `configs/tools.js` e indicação dos recursos disponíveis e planejados.
+- Página inicial em `app/page.tsx`, com tema claro e escuro, atalhos para ferramentas e aplicações e um painel de uso com números agregados (certidões por mês, ferramentas mais usadas, usuários, fichas de personagem e cartas do Pokémon TCG Pocket). A tela antiga "Em construção" está guardada em `components/UnderConstruction`.
+- Catálogo de ferramentas em `/tools`, com registro centralizado em `configs/tools.ts` e indicação dos recursos disponíveis e planejados.
 - Gerador de QR Code em `/tools/qr-code`, com personalização de cores e download em PNG. A geração e a captura da imagem são realizadas no navegador.
 - Divisor de PDF em `/tools/pdf-splitter`, que extrai um intervalo de páginas de um ou mais PDFs (resultado em PDF ou ZIP). O processamento é realizado no navegador.
 - Unificador de PDF em `/tools/pdf-merger`, que combina dois ou mais PDFs em um único documento, com ordenação natural dos nomes e opção de inserir páginas em branco para manter a paridade de cada arquivo. O processamento é realizado no navegador.
@@ -66,6 +66,7 @@ O sistema de autorização é baseado em _features_, dadas uma a uma ou em conju
 | Área           | Ferramentas                                          |
 | -------------- | ---------------------------------------------------- |
 | Framework      | Next.js 16 (App Router) e React 19                   |
+| Linguagem      | TypeScript 7, e a 6 para o ESLint e o Next.js        |
 | Runtime        | Node.js 26                                           |
 | Interface      | React, CSS Modules e SWR                             |
 | Banco de dados | PostgreSQL 19 e cliente `pg`, sem ORM                |
@@ -74,7 +75,7 @@ O sistema de autorização é baseado em _features_, dadas uma a uma ou em conju
 | API            | Route Handlers do Next.js e `cookie`                 |
 | E-mail         | Nodemailer e Mailcatcher no desenvolvimento          |
 | Testes         | Jest 30, Faker e testes de integração                |
-| Qualidade      | ESLint, Prettier e EditorConfig                      |
+| Qualidade      | ESLint, Prettier, `tsc` e EditorConfig               |
 | Commits        | Conventional Commits, Commitizen, Commitlint e Husky |
 | Segurança      | GitGuardian ggshield e Gitleaks                      |
 | CI/CD          | GitHub Actions e Vercel                              |
@@ -144,6 +145,7 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 | `npm run lint:prettier:check`         | Verifica a formatação                                                      |
 | `npm run lint:prettier:fix`           | Corrige a formatação                                                       |
 | `npm run lint:eslint:check`           | Executa o ESLint sem aceitar avisos                                        |
+| `npm run lint:types:check`            | Confere os tipos do TypeScript                                             |
 | `npm run secrets:scan`                | Procura segredos nos arquivos do projeto                                   |
 | `npm run secrets:history`             | Procura segredos no histórico Git                                          |
 | `npm run commit`                      | Abre o assistente Commitizen                                               |
@@ -163,13 +165,13 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 ├── hooks/                # Hooks React compartilhados (ex.: useUser)
 ├── infra/
 │   ├── compose.yaml      # PostgreSQL e Mailcatcher
-│   ├── controller.js     # Middlewares, autorização e tratamento de erros
-│   ├── database.js       # Pool de conexões, consultas e transações PostgreSQL
-│   ├── email.js          # Envio de e-mails com Nodemailer
-│   ├── errors.js         # Classes de erro
+│   ├── controller.ts     # Middlewares, autorização e tratamento de erros
+│   ├── database.ts       # Pool de conexões, consultas e transações PostgreSQL
+│   ├── email.ts          # Envio de e-mails com Nodemailer
+│   ├── errors.ts         # Classes de erro
 │   ├── migrations/       # Histórico de alterações do banco
 │   ├── scripts/          # Inicialização e gerenciamento dos serviços
-│   └── webserver.js      # Origem dos links enviados por e-mail
+│   └── webserver.ts      # Origem dos links enviados por e-mail
 ├── lib/
 │   ├── client/           # Código do navegador (cliente HTTP, sessão, ativação, download de arquivos)
 │   ├── server/           # Utilitários do servidor (helpers de registros, paginação, sessão, atualização de usuário, tíquete do MarkItDown, cache, Cloudinary)
@@ -188,7 +190,7 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 └── tests/
     ├── integration/      # Testes da API, infraestrutura e fluxos
     ├── unit/             # Só o que a integração não alcança: navegador, cálculos e falhas
-    └── orchestrator.js   # Utilitários para os testes
+    └── orchestrator.ts   # Utilitários para os testes
 ```
 
 ## Variáveis de ambiente
@@ -212,7 +214,7 @@ Em `development` e `test`, o banco usa as variáveis `POSTGRES_*`. Nos demais am
 
 No ambiente local, o Mailcatcher recebe SMTP na porta `1025` e apresenta as mensagens em <http://localhost:1080>. Em produção, configure as variáveis SMTP com os dados do provedor de e-mail. O transporte usa conexão segura quando `NODE_ENV=production`.
 
-A origem dos links enviados por e-mail (ativação, recuperação de senha e troca de e-mail) é definida em `infra/webserver.js`: localmente é `http://localhost:3000`, em preview usa `VERCEL_URL` e em produção usa o domínio configurado no código.
+A origem dos links enviados por e-mail (ativação, recuperação de senha e troca de e-mail) é definida em `infra/webserver.ts`: localmente é `http://localhost:3000`, em preview usa `VERCEL_URL` e em produção usa o domínio configurado no código.
 
 As fotos de perfil são opcionais e usam o Cloudinary. Configure as quatro variáveis `CLOUDINARY_*` no `.env.development` e também no ambiente de produção. Nunca utilize o prefixo `NEXT_PUBLIC_` nessas credenciais. São aceitos JPEG, PNG e WebP estáticos, com até 2 MB e dimensões entre 128×128 e 2048×2048 pixels. Antes do envio, a interface permite mover e ampliar a imagem em um recorte quadrado. A aplicação valida o conteúdo do arquivo no servidor, usa o SDK oficial do Cloudinary e identifica cada foto por `{CLOUDINARY_PROFILE_PHOTOS_FOLDER}/{user_id}`. A substituição sobrescreve o ativo do próprio usuário e invalida o cache de entrega; fotos antigas com identificadores aleatórios são removidas após a persistência da nova referência no banco.
 
@@ -265,7 +267,7 @@ A cobertura automatizada pode ser gerada com `npm run test:coverage`. O relatór
 3. Use `npm run commit` para gerar uma mensagem no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com o verbo no presente e os nomes de código entre crases ([exemplos](docs/standards.md#a-mensagem-do-commit)).
 4. Abra um Pull Request, com título e descrição em português.
 
-O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, Commitlint, Jest, `next build`, os testes do serviço MarkItDown (pytest) e Gitleaks. Mais detalhes em [Guia de desenvolvimento](docs/development.md).
+O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, TypeScript, Commitlint, Jest, `next build`, os testes do serviço MarkItDown (pytest) e Gitleaks. Mais detalhes em [Guia de desenvolvimento](docs/development.md).
 
 ## Deploy
 
@@ -279,7 +281,7 @@ A aplicação é publicada na Vercel em <https://jhonatancassante.com.br>. Confi
 
 Migrations novas **não são aplicadas automaticamente** no deploy. Após publicar uma alteração que inclua migration, execute `POST /api/v1/migrations` com uma sessão que possua a feature `create:migration`.
 
-O `next.config.js` inclui `infra/migrations` e `package.json` no pacote da função serverless que atende a rota de migrations. Essa configuração é necessária porque o `node-pg-migrate` lê os arquivos em tempo de execução.
+O `next.config.ts` inclui `infra/migrations` e `package.json` no pacote da função serverless que atende a rota de migrations. Essa configuração é necessária porque o `node-pg-migrate` lê os arquivos em tempo de execução.
 
 ## Documentação completa
 

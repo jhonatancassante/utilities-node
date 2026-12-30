@@ -1,4 +1,4 @@
-import requestAPI from "@/lib/client/api.js";
+import requestAPI from "@/lib/client/api.ts";
 
 const BASE_PATH = "/api/v1/characters";
 

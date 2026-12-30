@@ -49,7 +49,7 @@ leva o tamanho máximo, a extensão e a validade (10 minutos). O serviço:
 | Variável                    | Padrão                  | Descrição                                                                       |
 | --------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
 | `ALLOWED_ORIGINS`           | `http://localhost:3000` | Origens (separadas por vírgula) autorizadas por CORS. Inclua o domínio do site. |
-| `MAX_UPLOAD_MB`             | `100`                   | Tamanho máximo do arquivo (igual a `MAX_FILE_MB` em `configs/markitdown.js`).   |
+| `MAX_UPLOAD_MB`             | `100`                   | Tamanho máximo do arquivo (igual a `MAX_FILE_MB` em `configs/markitdown.ts`).   |
 | `MAX_CONCURRENCY`           | `1`                     | Conversões simultâneas; acima disso responde `503`.                             |
 | `MARKITDOWN_SIGNING_SECRET` | (obrigatória)           | Segredo (32+ caracteres) para conferir os tíquetes; o mesmo valor do site.      |
 | `ALLOW_ANONYMOUS`           | (vazio)                 | `true` aceita envios sem tíquete. **Só para desenvolvimento local.**            |

@@ -1,6 +1,6 @@
 import { resolveSummaryAttributes } from "@/features/character-sheet/lib/creation-view.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.js";
+import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
 const complete = {
   strength: 1,

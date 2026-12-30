@@ -1,6 +1,6 @@
 # Autenticação, sessões e autorização
 
-Este documento descreve o ciclo de vida de contas e sessões e o controle de acesso implementado em `models/`, `infra/controller.js` e nos endpoints de `app/api/v1/`.
+Este documento descreve o ciclo de vida de contas e sessões e o controle de acesso implementado em `models/`, `infra/controller.ts` e nos endpoints de `app/api/v1/`.
 
 ## Visão geral
 
@@ -10,7 +10,7 @@ O sistema separa três conceitos:
 - **Autenticação:** valida e-mail e senha, confirma um código enviado por e-mail e cria uma sessão identificada pelo cookie `session_id`.
 - **Autorização:** verifica se o usuário possui a _feature_ necessária para executar uma operação.
 
-Estar autenticado não significa ter acesso a todas as operações. As permissões são armazenadas em `users.features` (avulsas) e no perfil de acesso da conta (`roles.features`), e avaliadas por `models/authorization.js`.
+Estar autenticado não significa ter acesso a todas as operações. As permissões são armazenadas em `users.features` (avulsas) e no perfil de acesso da conta (`roles.features`), e avaliadas por `models/authorization.ts`.
 
 ## Senhas
 
@@ -99,7 +99,7 @@ A ativação substitui as permissões iniciais pelas features padrão de uma con
 ]
 ```
 
-Assim, a conta pode iniciar sessões, atualizar os próprios dados, usar a coleção do Pokémon TCG Pocket e salvar personagens. A lista fica em `ACTIVE_USER_FEATURES` (`configs/features.js`). Permissões administrativas não são concedidas automaticamente.
+Assim, a conta pode iniciar sessões, atualizar os próprios dados, usar a coleção do Pokémon TCG Pocket e salvar personagens. A lista fica em `ACTIVE_USER_FEATURES` (`configs/features.ts`). Permissões administrativas não são concedidas automaticamente.
 
 ## Recuperação de senha
 
@@ -142,10 +142,10 @@ O login é feito em duas etapas, obrigatórias em todo acesso: a senha e um cód
 
 `POST /api/v1/sessions` recebe um objeto JSON com `email` e `password`, ambos como strings não vazias. Corpo ausente, `null`, array, valor primitivo, campos ausentes, vazios ou com tipo diferente de string retornam `400 ValidationError`. Espaços no início e no fim do e-mail são removidos antes da consulta.
 
-1. `models/authentication.js` procura o usuário pelo e-mail, sem diferenciar maiúsculas de minúsculas.
+1. `models/authentication.ts` procura o usuário pelo e-mail, sem diferenciar maiúsculas de minúsculas.
 2. A senha é comparada com o hash armazenado.
 3. O usuário precisa possuir `create:session`; contas ainda não ativadas não recebem essa permissão.
-4. `models/login-code.js` envia o código por e-mail, e a resposta `202` traz `login_code_id` e `expires_at`. Nenhuma sessão é criada nesta etapa.
+4. `models/login-code.ts` envia o código por e-mail, e a resposta `202` traz `login_code_id` e `expires_at`. Nenhuma sessão é criada nesta etapa.
 
 Se a requisição trouxer um cookie `session_id` inválido ou expirado, o login o trata como visitante anônimo, segue para a verificação de e-mail e senha e remove o cookie antigo. Assim, ninguém precisa tentar entrar duas vezes. O mesmo comportamento de tolerância a cookies antigos vale para o código de acesso, o cadastro, a consulta pública de usuário, a ativação, a confirmação do novo e-mail, a recuperação de senha, o status, o registro e o resumo de uso e o Criador de Aventuras de Magic. No status, o usuário anônimo recebe a resposta pública sem a versão do PostgreSQL.
 
@@ -204,7 +204,7 @@ O tratamento central de erros limpa o cookie sempre que uma requisição termina
 
 ## Autorização por features
 
-O catálogo de features fica na tabela `features` (alterado só por migration); `models/user.js` valida contra ele as features atribuídas a uma conta e `models/authorization.js` verifica as permissões. As features principais, por grupo:
+O catálogo de features fica na tabela `features` (alterado só por migration); `models/user.ts` valida contra ele as features atribuídas a uma conta e `models/authorization.ts` verifica as permissões. As features principais, por grupo:
 
 | Feature                                                                             | Finalidade                                                                                                    |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -247,7 +247,7 @@ Outros nomes, como `read:feature` ou `read:certificate:calculation`, só existem
 | Conta ativada                       | Perfil de acesso **Usuário**: `create:session`, `read:session`, `update:user`, `read/update:pocket_collection`, `create/read/update/delete:character` |
 | Conta privilegiada                  | Features adicionais atribuídas explicitamente                                                                                                         |
 
-O perfil **Usuário** é criado pela migration `create-default-roles` e dado na ativação (`models/activation.js`). Ele tem as features de `ACTIVE_USER_FEATURES` (`configs/features.js`). Ele é um [perfil do sistema](#perfis-do-sistema).
+O perfil **Usuário** é criado pela migration `create-default-roles` e dado na ativação (`models/activation.ts`). Ele tem as features de `ACTIVE_USER_FEATURES` (`configs/features.ts`). Ele é um [perfil do sistema](#perfis-do-sistema).
 
 - As três de `ESSENTIAL_FEATURES` (`create:session`, `read:session` e `update:user`) ficam também avulsas em cada conta. Sem elas a pessoa não entra, então trocar ou retirar o perfil não pode levá-las embora.
 - Quem troca o perfil Usuário por outro deixa de ter as demais. Inclua-as no outro perfil se a pessoa ainda precisar da coleção do Pokémon e dos personagens.
@@ -260,10 +260,10 @@ A lista de features de um usuário pode ser alterada pelo model `user.setFeature
 
 ### Perfis de acesso
 
-Um perfil de acesso (tabela `roles`, `models/role.js`, tela `/admin/roles`) é um conjunto de features com nome e descrição. As verificações de acesso continuam sendo por feature. O código só procura um perfil pelo ID nos dois [perfis do sistema](#perfis-do-sistema).
+Um perfil de acesso (tabela `roles`, `models/role.ts`, tela `/admin/roles`) é um conjunto de features com nome e descrição. As verificações de acesso continuam sendo por feature. O código só procura um perfil pelo ID nos dois [perfis do sistema](#perfis-do-sistema).
 
 - **Cada conta tem no máximo um perfil de acesso** (`users.role_id`). O que faltar para uma pessoa é dado avulso. Assim, cada feature tem no máximo duas origens, fáceis de mostrar na tela.
-- `users.features` guarda **só as avulsas**. Ao ler a conta, `models/user.js` devolve em `features` as avulsas somadas às do perfil de acesso, e é essa lista que `can`, `filterOutput` e as telas usam. A administração recebe também `standalone_features` (só as avulsas) e `role` (`id`, `name`, `features`, `level` e `can_edit_same_level`).
+- `users.features` guarda **só as avulsas**. Ao ler a conta, `models/user.ts` devolve em `features` as avulsas somadas às do perfil de acesso, e é essa lista que `can`, `filterOutput` e as telas usam. A administração recebe também `standalone_features` (só as avulsas) e `role` (`id`, `name`, `features`, `level` e `can_edit_same_level`).
 - **A feature que o perfil de acesso dá fica travada.** Ela não pode ser dada nem retirada como avulsa: a tela mostra "Dada pelo perfil de acesso X" e a API responde `400`. Se ela já era avulsa antes do perfil de acesso, continua guardada e volta a valer sozinha quando o perfil de acesso sai.
 - Mudar as features de um perfil de acesso vale na requisição seguinte para todos que o possuem, sem novo login.
 - Excluir um perfil de acesso o retira das contas, que ficam com as avulsas.
@@ -312,11 +312,11 @@ Alguns efeitos que vale conhecer:
 - Tirar uma feature do Administrador não a tira dos perfis de acesso abaixo. Altere cada um.
 - O pedido é conferido de novo dentro da transação: quem perdeu o perfil de acesso ou foi banido enquanto o pedido esperava recebe `403`.
 
-As regras ficam em `models/authorization.js` (`outranks`, `canManageUser`, `canEditUserBasics`, `canGrantRole`, `findMissingFeatures`). As telas usam as mesmas funções para esconder o que a API recusaria.
+As regras ficam em `models/authorization.ts` (`outranks`, `canManageUser`, `canEditUserBasics`, `canGrantRole`, `findMissingFeatures`). As telas usam as mesmas funções para esconder o que a API recusaria.
 
 #### Perfis do sistema
 
-A migration `create-default-roles` cria dois perfis que a administração não pode alterar nem excluir (`SYSTEM_ROLE_IDS`, em `configs/features.js`; a API responde `400`). Eles mudam só por migration, como o catálogo:
+A migration `create-default-roles` cria dois perfis que a administração não pode alterar nem excluir (`SYSTEM_ROLE_IDS`, em `configs/features.ts`; a API responde `400`). Eles mudam só por migration, como o catálogo:
 
 - **Administrador geral (nível 100):** todas as features visíveis. Sempre precisa existir uma conta ativa com ele: se a única conta com ele tentar retirá-lo de si, a API responde `409`, e só outro Administrador geral pode bani-la, suspendê-la ou trocar o perfil dela. Contas banidas ou suspensas não contam.
 - **Usuário (nível 1):** dado na ativação (veja [Perfis iniciais](#perfis-iniciais)).
@@ -349,7 +349,7 @@ Toda feature nova vem de uma migration, junto com o código que a usa. Na mesma 
 2. Se for visível, inclua-a no Administrador geral. O teste de `GET /admin/roles` falha se faltar alguma.
 3. Se for para todas as contas, inclua-a também no perfil Usuário e em `ACTIVE_USER_FEATURES`.
 
-```js
+```ts
 pgm.sql(`
   UPDATE
     roles
