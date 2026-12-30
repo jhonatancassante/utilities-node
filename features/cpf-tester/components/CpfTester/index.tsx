@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Button from "@/components/Button";
+import { CircleCheck, Search, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import HelpToggle from "@/components/HelpToggle";
 import shared from "@/styles/shared.module.css";
 import {
@@ -120,15 +121,12 @@ function CpfTester() {
         )}
 
         <div className={styles.actions}>
-          <Button type="submit" icon="fa-search">
+          <Button type="submit">
+            <Search />
             Testar variações
           </Button>
-          <Button
-            type="button"
-            variant="danger"
-            icon="fa-trash-alt"
-            onClick={handleClear}
-          >
+          <Button variant="destructive" onClick={handleClear}>
+            <Trash2 />
             Limpar
           </Button>
         </div>
@@ -138,7 +136,7 @@ function CpfTester() {
         <>
           <section className={styles.verifierBox} aria-live="polite">
             <h2>
-              <i className="fas fa-check-circle" aria-hidden="true"></i>
+              <CircleCheck />
               Dígitos verificadores corretos
             </h2>
             <p>

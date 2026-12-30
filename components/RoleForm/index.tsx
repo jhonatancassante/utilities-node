@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Save, X } from "lucide-react";
 
 import AccountField from "@/components/AccountField";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import CheckboxField from "@/components/CheckboxField";
 import FeaturesPicker from "@/components/FeaturesPicker";
 import FieldError from "@/components/FieldError";
@@ -186,16 +187,12 @@ function RoleForm({
       )}
 
       <div className={styles.formActions}>
-        <Button type="submit" icon="fa-save" disabled={isSaving}>
+        <Button type="submit" disabled={isSaving}>
+          <Save />
           {isSaving ? "Salvando..." : "Salvar perfil de acesso"}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          icon="fa-times"
-          onClick={onCancel}
-          disabled={isSaving}
-        >
+        <Button variant="outline" onClick={onCancel} disabled={isSaving}>
+          <X />
           Cancelar
         </Button>
       </div>

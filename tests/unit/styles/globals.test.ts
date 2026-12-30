@@ -174,7 +174,7 @@ describe("styles/globals.css", () => {
       ([selector]) => selector.trim(),
     );
 
-    expect(selectors).toEqual([":root", '[data-theme="dark"]']);
+    expect(selectors).toEqual([":root"]);
   });
 
   describe("telas", () => {

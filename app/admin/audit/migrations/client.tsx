@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Database } from "lucide-react";
 
 import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
@@ -68,7 +69,7 @@ export default function AdminMigrationAuditPage() {
 
   return (
     <AdminAuditShell
-      icon="fa-database"
+      icon={Database}
       heading="Migrations executadas"
       intro="Histórico das migrations registradas pelo node-pg-migrate no banco de dados atual."
     >

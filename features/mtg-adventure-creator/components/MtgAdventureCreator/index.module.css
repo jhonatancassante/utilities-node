@@ -250,7 +250,7 @@
   color: var(--muted-foreground);
 }
 
-.cardImageError i {
+.cardImageError svg {
   font-size: 1.75rem;
 }
 
@@ -381,18 +381,6 @@
   font-size: 0.875rem;
 }
 
-.error button {
-  margin-left: auto;
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 .imageModal {
   position: fixed;
   z-index: 1200;
@@ -445,7 +433,7 @@
   text-align: center;
 }
 
-.imageModalError i {
+.imageModalError svg {
   font-size: 2rem;
 }
 
@@ -543,9 +531,5 @@
   .error {
     align-items: flex-start;
     flex-wrap: wrap;
-  }
-
-  .error button {
-    margin-left: 30px;
   }
 }

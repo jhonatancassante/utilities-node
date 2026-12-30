@@ -1,5 +1,13 @@
 // Transforma o resumo da API em dados prontos para o painel, escondendo tudo
 // que ainda não tem números reais.
+import {
+  FileText,
+  Layers,
+  type LucideIcon,
+  UserRound,
+  Users,
+} from "lucide-react";
+
 import { getEntertainmentAppBySlug } from "@/configs/entertainment.ts";
 import { getToolBySlug } from "@/configs/tools.ts";
 import type { UsageOverview } from "@/lib/client/api.ts";
@@ -61,7 +69,9 @@ export function toMonthlyBars(byMonth: MonthTotal[]) {
 
 export function getUsageViewModel(
   summary: UsageOverview,
-  resolveItem: (item: UsageItem) => { title: string; icon: string } | undefined,
+  resolveItem: (
+    item: UsageItem,
+  ) => { title: string; icon: LucideIcon } | undefined,
 ) {
   const certificates = summary.certificates.by_month.some(
     (item) => item.total > 0,
@@ -91,13 +101,13 @@ export function getUsageViewModel(
   const stats = [
     summary.certificates.current_month > 0 && {
       key: "certificates",
-      icon: "fa-file-alt",
+      icon: FileText,
       value: formatNumber(summary.certificates.current_month),
       label: "Certidões emitidas neste mês",
     },
     summary.users_total > 0 && {
       key: "users",
-      icon: "fa-users",
+      icon: Users,
       value: formatNumber(summary.users_total),
       label:
         summary.users_total === 1
@@ -106,7 +116,7 @@ export function getUsageViewModel(
     },
     summary.characters_total > 0 && {
       key: "characters",
-      icon: "fa-user-shield",
+      icon: UserRound,
       value: formatNumber(summary.characters_total),
       label:
         summary.characters_total === 1
@@ -115,7 +125,7 @@ export function getUsageViewModel(
     },
     summary.pocket_cards_total > 0 && {
       key: "pocket",
-      icon: "fa-layer-group",
+      icon: Layers,
       value: formatNumber(summary.pocket_cards_total),
       label: "Cartas do Pokémon TCG Pocket marcadas",
     },

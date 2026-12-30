@@ -2,7 +2,8 @@
 
 import DataTable from "@/components/DataTable";
 import { useMemo, useState } from "react";
-import Button from "@/components/Button";
+import { Download, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
@@ -225,14 +226,12 @@ function TxtToCsv() {
           <p className={styles.settingHint}>Prévia das primeiras 15 linhas.</p>
 
           <div className={converter.actions}>
-            <Button
-              icon="fa-download"
-              onClick={handleDownload}
-              disabled={!generatedCsv}
-            >
+            <Button onClick={handleDownload} disabled={!generatedCsv}>
+              <Download />
               Baixar CSV
             </Button>
-            <Button variant="danger" icon="fa-trash-alt" onClick={handleClear}>
+            <Button variant="destructive" onClick={handleClear}>
+              <Trash2 />
               Limpar
             </Button>
           </div>

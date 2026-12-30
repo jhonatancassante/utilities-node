@@ -51,11 +51,11 @@
   outline-offset: 3px;
 }
 
-.toggle i {
+.toggle svg {
   transition: transform 0.18s ease;
 }
 
-.collapsed .toggle i {
+.collapsed .toggle svg {
   transform: rotate(-90deg);
 }
 
@@ -214,7 +214,7 @@
     animation: none;
   }
 
-  .toggle i {
+  .toggle svg {
     transition: none;
   }
 }

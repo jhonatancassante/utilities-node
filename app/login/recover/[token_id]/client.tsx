@@ -3,8 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import {
+  CircleAlert,
+  CircleCheck,
+  KeyRound,
+  LoaderCircle,
+  Lock,
+  LogIn,
+  Save,
+} from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
@@ -120,16 +129,16 @@ function PasswordResetPage() {
   const isChecking = status === "checking";
 
   let iconClass = styles.loadingIcon;
-  let iconName = "fa-circle-notch fa-spin";
+  let Icon = LoaderCircle;
   if (isDone) {
     iconClass = styles.successIcon;
-    iconName = "fa-check-circle";
+    Icon = CircleCheck;
   } else if (isInvalid) {
     iconClass = styles.errorIcon;
-    iconName = "fa-exclamation-circle";
+    Icon = CircleAlert;
   } else if (status === "ready") {
     iconClass = "";
-    iconName = "fa-lock";
+    Icon = Lock;
   }
 
   return (
@@ -137,7 +146,7 @@ function PasswordResetPage() {
       <main id="content" tabIndex={-1} className={shared.container}>
         <section className={`${shared.card} ${styles.card}`}>
           <div className={`${shared.icon} ${iconClass}`} aria-hidden="true">
-            <i className={`fas ${iconName}`}></i>
+            <Icon className={isChecking ? "animate-spin" : undefined} />
           </div>
 
           <span className={shared.badge}>
@@ -163,7 +172,7 @@ function PasswordResetPage() {
                 )}
               </div>
               <Link href="/login/recover" className={styles.backLink}>
-                <i className="fas fa-key" aria-hidden="true"></i>
+                <KeyRound />
                 Solicitar novo link
               </Link>
             </>
@@ -180,7 +189,7 @@ function PasswordResetPage() {
                 </p>
               </div>
               <Link href="/login" className={styles.backLink}>
-                <i className="fas fa-sign-in-alt" aria-hidden="true"></i>
+                <LogIn />
                 Entrar na conta
               </Link>
             </>
@@ -233,7 +242,8 @@ function PasswordResetPage() {
                 )}
 
                 <div className={styles.submit}>
-                  <Button type="submit" icon="fa-save" disabled={isSubmitting}>
+                  <Button type="submit" disabled={isSubmitting}>
+                    <Save />
                     {isSubmitting ? "Salvando..." : "Redefinir senha"}
                   </Button>
                 </div>

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import Switch from "@/components/Switch";
 import { useRouter } from "next/navigation";
+import { House, Plus, Trash2 } from "lucide-react";
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import DataTable from "@/components/DataTable";
 import usePagedRecords from "@/hooks/use-paged-records.ts";
 import useRowSelection from "@/hooks/use-row-selection.ts";
@@ -206,7 +208,7 @@ function RealEstatePropertiesPage() {
             <AdminBackButton />
             <header className={styles.header}>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-home"></i>
+                <House />
               </div>
               <span className={shared.badge}>ADMINISTRAÇÃO</span>
               <h1>Imóveis</h1>
@@ -293,8 +295,7 @@ function RealEstatePropertiesPage() {
                       router.push("/admin/real-estate-properties/new")
                     }
                   >
-                    <i className="fas fa-plus" aria-hidden="true"></i> Novo
-                    imóvel
+                    <Plus /> Novo imóvel
                   </button>
                 </div>
               )}
@@ -306,12 +307,11 @@ function RealEstatePropertiesPage() {
                 canDelete &&
                 selection.selectedIds.length > 0 && (
                   <Button
-                    type="button"
-                    variant="danger"
-                    icon="fa-trash"
+                    variant="destructive"
                     onClick={() => handleDelete(selection.selectedIds)}
                     disabled={isDeleting}
                   >
+                    <Trash2 />
                     {isDeleting
                       ? "Excluindo..."
                       : "Excluir selecionados (" +
@@ -349,18 +349,21 @@ function RealEstatePropertiesPage() {
         </main>
       </Layout>
       {dialog && (
-        <StatusMessage
-          type="confirmation"
-          confirmLabel={dialog.type === "delete" ? "Excluir" : undefined}
-          resetKey={dialog.type + "-" + (dialog.ids?.join(",") || "bulk")}
-          onConfirm={confirmDialog}
-          onCancel={() => {
+        <ConfirmDialog
+          open
+          onOpenChange={() => {
             dialog.resolve?.(false);
             setDialog(null);
           }}
+          title={
+            dialog.type === "delete" ? "Excluir imóveis?" : "Importar imóveis?"
+          }
+          confirmLabel={dialog.type === "delete" ? "Excluir" : "Importar"}
+          onConfirm={confirmDialog}
+          destructive={dialog.type === "delete"}
         >
           {dialog.message}
-        </StatusMessage>
+        </ConfirmDialog>
       )}
     </>
   );

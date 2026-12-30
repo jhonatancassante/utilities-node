@@ -1,90 +1,81 @@
-// Avatar do usuário logado e o menu da conta (perfil, administração, tema, sair).
-import Image from "next/image";
-import Link from "next/link";
+"use client";
 
-import ThemeToggle from "@/components/ThemeToggle";
+// Foto do usuário logado e o menu da conta (perfil, administração, tema, sair).
+import Link from "next/link";
+import { LogOut, Shield, User } from "lucide-react";
+
+import { ThemeMenuItem } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import UserAvatar from "@/components/UserAvatar";
 import type { CurrentUser } from "@/lib/client/api.ts";
 import { hasAdminAccess } from "@/models/authorization.ts";
-import styles from "./index.module.css";
-
-function getInitials(username: string) {
-  const parts = username.split(/[-_]+/).filter(Boolean);
-  const initials = parts
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("");
-  return (initials || username.slice(0, 2)).toUpperCase();
-}
 
 function AccountMenu({
   user,
-  isOpen,
-  onToggle,
-  onNavigate,
   onLogout,
 }: {
   user: CurrentUser;
-  isOpen: boolean;
-  onToggle: () => void;
-  onNavigate: () => void;
   onLogout: () => void;
 }) {
   return (
-    <div className={styles.accountMenu}>
-      <button
-        type="button"
-        className={styles.avatar}
-        aria-label={`Abrir menu da conta de ${user.username}`}
-        aria-expanded={isOpen}
-        aria-controls="account-menu"
-        onClick={onToggle}
-      >
-        {user.profile_photo_url ? (
-          <Image
-            className={styles.avatarPhoto}
-            src={user.profile_photo_url}
-            alt=""
-            width={42}
-            height={42}
-            loading="eager"
-            unoptimized
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="rounded-full hover:bg-white/15 aria-expanded:bg-white/15 dark:hover:bg-white/15"
+            aria-label={`Abrir menu da conta de ${user.username}`}
           />
-        ) : (
-          getInitials(user.username)
-        )}
-      </button>
-      <div
-        id="account-menu"
-        className={`${styles.accountDropdown} ${isOpen ? styles.accountDropdownOpen : ""}`}
+        }
       >
-        <span className={styles.accountName}>{user.username}</span>
-        <Link
-          href="/profile"
-          className={styles.accountItem}
-          onClick={onNavigate}
-        >
-          <i className="fas fa-user" aria-hidden="true"></i>
-          Meu perfil
-        </Link>
-        {hasAdminAccess(user) && (
-          <Link
-            href="/admin"
-            className={styles.accountItem}
-            onClick={onNavigate}
-          >
-            <i className="fas fa-shield-alt" aria-hidden="true"></i>
-            Administração
-          </Link>
-        )}
-        <div className={styles.themeItem}>
-          <ThemeToggle />
-        </div>
-        <button type="button" className={styles.accountItem} onClick={onLogout}>
-          <i className="fas fa-sign-out-alt" aria-hidden="true"></i>
+        <UserAvatar
+          user={user}
+          className="size-9 after:border-white/60"
+          fallbackClassName="bg-white/15 text-header-text"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-foreground">
+            <span className="block font-medium wrap-anywhere">
+              {user.username}
+            </span>
+            <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
+              {user.email}
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem render={<Link href="/profile" />}>
+            <User />
+            Meu perfil
+          </DropdownMenuItem>
+          {hasAdminAccess(user) && (
+            <DropdownMenuItem render={<Link href="/admin" />}>
+              <Shield />
+              Administração
+            </DropdownMenuItem>
+          )}
+          <ThemeMenuItem />
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onLogout}>
+          <LogOut />
           Sair
-        </button>
-      </div>
-    </div>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

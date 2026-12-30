@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
 import DataTable from "@/components/DataTable";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
@@ -216,7 +216,6 @@ function RealEstatePropertyGroupingReviewPage() {
           )}
           <footer className={styles.actions}>
             <Button
-              type="button"
               variant="outline"
               onClick={() => router.push("/admin/real-estate-properties")}
               disabled={isSaving}
@@ -224,7 +223,6 @@ function RealEstatePropertyGroupingReviewPage() {
               Voltar sem salvar
             </Button>
             <Button
-              type="button"
               onClick={handleSave}
               disabled={isSaving || isLoadingDraft || Boolean(loadError)}
             >

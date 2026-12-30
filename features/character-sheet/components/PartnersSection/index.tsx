@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ComponentProps } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
 
@@ -51,10 +52,7 @@ function PartnersSection({
           onClick={() => setIsOpen((current) => !current)}
         >
           <span>Parceiros e montaria</span>
-          <i
-            className={`fas ${isOpen ? "fa-chevron-up" : "fa-chevron-down"}`}
-            aria-hidden="true"
-          ></i>
+          {isOpen ? <ChevronUp /> : <ChevronDown />}
         </button>
       </h3>
       {isOpen && (

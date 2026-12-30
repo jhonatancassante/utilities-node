@@ -1,4 +1,5 @@
 import { QRCodeCanvas } from "qrcode.react";
+import { Smartphone } from "lucide-react";
 import styles from "./index.module.css";
 
 export type QrColors = Record<"qr" | "bg" | "border" | "text", string>;
@@ -35,7 +36,7 @@ function QrCard({
         className={styles.footer}
         style={{ backgroundColor: colors.border, color: colors.text }}
       >
-        <i className="fas fa-mobile-alt" aria-hidden="true"></i>
+        <Smartphone />
         <span>Escaneie-me</span>
       </div>
     </div>

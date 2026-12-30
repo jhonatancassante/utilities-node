@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FileText, Plus, Printer, Trash2 } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
 import DataTable from "@/components/DataTable";
 import usePagedRecords from "@/hooks/use-paged-records.ts";
 import useRowSelection from "@/hooks/use-row-selection.ts";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
@@ -229,7 +231,7 @@ function CertificatesPage() {
             <AdminBackButton href="/tools" label="Voltar às ferramentas" />
             <header className={styles.header}>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-file-alt"></i>
+                <FileText />
               </div>
               <h1>Certidão de Valor Venal</h1>
               <p>
@@ -290,7 +292,7 @@ function CertificatesPage() {
                   className={styles.primaryButton}
                   onClick={() => router.push("/tools/certificates/new")}
                 >
-                  <i className="fas fa-plus" aria-hidden="true"></i>
+                  <Plus />
                   Nova certidão
                 </button>
               )}
@@ -302,12 +304,11 @@ function CertificatesPage() {
                 <>
                   {canDelete && selection.selectedIds.length > 0 && (
                     <Button
-                      type="button"
-                      variant="danger"
-                      icon="fa-trash"
+                      variant="destructive"
                       onClick={() => handleDelete(selection.selectedIds)}
                       disabled={isDeleting}
                     >
+                      <Trash2 />
                       {isDeleting
                         ? "Excluindo..."
                         : "Excluir selecionadas (" +
@@ -317,12 +318,11 @@ function CertificatesPage() {
                   )}
                   {selection.selectedIds.length > 0 && (
                     <Button
-                      type="button"
                       variant="outline"
-                      icon="fa-print"
                       onClick={handlePrint}
                       disabled={isGeneratingPdf}
                     >
+                      <Printer />
                       {isGeneratingPdf
                         ? "Gerando PDF..."
                         : "Baixar PDF (" + selection.selectedIds.length + ")"}
@@ -375,15 +375,16 @@ function CertificatesPage() {
         </main>
       </Layout>
       {dialog && (
-        <StatusMessage
-          type="confirmation"
+        <ConfirmDialog
+          open
+          onOpenChange={() => setDialog(null)}
+          title="Excluir certidões?"
           confirmLabel="Excluir"
-          resetKey={"delete-certificates-" + dialog.ids.join(",")}
           onConfirm={confirmDelete}
-          onCancel={() => setDialog(null)}
+          destructive
         >
           {dialog.message}
-        </StatusMessage>
+        </ConfirmDialog>
       )}
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRight, Shield } from "lucide-react";
 
 import AccessFallback from "@/components/AccessFallback";
 import Layout from "@/components/Layout";
@@ -34,7 +35,7 @@ function AdminPage() {
           className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
         >
           <div className={shared.icon} aria-hidden="true">
-            <i className="fas fa-shield-alt"></i>
+            <Shield />
           </div>
           <span className={shared.badge}>ÁREA RESTRITA</span>
           <h1>Administração</h1>
@@ -51,13 +52,13 @@ function AdminPage() {
                 className={styles.section}
               >
                 <span className={styles.sectionIcon} aria-hidden="true">
-                  <i className={`fas ${section.icon}`}></i>
+                  <section.icon />
                 </span>
                 <span className={styles.sectionContent}>
                   <strong>{section.title}</strong>
                   <small>{section.description}</small>
                 </span>
-                <i className="fas fa-chevron-right" aria-hidden="true"></i>
+                <ChevronRight />
               </Link>
             ))}
           </div>

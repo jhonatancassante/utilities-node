@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import StatusMessage from "@/components/StatusMessage";
 import PocketFilters, {
@@ -154,13 +155,13 @@ function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
             <div className={styles.collapseAll}>
               <Button
                 variant="outline"
-                icon={areAllCollapsed ? "fa-chevron-down" : "fa-chevron-up"}
                 onClick={() =>
                   setCollapsedIds(
                     areAllCollapsed ? [] : visibleSets.map((set) => set.id),
                   )
                 }
               >
+                {areAllCollapsed ? <ChevronDown /> : <ChevronUp />}
                 {areAllCollapsed ? "Expandir todas" : "Recolher todas"}
               </Button>
             </div>

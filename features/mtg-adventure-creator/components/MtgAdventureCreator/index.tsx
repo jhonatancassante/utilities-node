@@ -4,9 +4,19 @@ import { useRef, useState } from "react";
 import useSWRMutation from "swr/mutation";
 import Image from "next/image";
 import {
+  CircleAlert,
+  Dices,
+  Image as ImageIcon,
+  Languages,
+  LoaderCircle,
+  WandSparkles,
+  X,
+} from "lucide-react";
+import {
   ADVENTURE_SLOTS,
   type AdventureCardItem,
 } from "@/features/mtg-adventure-creator/lib/scryfall.ts";
+import { Button } from "@/components/ui/button";
 import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import styles from "./index.module.css";
 
@@ -61,7 +71,7 @@ function AdventureCard({
         )}
         {imageStatus === "error" && (
           <span className={styles.cardImageError} role="status">
-            <i className="fas fa-image" aria-hidden="true"></i>
+            <ImageIcon />
             Imagem indisponível
           </span>
         )}
@@ -82,7 +92,7 @@ function AdventureCard({
         <span>{card.typeLine}</span>
         {card.language !== "pt" && (
           <span className={styles.languageNotice}>
-            <i className="fas fa-language" aria-hidden="true"></i>
+            <Languages />
             Edição em inglês
           </span>
         )}
@@ -126,7 +136,7 @@ function EnlargedCard({
           onClick={onClose}
           aria-label="Fechar visualização da carta"
         >
-          <i className="fas fa-times" aria-hidden="true"></i>
+          <X />
         </button>
         {imageStatus === "loading" && (
           <div className={styles.imageModalLoading} role="status">
@@ -136,7 +146,7 @@ function EnlargedCard({
         )}
         {imageStatus === "error" && (
           <div className={styles.imageModalError} role="alert">
-            <i className="fas fa-image" aria-hidden="true"></i>
+            <ImageIcon />
             <span>Não foi possível carregar a imagem ampliada.</span>
           </div>
         )}
@@ -183,7 +193,7 @@ function MtgAdventureCreator() {
     <main id="content" tabIndex={-1} className={styles.main}>
       <section className={styles.hero}>
         <span className={styles.eyebrow}>
-          <i className="fas fa-dice-d20" aria-hidden="true"></i>
+          <Dices />
           Gerador de histórias
         </span>
         <h1>Uma aventura em cinco cartas</h1>
@@ -197,10 +207,11 @@ function MtgAdventureCreator() {
           onClick={handleGenerateAdventure}
           disabled={isMutating}
         >
-          <i
-            className={`fas ${isMutating ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`}
-            aria-hidden="true"
-          ></i>
+          {isMutating ? (
+            <LoaderCircle className="animate-spin" />
+          ) : (
+            <WandSparkles />
+          )}
           {isMutating
             ? "Consultando a biblioteca..."
             : cards.length > 0
@@ -211,15 +222,16 @@ function MtgAdventureCreator() {
 
       {error && (
         <div className={styles.error} role="alert">
-          <i className="fas fa-exclamation-circle" aria-hidden="true"></i>
+          <CircleAlert />
           <span>{error.message}</span>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            className="ml-auto text-foreground"
             onClick={handleGenerateAdventure}
             disabled={isMutating}
           >
             Tentar novamente
-          </button>
+          </Button>
         </div>
       )}
 

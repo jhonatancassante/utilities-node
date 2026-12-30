@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Button from "@/components/Button";
+import { Download, QrCode, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import HelpToggle from "@/components/HelpToggle";
 import shared from "@/styles/shared.module.css";
 import { downloadElementAsPng } from "@/features/qr-code/lib/download.ts";
@@ -129,7 +130,8 @@ function QrCodeGenerator() {
         </div>
 
         <div className={styles.actions}>
-          <Button type="submit" icon="fa-qrcode">
+          <Button type="submit">
+            <QrCode />
             Gerar QR Code
           </Button>
         </div>
@@ -146,14 +148,12 @@ function QrCodeGenerator() {
           </div>
 
           <div className={styles.actions}>
-            <Button
-              icon="fa-download"
-              onClick={handleDownload}
-              disabled={isDownloading}
-            >
+            <Button onClick={handleDownload} disabled={isDownloading}>
+              <Download />
               {isDownloading ? "Gerando imagem..." : "Download QR Code"}
             </Button>
-            <Button variant="danger" icon="fa-trash-alt" onClick={handleClear}>
+            <Button variant="destructive" onClick={handleClear}>
+              <Trash2 />
               Limpar
             </Button>
           </div>

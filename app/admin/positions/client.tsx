@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { IdCardLanyard, Plus, Trash2 } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import AdminBackButton from "@/components/AdminBackButton";
 import DataTable from "@/components/DataTable";
 import AccessFallback from "@/components/AccessFallback";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
@@ -130,7 +132,7 @@ function PositionsPage() {
             <AdminBackButton />
             <header className={styles.header}>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-id-badge"></i>
+                <IdCardLanyard />
               </div>
               <span className={shared.badge}>ADMINISTRAÇÃO</span>
               <h1>Cargos</h1>
@@ -170,7 +172,7 @@ function PositionsPage() {
               </label>
               {canCreate && (
                 <Link href="/admin/positions/new" className={styles.linkButton}>
-                  <i className="fas fa-plus" aria-hidden="true"></i>
+                  <Plus />
                   Novo cargo
                 </Link>
               )}
@@ -183,12 +185,11 @@ function PositionsPage() {
                 canDelete &&
                 selection.selectedIds.length > 0 && (
                   <Button
-                    type="button"
-                    variant="danger"
-                    icon="fa-trash"
+                    variant="destructive"
                     onClick={handleDeleteSelected}
                     disabled={isDeleting}
                   >
+                    <Trash2 />
                     {isDeleting
                       ? "Excluindo..."
                       : "Excluir selecionados (" +
@@ -234,15 +235,16 @@ function PositionsPage() {
         </main>
       </Layout>
       {deleteDialog && (
-        <StatusMessage
-          type="confirmation"
+        <ConfirmDialog
+          open
+          onOpenChange={() => setDeleteDialog(null)}
+          title="Excluir cargos?"
           confirmLabel="Excluir"
-          resetKey={"delete-positions-" + deleteDialog.ids.join(",")}
           onConfirm={deleteSelected}
-          onCancel={() => setDeleteDialog(null)}
+          destructive
         >
           {deleteDialog.message}
-        </StatusMessage>
+        </ConfirmDialog>
       )}
     </>
   );

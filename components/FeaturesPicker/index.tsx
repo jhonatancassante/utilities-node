@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Ban, ChevronRight, Crown, Lock } from "lucide-react";
 
 import requestAPI, {
   type FeatureItem,
@@ -95,7 +96,7 @@ function FeaturesPicker({
   return (
     <details className={styles.featureSection} open={defaultOpen}>
       <summary className={styles.sectionHeading}>
-        <i className="fas fa-chevron-right" aria-hidden="true"></i>
+        <ChevronRight />
         <div>
           <h3>Permissões e features</h3>
           <span>{description}</span>
@@ -190,7 +191,7 @@ function FeaturesPicker({
                             role="img"
                             aria-label="Permissão privilegiada"
                           >
-                            <i className="fas fa-crown" aria-hidden="true"></i>
+                            <Crown />
                           </span>
                         )}
                         {feature.is_self_removable === false && (
@@ -200,7 +201,7 @@ function FeaturesPicker({
                             role="img"
                             aria-label="Não pode ser removida pelo próprio usuário"
                           >
-                            <i className="fas fa-ban" aria-hidden="true"></i>
+                            <Ban />
                           </span>
                         )}
                       </span>
@@ -222,7 +223,7 @@ function FeaturesPicker({
                         <code>{feature.name}</code>
                         {isNotGrantable && (
                           <span className={styles.featureOrigin}>
-                            <i className="fas fa-lock" aria-hidden="true"></i>
+                            <Lock />
                             <span>
                               Você não tem esta feature e não pode dá-la
                             </span>
@@ -230,7 +231,7 @@ function FeaturesPicker({
                         )}
                         {isFromRole && (
                           <span className={styles.featureOrigin}>
-                            <i className="fas fa-lock" aria-hidden="true"></i>
+                            <Lock />
                             <span>
                               Dada pelo perfil de acesso {role!.name}
                               {isSelected && " e também avulsa"}

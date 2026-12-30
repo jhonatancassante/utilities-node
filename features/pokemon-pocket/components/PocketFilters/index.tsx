@@ -1,3 +1,5 @@
+import { Lock, LockOpen } from "lucide-react";
+
 import shared from "@/styles/shared.module.css";
 import {
   COLLECTED_FILTERS,
@@ -96,10 +98,7 @@ function PocketFilters({
         aria-pressed={isLocked}
         disabled={!canUnlock}
       >
-        <i
-          className={`fas ${isLocked ? "fa-lock" : "fa-lock-open"}`}
-          aria-hidden="true"
-        ></i>
+        {isLocked ? <Lock /> : <LockOpen />}
         {!canUnlock
           ? "Somente leitura"
           : isLocked

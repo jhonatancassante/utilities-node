@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { CircleAlert, CircleCheck, LoaderCircle, User } from "lucide-react";
 
 import Layout from "@/components/Layout";
 import requestAPI, { type APIError } from "@/lib/client/api.ts";
@@ -12,17 +13,17 @@ import styles from "@/styles/auth.module.css";
 const CONTENT = {
   loading: {
     title: "Confirmando seu e-mail...",
-    icon: "fa-circle-notch fa-spin",
+    icon: LoaderCircle,
     iconClass: styles.loadingIcon,
   },
   success: {
     title: "E-mail confirmado!",
-    icon: "fa-check-circle",
+    icon: CircleCheck,
     iconClass: styles.successIcon,
   },
   error: {
     title: "Link indisponível",
-    icon: "fa-exclamation-circle",
+    icon: CircleAlert,
     iconClass: styles.errorIcon,
   },
 };
@@ -51,14 +52,16 @@ function EmailConfirmationPage() {
       });
   }, [tokenId]);
 
-  const { title, icon, iconClass } = CONTENT[status];
+  const { title, icon: Icon, iconClass } = CONTENT[status];
 
   return (
     <Layout>
       <main id="content" tabIndex={-1} className={shared.container}>
         <section className={`${shared.card} ${styles.card}`}>
           <div className={`${shared.icon} ${iconClass}`} aria-hidden="true">
-            <i className={`fas ${icon}`}></i>
+            <Icon
+              className={status === "loading" ? "animate-spin" : undefined}
+            />
           </div>
           <span className={shared.badge}>ALTERAÇÃO DE E-MAIL</span>
           <h1>{title}</h1>
@@ -77,7 +80,7 @@ function EmailConfirmationPage() {
           </div>
           {status !== "loading" && (
             <Link href="/profile" className={styles.backLink}>
-              <i className="fas fa-user" aria-hidden="true"></i>
+              <User />
               Ir para o perfil
             </Link>
           )}

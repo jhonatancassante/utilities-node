@@ -1,5 +1,6 @@
 // Estrutura comum das páginas de auditoria do administrador: cabeçalho da
 // página, cartão largo, botão de voltar e título com ícone e descrição.
+import { type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import AdminBackButton from "@/components/AdminBackButton";
@@ -8,12 +9,12 @@ import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
 function AdminAuditShell({
-  icon,
+  icon: Icon,
   heading,
   intro,
   children,
 }: {
-  icon: string;
+  icon: LucideIcon;
   heading: string;
   intro: string;
   children: ReactNode;
@@ -32,7 +33,7 @@ function AdminAuditShell({
 
           <header className={styles.header}>
             <div className={shared.icon} aria-hidden="true">
-              <i className={`fas ${icon}`}></i>
+              <Icon />
             </div>
             <span className={shared.badge}>AUDITORIA</span>
             <h1>{heading}</h1>

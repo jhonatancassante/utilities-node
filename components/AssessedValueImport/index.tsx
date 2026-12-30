@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Download, Eye, FileInput, FileSpreadsheet } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import DataTable from "@/components/DataTable";
 import FileDropzone from "@/components/FileDropzone";
 import useSortableData from "@/hooks/use-sortable-data.ts";
@@ -109,7 +110,7 @@ function AssessedValueImport({
             Leia, valide e confira os registros antes de gravá-los no banco.
           </p>
         </div>
-        <i className="fas fa-file-csv" aria-hidden="true"></i>
+        <FileSpreadsheet />
       </div>
       <div className={styles.importControls}>
         <div className={styles.fileField}>
@@ -138,7 +139,6 @@ function AssessedValueImport({
             <div className={styles.selectedFile}>
               <span>{csvFile.name}</span>
               <Button
-                type="button"
                 variant="outline"
                 onClick={() => {
                   setCsvFile(null);
@@ -185,30 +185,24 @@ function AssessedValueImport({
       </div>
       <div className={styles.importActions}>
         <Button
-          type="button"
           variant="outline"
-          icon="fa-download"
           onClick={handleDownloadTemplate}
           disabled={isImporting}
         >
+          <Download />
           Baixar modelo CSV
         </Button>
         <Button
-          type="button"
           variant="outline"
-          icon="fa-eye"
           onClick={handleReadCsv}
           disabled={!csvFile || isImporting}
         >
+          <Eye />
           Ler e validar CSV
         </Button>
         {preview && (
-          <Button
-            type="button"
-            icon="fa-file-import"
-            onClick={handleImport}
-            disabled={isImporting}
-          >
+          <Button onClick={handleImport} disabled={isImporting}>
+            <FileInput />
             {isImporting
               ? "Importando..."
               : "Importar " + preview.records.length + " registro(s)"}

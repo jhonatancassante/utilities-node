@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { UserX } from "lucide-react";
 
 import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
@@ -118,7 +119,7 @@ export default function AdminBannedAuditPage() {
 
   return (
     <AdminAuditShell
-      icon="fa-user-slash"
+      icon={UserX}
       heading="Contas banidas"
       intro="Histórico de banimentos e desbanimentos, com identificação da conta e responsável por cada ação."
     >

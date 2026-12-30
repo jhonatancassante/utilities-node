@@ -1,4 +1,4 @@
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import { rollNotation } from "@/features/character-sheet/lib/rules/dice.ts";
 
 import { InventoryNote } from "@/features/character-sheet/components/InventorySection";

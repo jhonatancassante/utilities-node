@@ -1,7 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import styles from "./index.module.css";
+import { Moon, Sun } from "lucide-react";
+
+import Hint from "@/components/Hint";
+import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 const STORAGE_KEY = "theme";
 
@@ -22,34 +26,50 @@ const getSnapshot = () =>
 // No servidor o tema é desconhecido; o ícone é corrigido após a hidratação.
 const getServerSnapshot = () => "light";
 
-function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const isDark = theme === "dark";
-
-  function toggleTheme() {
-    const nextTheme = isDark ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", nextTheme);
-    try {
-      localStorage.setItem(STORAGE_KEY, nextTheme);
-    } catch {
-      // Armazenamento indisponível: o tema vale apenas nesta sessão.
-    }
+function setTheme(theme: "light" | "dark") {
+  document.documentElement.setAttribute("data-theme", theme);
+  try {
+    localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // Armazenamento indisponível: o tema vale apenas nesta sessão.
   }
+}
+
+const useIsDark = () =>
+  useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot) === "dark";
+
+// Botão do cabeçalho, para quem não entrou na conta.
+function ThemeToggle() {
+  const isDark = useIsDark();
 
   return (
-    <button
-      type="button"
-      className={styles.toggle}
-      onClick={toggleTheme}
-      title="Alternar tema"
-      aria-label="Alternar entre tema claro e escuro"
-      aria-pressed={isDark}
+    <Hint label="Alternar tema">
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="rounded-full hover:bg-white/15 hover:text-header-text dark:hover:bg-white/15"
+        onClick={() => setTheme(isDark ? "light" : "dark")}
+        aria-label="Tema escuro"
+        aria-pressed={isDark}
+      >
+        {isDark ? <Sun /> : <Moon />}
+      </Button>
+    </Hint>
+  );
+}
+
+// O mesmo, como item do menu da conta. Mostra o tema que o clique ativa.
+export function ThemeMenuItem() {
+  const isDark = useIsDark();
+
+  return (
+    <DropdownMenuItem
+      closeOnClick={false}
+      onClick={() => setTheme(isDark ? "light" : "dark")}
     >
-      <i
-        className={`fas ${isDark ? "fa-sun" : "fa-moon"}`}
-        aria-hidden="true"
-      ></i>
-    </button>
+      {isDark ? <Sun /> : <Moon />}
+      {isDark ? "Tema claro" : "Tema escuro"}
+    </DropdownMenuItem>
   );
 }
 

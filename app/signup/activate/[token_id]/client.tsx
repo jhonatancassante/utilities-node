@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import {
+  CircleAlert,
+  CircleCheck,
+  House,
+  LoaderCircle,
+  LogIn,
+} from "lucide-react";
 
 import Layout from "@/components/Layout";
 import site from "@/configs/site.ts";
@@ -100,12 +107,10 @@ function AccountActivationPage() {
         <section className={`${shared.card} ${styles.card}`}>
           <div className={`${shared.icon} ${iconClass}`} aria-hidden="true">
             {result.status === "loading" && (
-              <i className="fas fa-circle-notch fa-spin"></i>
+              <LoaderCircle className="animate-spin" />
             )}
-            {isSuccessful && <i className="fas fa-check-circle"></i>}
-            {result.status === "error" && (
-              <i className="fas fa-exclamation-circle"></i>
-            )}
+            {isSuccessful && <CircleCheck />}
+            {result.status === "error" && <CircleAlert />}
           </div>
 
           <span className={shared.badge}>
@@ -168,14 +173,14 @@ function AccountActivationPage() {
           {(result.status === "success" ||
             result.status === "already-active") && (
             <Link href="/login" className={styles.backLink}>
-              <i className="fas fa-sign-in-alt" aria-hidden="true"></i>
+              <LogIn />
               Entrar na conta
             </Link>
           )}
 
           {result.status !== "loading" && (
             <Link href="/" className={styles.backLink}>
-              <i className="fas fa-home" aria-hidden="true"></i>
+              <House />
               Voltar para o início
             </Link>
           )}

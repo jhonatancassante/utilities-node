@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import WarningList from "@/components/WarningList";
 import {
   ATTRIBUTE_IDS,

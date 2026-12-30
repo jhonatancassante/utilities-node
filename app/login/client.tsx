@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Check, LogIn, Mail } from "lucide-react";
 
 import AccountField from "@/components/AccountField";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import OtpField from "@/components/OtpField";
 import PasswordField from "@/components/PasswordField";
@@ -130,7 +131,7 @@ function LoginPage() {
           {loginCodeId ? (
             <>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-envelope"></i>
+                <Mail />
               </div>
               <span className={shared.badge}>VERIFIQUE SEU E-MAIL</span>
               <h1>Confirme o acesso</h1>
@@ -158,7 +159,8 @@ function LoginPage() {
                 {inlineFeedback}
 
                 <div className={styles.submit}>
-                  <Button type="submit" icon="fa-check" disabled={isSubmitting}>
+                  <Button type="submit" disabled={isSubmitting}>
+                    <Check />
                     {isSubmitting ? "Aguarde..." : "Confirmar"}
                   </Button>
                 </div>
@@ -187,7 +189,7 @@ function LoginPage() {
           ) : (
             <>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-sign-in-alt"></i>
+                <LogIn />
               </div>
               <span className={shared.badge}>BEM-VINDO DE VOLTA</span>
               <h1>Entrar</h1>
@@ -227,11 +229,8 @@ function LoginPage() {
                 {inlineFeedback}
 
                 <div className={styles.submit}>
-                  <Button
-                    type="submit"
-                    icon="fa-sign-in-alt"
-                    disabled={isSubmitting}
-                  >
+                  <Button type="submit" disabled={isSubmitting}>
+                    <LogIn />
                     {isSubmitting ? "Entrando..." : "Entrar"}
                   </Button>
                 </div>

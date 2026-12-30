@@ -52,15 +52,6 @@
   opacity: 0.85;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  white-space: nowrap;
-  clip-path: inset(50%);
-}
-
 @media (max-width: 600px) {
   .optionGrid {
     grid-template-columns: 1fr;

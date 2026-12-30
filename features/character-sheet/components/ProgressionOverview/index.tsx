@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
@@ -53,10 +54,7 @@ function ProgressionOverview({
               onClick={() => setShowSkills((current) => !current)}
             >
               <span>Perícias na progressão</span>
-              <i
-                className={`fas ${showSkills ? "fa-chevron-up" : "fa-chevron-down"}`}
-                aria-hidden="true"
-              ></i>
+              {showSkills ? <ChevronUp /> : <ChevronDown />}
             </button>
           </h3>
           {showSkills && (

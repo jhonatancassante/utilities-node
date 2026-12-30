@@ -156,7 +156,7 @@
   font-weight: 650;
 }
 
-.trained i {
+.trained svg {
   color: var(--success);
 }
 

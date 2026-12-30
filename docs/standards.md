@@ -867,7 +867,8 @@ describe("models/authorization.ts", () => {
 | Arquivo de outra pasta                    | `"@/infra/database.ts"`             | `"../../infra/database.ts"`           |
 | Arquivo da mesma pasta                    | `"./client.tsx"`                    | `"./client"`                          |
 | Orchestrator, nos testes                  | `"@/tests/orchestrator.ts"`         | `"tests/orchestrator.ts"`             |
-| Componente (é uma pasta, com `index.tsx`) | `"@/components/Button"`             | `"@/components/Button/index.tsx"`     |
+| Componente (é uma pasta, com `index.tsx`) | `"@/components/LinkCard"`           | `"@/components/LinkCard/index.tsx"`   |
+| Peça do shadcn/ui                         | `"@/components/ui/button"`          | `"@/components/ui/button.tsx"`        |
 | CSS e JSON                                | `"@/styles/shared.module.css"`      | Sem a extensão                        |
 | Só o tipo                                 | `import type { User } from ...`     | `import { User } from ...`            |
 | Dependência                               | `"swr"`, `"next/link"`, `"node:fs"` | `"next/link.js"`                      |
@@ -990,13 +991,28 @@ npm install --save-exact package-name
 
 ## 16. Telas e textos
 
-- Reaproveite `components/` antes de criar: `Button`, `Modal`, `StatusMessage`, `DataTable`.
+- Reaproveite `components/ui/` e `components/` antes de criar.
 - **O visual está passando de CSS Modules para o Tailwind CSS**, uma área por vez. Em tela já convertida, use classes. Em tela que ainda tem um `.module.css`, continue nele até a vez dela. `tests/unit/styles/globals.test.ts` confere os dois.
 - As cores vêm das variáveis de `styles/globals.css`, para funcionar no tema claro e no escuro: `bg-card` no Tailwind e `var(--card)` no CSS. `--accent` é o fundo suave de destaque; a cor da marca é `--primary`.
-- **O que apaga ou bloqueia pede confirmação**, com `StatusMessage` do tipo `confirmation`. O texto diz o que vai acontecer, e o botão diz a ação ("Banir", "Excluir nota"), não "OK".
-- Funciona no celular, só com o teclado e com leitor de tela: todo campo tem rótulo, e botão só com ícone tem `aria-label`.
+- **O que apaga ou bloqueia pede confirmação**, com `ConfirmDialog`. O texto diz o que vai acontecer, e o botão diz a ação ("Banir", "Excluir nota"), não "OK".
+- Funciona no celular, só com o teclado e com leitor de tela: todo campo tem rótulo, e botão só com ícone tem `aria-label` e a dica do `Hint`.
 - Textos diretos. Na tela, use "suspensão", não "timeout". **Cargo** é a função da pessoa, que sai na certidão (`positions`); o conjunto de permissões é o **perfil de acesso** (`roles`).
 - Comentário no código só para o motivo que o código não mostra.
+
+### As peças do shadcn/ui
+
+`components/ui/` tem as peças do [shadcn/ui](https://ui.shadcn.com/docs/components), na versão [Base UI](https://base-ui.com) e no estilo Vega, já com as cores do site. Elas são código do projeto, não uma dependência: pode alterar.
+
+**A peça oficial vem primeiro.** Antes de criar um componente, procure na lista do shadcn/ui. Um componente próprio só vale para o que falta lá ou para juntar peças que sempre andam juntas, como o `ConfirmDialog`. Quem quiser mudar a aparência muda em `components/ui/`, para valer no site inteiro.
+
+- Uma peça por pasta, em minúsculas: `components/ui/button/index.tsx`, importada como `"@/components/ui/button"`.
+- **Precisa de outra?** Rode `npx shadcn@latest add <nome>` e confira o `git diff` antes de aceitar, inclusive o de `styles/globals.css`. Depois, mova `components/ui/<nome>.tsx` para `components/ui/<nome>/index.tsx`, traduza os textos (`Close` é `Fechar`) e troque as cores que não existem aqui.
+- **Botão:** a ação principal é o padrão, `outline` é a secundária e `destructive` é a que apaga. Largura e posição vão no `className`; cor, não.
+- **Avisos:** `showSuccess` e `showError`, de `lib/client/feedback.ts`. O que precisa ficar na tela usa `ui/alert`. `StatusMessage` e `Modal` só servem às telas ainda não convertidas.
+
+### Ícones
+
+São do [lucide](https://lucide.dev/icons), importados pelo nome: `import { Pencil } from "lucide-react"` e `<Pencil />`. Eles já ficam escondidos do leitor de tela; por isso, botão só com ícone precisa de `aria-label`. As marcas das redes sociais, que o lucide não tem, estão em `components/SocialIcon`.
 
 ## 17. Commits, Pull Requests e documentação
 

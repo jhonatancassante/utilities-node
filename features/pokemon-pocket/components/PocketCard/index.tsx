@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { Check, Image as ImageIcon } from "lucide-react";
 
 import {
   getCardBoosterNames,
@@ -47,7 +48,7 @@ function PocketCard({
         )}
         {hasImageError && (
           <span className={styles.imageError}>
-            <i className="fas fa-image" aria-hidden="true"></i>
+            <ImageIcon />
             Imagem indisponível
           </span>
         )}
@@ -66,7 +67,7 @@ function PocketCard({
         )}
         {card.collected && (
           <span className={styles.check} aria-hidden="true">
-            <i className="fas fa-check"></i>
+            <Check />
           </span>
         )}
       </button>

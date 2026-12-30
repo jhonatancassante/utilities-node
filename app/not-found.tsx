@@ -1,8 +1,11 @@
-import Link from "next/link";
+import { CircleAlert, House } from "lucide-react";
 
-import Layout from "@/components/Layout";
-import shared from "@/styles/shared.module.css";
-import styles from "@/styles/auth.module.css";
+import AuthCard, {
+  AuthActions,
+  AuthHint,
+  AuthLink,
+  AuthMessage,
+} from "@/components/AuthCard";
 
 export const metadata = {
   title: "Página não encontrada",
@@ -12,26 +15,24 @@ export const metadata = {
 function NotFoundPage() {
   // O endereço aberto não é uma página: não há caminho para mostrar.
   return (
-    <Layout showBreadcrumb={false}>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section className={`${shared.card} ${styles.card}`}>
-          <div className={shared.icon} aria-hidden="true">
-            <i className="fas fa-exclamation-circle"></i>
-          </div>
-          <h1>Página não encontrada</h1>
-          <div className={styles.message}>
-            <p>O endereço que você abriu não existe ou mudou de lugar.</p>
-            <p className={styles.hint}>
-              Confira se o link está completo ou volte para o início.
-            </p>
-          </div>
-          <Link href="/" className={styles.backLink}>
-            <i className="fas fa-home" aria-hidden="true"></i>
-            Voltar para o início
-          </Link>
-        </section>
-      </main>
-    </Layout>
+    <AuthCard
+      icon={CircleAlert}
+      title="Página não encontrada"
+      showBreadcrumb={false}
+    >
+      <AuthMessage>
+        <p>O endereço que você abriu não existe ou mudou de lugar.</p>
+        <AuthHint>
+          Confira se o link está completo ou volte para o início.
+        </AuthHint>
+      </AuthMessage>
+      <AuthActions>
+        <AuthLink href="/">
+          <House />
+          Voltar para o início
+        </AuthLink>
+      </AuthActions>
+    </AuthCard>
   );
 }
 

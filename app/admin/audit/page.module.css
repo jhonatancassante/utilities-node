@@ -67,6 +67,6 @@
   line-height: 1.5;
 }
 
-.menuItem > i {
+.menuItem > svg {
   color: var(--muted-foreground);
 }

@@ -1,4 +1,4 @@
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import NumberField from "@/components/NumberField";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";

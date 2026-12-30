@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Button from "@/components/Button";
+import { Check, Copy, Download, LoaderCircle, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
@@ -305,8 +306,8 @@ function MarkItDown() {
 
       {isConverting && (
         <p className={styles.progress} role="status">
-          <i className="fas fa-spinner fa-spin" aria-hidden="true"></i>{" "}
-          Convertendo {currentFile?.name}…
+          <LoaderCircle className="animate-spin" /> Convertendo{" "}
+          {currentFile?.name}…
           {(currentFile?.size as number) > LARGE_FILE_BYTES &&
             " Arquivos grandes podem levar alguns minutos."}
         </p>
@@ -329,10 +330,7 @@ function MarkItDown() {
                 aria-label="Copiar Markdown"
                 title="Copiar Markdown"
               >
-                <i
-                  className={`fas ${isCopied ? "fa-check" : "fa-copy"}`}
-                  aria-hidden="true"
-                ></i>
+                {isCopied ? <Check /> : <Copy />}
                 {isCopied ? "Copiado!" : "Copiar"}
               </button>
             )}
@@ -349,11 +347,13 @@ function MarkItDown() {
       {(result || currentFile) && (
         <div className={styles.actions}>
           {result?.markdown && (
-            <Button icon="fa-download" onClick={handleDownload}>
+            <Button onClick={handleDownload}>
+              <Download />
               Baixar .md
             </Button>
           )}
-          <Button variant="danger" icon="fa-trash-alt" onClick={handleClear}>
+          <Button variant="destructive" onClick={handleClear}>
+            <Trash2 />
             Limpar
           </Button>
         </div>

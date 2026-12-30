@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Check } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import SelectField from "@/components/SelectField";
 import WarningList from "@/components/WarningList";
 import useDialogFocus from "@/hooks/use-dialog-focus.ts";
@@ -342,11 +343,7 @@ function CreationWizard({
                     onClick={() => goTo(index)}
                   >
                     <span className={styles.stepNumber}>
-                      {done ? (
-                        <i className="fas fa-check" aria-hidden="true"></i>
-                      ) : (
-                        index + 1
-                      )}
+                      {done ? <Check /> : index + 1}
                     </span>{" "}
                     <span className={styles.stepLabel}>{candidate.label}</span>
                   </button>
@@ -396,7 +393,7 @@ function CreationWizard({
           {confirmingCancel ? (
             <div className={styles.confirm} role="alert">
               <span>Descartar a ficha em andamento?</span>
-              <Button variant="danger" onClick={onCancel}>
+              <Button variant="destructive" onClick={onCancel}>
                 Descartar
               </Button>
               <Button

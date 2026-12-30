@@ -35,7 +35,7 @@
   text-align: left;
 }
 
-.item i {
+.item svg {
   width: 18px;
   color: var(--primary);
   text-align: center;

@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Switch from "@/components/Switch";
 import { useRouter } from "next/navigation";
+import { Download, FileText, Printer, Save } from "lucide-react";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
@@ -390,7 +391,7 @@ function CertificateEditor({
             />
             <header className={styles.header}>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-file-alt"></i>
+                <FileText />
               </div>
               <h1>{title}</h1>
               <p>
@@ -527,7 +528,6 @@ function CertificateEditor({
                     </label>
                     <Button
                       id="calculate-certificate-button"
-                      type="button"
                       onClick={handleCalculate}
                       disabled={isCalculating || isSaving}
                     >
@@ -628,7 +628,6 @@ function CertificateEditor({
                 </section>
                 <div className={styles.actions}>
                   <Button
-                    type="button"
                     variant="outline"
                     onClick={() => router.push("/tools/certificates")}
                     disabled={isSaving}
@@ -636,27 +635,23 @@ function CertificateEditor({
                     Voltar
                   </Button>
                   {isReadOnly && record && (
-                    <Button
-                      type="button"
-                      icon="fa-print"
-                      onClick={handlePrint}
-                      disabled={isGeneratingPdf}
-                    >
+                    <Button onClick={handlePrint} disabled={isGeneratingPdf}>
+                      <Printer />
                       {isGeneratingPdf ? "Gerando PDF..." : "Baixar PDF"}
                     </Button>
                   )}
                   {savedRecord && (
                     <Button
-                      type="button"
-                      icon="fa-download"
                       onClick={handleDownloadSavedPdf}
                       disabled={isGeneratingPdf}
                     >
+                      <Download />
                       {isGeneratingPdf ? "Gerando PDF..." : "Baixar PDF"}
                     </Button>
                   )}
                   {!isReadOnly && !savedRecord && (
-                    <Button type="submit" icon="fa-save" disabled={isSaving}>
+                    <Button type="submit" disabled={isSaving}>
+                      <Save />
                       {isSaving
                         ? "Gravando..."
                         : isEditing

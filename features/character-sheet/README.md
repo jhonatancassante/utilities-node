@@ -117,9 +117,9 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 
 ## Acessibilidade
 
-- `hooks/use-dialog-focus.ts` (na raiz do projeto) cuida do foco dos diálogos modais: foco ao abrir, Tab contido e foco devolvido ao fechar. Usado pelo `Modal` compartilhado e pelos assistentes `CreationWizard` e `LevelUpWizard`.
+- `hooks/use-dialog-focus.ts` (na raiz do projeto) cuida do foco dos diálogos modais: foco ao abrir, Tab contido e foco devolvido ao fechar. Usado pelos assistentes `CreationWizard` e `LevelUpWizard`; o `Modal` compartilhado usa o do Base UI.
 - Todo botão que perde o texto visível em telas pequenas precisa de `aria-label` (por exemplo, os passos do assistente).
-- Cores de texto e de fundo usam os tokens de `styles/globals.css`; o verde do texto é `--success`. O botão verde é o `Button` com `variant="success"`, igual nos dois temas.
+- Cores de texto e de fundo usam os tokens de `styles/globals.css`; o verde do texto é `--success`.
 - Ao criar um componente com lista de escolhas ou diálogo, rode uma varredura com axe-core (WCAG 2.2 AA) nos temas claro e escuro, em 360 e 1280 px.
 
 ### Poderes concedidos e Heróis de Arton

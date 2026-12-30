@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Eye, Pencil } from "lucide-react";
 import styles from "./index.module.css";
 
 export default function RowAction({
@@ -10,11 +11,7 @@ export default function RowAction({
 }) {
   return (
     <Link className={styles.actionLink} href={href}>
-      <i
-        className={"fas " + (editable ? "fa-edit" : "fa-eye")}
-        aria-hidden="true"
-      ></i>{" "}
-      {editable ? "Editar" : "Visualizar"}
+      {editable ? <Pencil /> : <Eye />} {editable ? "Editar" : "Visualizar"}
     </Link>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
 import Pagination from "@/components/Pagination";
 import type useRowSelection from "@/hooks/use-row-selection.ts";
@@ -141,17 +142,15 @@ function DataTable<Item extends object>({
                         onClick={() => onSort(column.key, column.label)}
                       >
                         <span>{column.label}</span>
-                        <i
-                          className={
-                            "fas " +
-                            (isSorted
-                              ? sortState!.direction === "asc"
-                                ? "fa-sort-up"
-                                : "fa-sort-down"
-                              : "fa-sort")
-                          }
-                          aria-hidden="true"
-                        ></i>
+                        {isSorted ? (
+                          sortState!.direction === "asc" ? (
+                            <ArrowUp />
+                          ) : (
+                            <ArrowDown />
+                          )
+                        ) : (
+                          <ArrowUpDown />
+                        )}
                       </button>
                     )}
                   </th>

@@ -52,7 +52,7 @@ export default function useDialogFocus(
       // Um diálogo aberto por cima (por exemplo, um modal dentro do assistente)
       // cuida das próprias teclas.
       const targetDialog = (event.target as Element | null)?.closest?.(
-        "[role='dialog']",
+        "[role='dialog'], [role='alertdialog']",
       );
 
       if (targetDialog && targetDialog !== dialogRef.current) {

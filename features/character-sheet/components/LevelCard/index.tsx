@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { buildLevelModel } from "@/features/character-sheet/lib/level-model.ts";
 import type { ProgressionLevel } from "@/features/character-sheet/lib/rules/progression.ts";
@@ -51,10 +52,7 @@ function LevelCard({
               {classLevel}º nível de {classes[classId]?.name}
             </span>
           )}
-          <i
-            className={`fas ${isOpen ? "fa-chevron-up" : "fa-chevron-down"}`}
-            aria-hidden="true"
-          ></i>
+          {isOpen ? <ChevronUp /> : <ChevronDown />}
         </button>
       </h3>
       {isOpen && (

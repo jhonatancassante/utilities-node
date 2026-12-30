@@ -123,11 +123,6 @@
   box-shadow: var(--elevation-sm);
 }
 
-.toolbar button {
-  padding: 8px 12px;
-  font-size: 0.875rem;
-}
-
 .toolbarDivider {
   align-self: stretch;
   width: 1px;
