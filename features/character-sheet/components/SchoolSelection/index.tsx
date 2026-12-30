@@ -1,4 +1,4 @@
-import CheckboxField from "@/components/CheckboxField";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { spellSchoolOptions } from "@/features/character-sheet/lib/progression-options.ts";

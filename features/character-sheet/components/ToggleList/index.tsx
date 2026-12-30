@@ -4,7 +4,7 @@ import { Fragment, useId, useState, type ReactNode } from "react";
 import { LockIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { cn } from "cn";
 
-import CheckboxField from "@/components/CheckboxField";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { FieldError } from "@/components/ui/field";

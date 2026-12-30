@@ -1,8 +1,8 @@
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import NumberField from "@/components/NumberField";
+import NumberField from "@/features/character-sheet/components/NumberField";
 import SelectField from "@/components/SelectField";
-import TextField from "@/components/TextField";
+import TextField from "@/features/character-sheet/components/TextField";
 import TrainerCompanionFields from "@/features/character-sheet/components/TrainerCompanionFields";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";

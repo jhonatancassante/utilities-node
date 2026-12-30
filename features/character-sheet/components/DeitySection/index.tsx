@@ -8,7 +8,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import CheckboxField from "@/components/CheckboxField";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import MinorGodFields from "@/features/character-sheet/components/MinorGodFields";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
