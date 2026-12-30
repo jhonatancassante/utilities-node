@@ -11,8 +11,11 @@ function AboutNotice() {
   return (
     <section
       className="mx-auto mb-6 w-[calc(100%-2rem)] max-w-215"
-      aria-label="Sobre esta ferramenta"
+      aria-labelledby="about-notice-title"
     >
+      <h2 id="about-notice-title" className="sr-only">
+        Sobre esta ferramenta
+      </h2>
       <Accordion className="rounded-xl bg-card px-5 shadow-xs ring-1 ring-foreground/10">
         <AccordionItem value="about">
           <AccordionTrigger>

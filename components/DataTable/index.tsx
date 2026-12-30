@@ -188,7 +188,8 @@ function DataTable<Item extends RowData>({
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {renderSelection && (
-                  <TableHead className="w-0 pl-4">
+                  // A folga à direita separa o toque da caixa do botão de ordenar.
+                  <TableHead className="w-0 pl-4 has-[[role=checkbox]]:pr-2">
                     <Checkbox
                       aria-label="Selecionar todos desta página"
                       checked={table.getIsAllPageRowsSelected()}
