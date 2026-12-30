@@ -168,7 +168,7 @@ function AddressFields({
           ))}
         </select>
       </label>
-      {observation && input("observation", "Observação", false, 60)}
+      {observation && input("observation", "Observação", false, 90)}
     </div>
   );
 }
