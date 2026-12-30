@@ -1,15 +1,32 @@
 "use client";
 
-import DataTable from "@/components/DataTable";
 import { useEffect, useRef, useState } from "react";
+import useSWR, { mutate } from "swr";
 import { Building2, FileText, Plus, Trash2, Undo2, User } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
+import BusyButton from "@/components/BusyButton";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import FilterCombobox from "@/components/FilterCombobox";
 import HelpToggle from "@/components/HelpToggle";
-import StatusMessage from "@/components/StatusMessage";
-import { downloadBlob } from "@/lib/client/files.ts";
+import Hint from "@/components/Hint";
+import SwitchField from "@/components/SwitchField";
+import ToolActions from "@/components/ToolActions";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { fillFromCep } from "@/features/ar-generator/lib/address.ts";
 import type { Address, ArRecord } from "@/features/ar-generator/lib/pdf.ts";
-import type { Feedback } from "@/lib/client/feedback.ts";
-import styles from "./index.module.css";
+import { showSuccess, showToast } from "@/lib/client/feedback.ts";
+import { downloadBlob } from "@/lib/client/files.ts";
 
 type Uf = { sigla: string };
 type City = { id: number; nome: string };
@@ -36,7 +53,20 @@ const EMPTY: Address = {
   city: "",
   observation: "",
 };
+// Lugar de cada campo na grade: duas colunas no tablet, doze no computador.
+const FIELD_CLASSES = {
+  cep: "md:col-span-4",
+  name: "sm:max-md:col-span-full md:col-span-8",
+  address: "sm:max-md:col-span-full md:col-span-9",
+  number: "md:col-span-3",
+  complement: "md:col-span-6",
+  neighborhood: "sm:max-md:col-span-full md:col-span-6",
+  uf: "md:col-span-3",
+  city: "sm:max-md:col-span-full md:col-span-9",
+  observation: "col-span-full",
+};
 const IBGE = "https://servicodados.ibge.gov.br/api/v1/localidades/estados";
+
 async function loadLogoAsPng(blob: Blob) {
   const objectUrl = URL.createObjectURL(blob);
   try {
@@ -62,6 +92,16 @@ async function loadLogoAsPng(blob: Blob) {
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+// Garante que o valor atual apareça mesmo antes de a lista do IBGE chegar.
+function toOptions(names: string[], current: string) {
+  const known = !current || names.includes(current);
+  return (known ? names : [current, ...names]).map((name) => ({
+    value: name,
+    label: name,
+  }));
+}
+
 function AddressFields({
   value,
   setValue,
@@ -84,17 +124,18 @@ function AddressFields({
   const update = (field: keyof Address, next: string) =>
     setValue((current) => ({ ...current, [field]: next }));
   const input = (
-    field: keyof Address,
+    field: keyof typeof FIELD_CLASSES,
     label: string,
     required = true,
     maxLength = 65,
   ) => (
-    <label className={styles.field} key={field}>
-      <span>
+    <Field className={FIELD_CLASSES[field]}>
+      <FieldLabel htmlFor={`${prefix}-${field}`}>
         {label}
         {required ? " *" : ""}
-      </span>
-      <input
+      </FieldLabel>
+      <Input
+        id={`${prefix}-${field}`}
         name={`${prefix}-${field}`}
         value={value[field] ?? ""}
         required={required}
@@ -119,85 +160,96 @@ function AddressFields({
         title={field === "cep" ? "Informe um CEP com oito dígitos." : undefined}
         onBlur={field === "cep" ? onCepBlur : undefined}
       />
-    </label>
+    </Field>
   );
   return (
-    <div className={styles.formGrid}>
+    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-12">
       {input("cep", "CEP", true, 9)}
       {input("name", "Nome / Empresa", true, 65)}
       {input("address", "Endereço", true, 50)}
       {input("number", "Número", true, 8)}
       {input("complement", "Complemento", false, 50)}
       {input("neighborhood", "Bairro", true, 50)}
-      <label className={styles.field}>
-        <span>UF *</span>
-        <select
-          required
-          value={value.uf}
-          onChange={(event) => onUfChange(event.target.value)}
-        >
-          <option value="">Selecione...</option>
-          {value.uf && !ufs.some((uf) => uf.sigla === value.uf) && (
-            <option value={value.uf}>{value.uf}</option>
-          )}
-          {ufs.map((uf) => (
-            <option key={uf.sigla} value={uf.sigla}>
-              {uf.sigla}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles.field}>
-        <span>Cidade *</span>
-        <select
-          required
-          disabled={!value.uf || !cities.length}
-          value={value.city}
-          onChange={(event) => update("city", event.target.value)}
-        >
-          <option value="">
-            {value.uf ? "Selecione a cidade..." : "Selecione a UF primeiro"}
-          </option>
-          {value.city && !cities.some((city) => city.nome === value.city) && (
-            <option value={value.city}>{value.city}</option>
-          )}
-          {cities.map((city) => (
-            <option key={city.id} value={city.nome}>
-              {city.nome}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterCombobox
+        className={FIELD_CLASSES.uf}
+        label="UF"
+        options={toOptions(
+          ufs.map((uf) => uf.sigla),
+          value.uf,
+        )}
+        value={value.uf}
+        onChange={onUfChange}
+        placeholder="Selecione..."
+        searchPlaceholder="Pesquisar UF"
+        emptyMessage="Nenhuma UF encontrada."
+        required
+      />
+      <FilterCombobox
+        className={FIELD_CLASSES.city}
+        label="Cidade"
+        options={toOptions(
+          cities.map((city) => city.nome),
+          value.city,
+        )}
+        value={value.city}
+        onChange={(city) => update("city", city)}
+        placeholder={
+          value.uf ? "Selecione a cidade..." : "Selecione a UF primeiro"
+        }
+        searchPlaceholder="Pesquisar cidades"
+        emptyMessage="Nenhuma cidade encontrada."
+        required
+        disabled={!value.uf || !cities.length}
+      />
       {observation && input("observation", "Observação", false, 90)}
     </div>
   );
 }
-export default function ArGenerator() {
+
+async function fetchCities(url: string): Promise<City[]> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error();
+  }
+  return response.json();
+}
+
+const getCitiesUrl = (uf: string) => `${IBGE}/${uf}/municipios?orderBy=nome`;
+
+// Sem a lista de UFs, o aviso de que o IBGE não respondeu já apareceu.
+function useCities(uf: string, warnOnError: boolean) {
+  const { data } = useSWR(uf ? getCitiesUrl(uf) : null, fetchCities, {
+    revalidateIfStale: false,
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+    onError: () =>
+      warnOnError &&
+      showToast("error", "Não foi possível carregar as cidades dessa UF."),
+  });
+  return data ?? [];
+}
+
+function ArGenerator() {
   const [tab, setTab] = useState("recipient");
   const [recipient, setRecipient] = useState(EMPTY);
   const [sender, setSender] = useState(DEFAULT_SENDER);
   const [records, setRecords] = useState<ArRecord[]>([]);
   const [includeSenderLabels, setIncludeSenderLabels] = useState(false);
   const [ufs, setUfs] = useState<Uf[]>([]);
-  const [recipientCities, setRecipientCities] = useState<City[]>([]);
-  const [senderCities, setSenderCities] = useState<City[]>([]);
   const [logoBytes, setLogoBytes] = useState<Uint8Array | null>(null);
-  const [status, setStatus] = useState<Feedback>({ type: "info", message: "" });
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const requestIds = useRef({ recipient: 0, sender: 0 });
+  const recipientCities = useCities(recipient.uf, ufs.length > 0);
+  const senderCities = useCities(sender.uf, ufs.length > 0);
 
-  // Uma consulta nova, ou o formulário limpo, descarta as respostas de CEP e
-  // cidades que ainda não chegaram: elas são de um endereço que já mudou.
-  function startRequest(kind: AddressKind) {
-    requestIds.current[kind] += 1;
-    const id = requestIds.current[kind];
-    return () => requestIds.current[kind] === id;
-  }
+  // O formulário de agora, para a resposta do CEP saber se ainda serve.
+  const formsRef = useRef({ recipient, sender });
+  useEffect(() => {
+    formsRef.current = { recipient, sender };
+  }, [recipient, sender]);
 
   useEffect(() => {
     let active = true;
-    const requests = requestIds.current;
     fetch(`${IBGE}?orderBy=nome`)
       .then((response) => {
         if (!response.ok) {
@@ -212,10 +264,7 @@ export default function ArGenerator() {
       })
       .catch(() => {
         if (active) {
-          setStatus({
-            type: "error",
-            message: "Não foi possível carregar as UFs do IBGE.",
-          });
+          showToast("error", "Não foi possível carregar as UFs do IBGE.");
         }
       });
     fetch("/correios-logo.gif")
@@ -232,52 +281,16 @@ export default function ArGenerator() {
         }
       })
       .catch(() => {});
-    fetch(`${IBGE}/SP/municipios?orderBy=nome`)
-      .then((response) => (response.ok ? response.json() : []))
-      .then((data) => {
-        if (active && requests.sender === 0) {
-          setSenderCities(data);
-        }
-      })
-      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  async function fetchCities(
-    kind: AddressKind,
-    uf: string,
-    isCurrent = startRequest(kind),
-  ) {
-    const setter = kind === "recipient" ? setRecipientCities : setSenderCities;
-    setter([]);
-    if (!uf) {
-      return;
-    }
-    try {
-      const response = await fetch(`${IBGE}/${uf}/municipios?orderBy=nome`);
-      if (!response.ok) {
-        throw new Error();
-      }
-      const cities = await response.json();
-      if (isCurrent()) {
-        setter(cities);
-      }
-    } catch {
-      if (isCurrent()) {
-        setStatus({
-          type: "error",
-          message: "Não foi possível carregar as cidades dessa UF.",
-        });
-      }
-    }
-  }
-
   function changeUf(kind: AddressKind, uf: string) {
     const setter = kind === "recipient" ? setRecipient : setSender;
     setter((current) => ({ ...current, uf, city: "" }));
-    fetchCities(kind, uf);
+    // Escolher de novo a mesma UF tenta outra vez, se a lista tinha falhado.
+    mutate(getCitiesUrl(uf));
   }
 
   async function lookupCep(kind: AddressKind) {
@@ -287,7 +300,11 @@ export default function ArGenerator() {
     if (cep.length !== 8) {
       return;
     }
-    const isCurrent = startRequest(kind);
+    // Com outro CEP ou outra UF, a resposta é de um endereço que já mudou.
+    const isCurrent = () => {
+      const form = formsRef.current[kind];
+      return form.cep === data.cep && form.uf === data.uf;
+    };
     try {
       const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
       if (!response.ok) {
@@ -298,37 +315,18 @@ export default function ArGenerator() {
         return;
       }
       if (result.erro) {
-        setStatus({
-          type: "error",
-          message: "CEP não encontrado na base do ViaCEP.",
-        });
+        showToast("error", "CEP não encontrado na base do ViaCEP.");
         return;
       }
-      setter((current) => ({
-        ...current,
-        address: result.logradouro || current.address,
-        neighborhood: result.bairro || current.neighborhood,
-        complement: current.complement || result.complemento || "",
-        uf: result.uf || current.uf,
-        city: result.localidade || current.city,
-      }));
-      if (result.uf) {
-        await fetchCities(kind, result.uf, isCurrent);
-      }
+      setter((current) => fillFromCep(data, current, result));
     } catch {
       if (isCurrent()) {
-        setStatus({
-          type: "error",
-          message: "Não foi possível consultar o CEP. Tente novamente.",
-        });
+        showToast(
+          "error",
+          "Não foi possível consultar o CEP. Tente novamente.",
+        );
       }
     }
-  }
-
-  function clearRecipient() {
-    startRequest("recipient");
-    setRecipient(EMPTY);
-    setRecipientCities([]);
   }
 
   function addRecord(event: React.SubmitEvent<HTMLFormElement>) {
@@ -358,11 +356,10 @@ export default function ArGenerator() {
     );
 
     if (recipientIsIncomplete || senderIsIncomplete) {
-      setStatus({
-        type: "error",
-        message:
-          "Preencha todos os campos obrigatórios com informações válidas.",
-      });
+      showToast(
+        "error",
+        "Preencha todos os campos obrigatórios com informações válidas.",
+      );
       return;
     }
 
@@ -377,8 +374,13 @@ export default function ArGenerator() {
       ...current,
       { ...cleanRecipient, sender: cleanSender },
     ]);
-    clearRecipient();
-    setStatus({ type: "success", message: "Destinatário incluído na lista." });
+    setRecipient(EMPTY);
+    showSuccess("Destinatário incluído na lista.");
+  }
+
+  // Sem destinatários, a lista some com o botão clicado: o foco vai para o CEP.
+  function focusCep() {
+    document.getElementById(`${tab}-cep`)?.focus();
   }
 
   async function printPdf() {
@@ -386,10 +388,6 @@ export default function ArGenerator() {
       return;
     }
     setBusy(true);
-    setStatus({
-      type: "info",
-      message: "Gerando ARs e etiquetas no navegador...",
-    });
     try {
       const result = await (
         await import("@/features/ar-generator/lib/pdf.ts")
@@ -401,32 +399,27 @@ export default function ArGenerator() {
         }),
         result.filename,
       );
-      setStatus({ type: "success", message: `PDF gerado: ${result.filename}` });
+      showSuccess(`PDF gerado: ${result.filename}`);
     } catch {
-      setStatus({
-        type: "error",
-        message:
-          "Não foi possível gerar o PDF. Confira os dados e tente novamente.",
-      });
+      showToast(
+        "error",
+        "Não foi possível gerar o PDF. Confira os dados e tente novamente.",
+      );
     } finally {
       setBusy(false);
     }
   }
 
   function clearRecords() {
-    if (!confirmClear) {
-      setConfirmClear(true);
-      return;
-    }
     setRecords([]);
-    clearRecipient();
+    setRecipient(EMPTY);
     setIncludeSenderLabels(false);
-    setConfirmClear(false);
-    setStatus({ type: "info", message: "Lista de destinatários limpa." });
+    showToast("info", "Lista de destinatários limpa.");
+    focusCep();
   }
 
   return (
-    <div className={styles.wrapper}>
+    <div>
       <HelpToggle>
         <strong>Como funciona:</strong> cadastre os destinatários e os dados do
         remetente. Cada registro guarda uma cópia do remetente vigente no
@@ -434,105 +427,62 @@ export default function ArGenerator() {
         separadas, etiquetas de endereçamento. A geração ocorre no navegador; as
         consultas de CEP e localidades utilizam ViaCEP e IBGE.
       </HelpToggle>
-      <div
-        className={styles.tabs}
-        role="tablist"
-        aria-label="Dados do aviso de recebimento"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="tab-recipient"
-          aria-controls="recipient-panel"
-          aria-selected={tab === "recipient"}
-          tabIndex={tab === "recipient" ? 0 : -1}
-          onClick={() => setTab("recipient")}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowRight") {
-              event.preventDefault();
-              setTab("sender");
-              document.getElementById("tab-sender")?.focus();
-            }
-          }}
-        >
-          <User /> Destinatário
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-sender"
-          aria-controls="sender-panel"
-          aria-selected={tab === "sender"}
-          tabIndex={tab === "sender" ? 0 : -1}
-          onClick={() => setTab("sender")}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowLeft") {
-              event.preventDefault();
-              setTab("recipient");
-              document.getElementById("tab-recipient")?.focus();
-            }
-          }}
-        >
-          <Building2 /> Remetente
-        </button>
-      </div>
-      <form
-        id="recipient-form"
-        onSubmit={addRecord}
-        hidden={tab !== "recipient"}
-      >
-        <div
-          id="recipient-panel"
-          role="tabpanel"
-          aria-labelledby="tab-recipient"
-        >
-          <AddressFields
-            value={recipient}
-            setValue={setRecipient}
-            prefix="recipient"
-            ufs={ufs}
-            cities={recipientCities}
-            onUfChange={(uf) => changeUf("recipient", uf)}
-            onCepBlur={() => lookupCep("recipient")}
-            observation
-          />
-        </div>
-      </form>
-      <form
-        id="sender-form"
-        onSubmit={(event) => event.preventDefault()}
-        hidden={tab !== "sender"}
-      >
-        <div id="sender-panel" role="tabpanel" aria-labelledby="tab-sender">
-          <AddressFields
-            value={sender}
-            setValue={setSender}
-            prefix="sender"
-            ufs={ufs}
-            cities={senderCities}
-            onUfChange={(uf) => changeUf("sender", uf)}
-            onCepBlur={() => lookupCep("sender")}
-          />
-          <div className={styles.actions}>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSender(DEFAULT_SENDER);
-                fetchCities("sender", "SP");
-              }}
-            >
-              <Undo2 />
-              Restaurar remetente padrão
-            </Button>
-          </div>
-        </div>
-      </form>
-      <div className={styles.actions}>
+      {/* As duas abas ficam montadas: a inclusão confere os dois formulários. */}
+      <Tabs value={tab} onValueChange={setTab} className="mt-6 gap-5">
+        <TabsList className="w-full" aria-label="Dados do aviso de recebimento">
+          <TabsTrigger value="recipient">
+            <User />
+            Destinatário
+          </TabsTrigger>
+          <TabsTrigger value="sender">
+            <Building2 />
+            Remetente
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="recipient" keepMounted>
+          <form id="recipient-form" onSubmit={addRecord}>
+            <AddressFields
+              value={recipient}
+              setValue={setRecipient}
+              prefix="recipient"
+              ufs={ufs}
+              cities={recipientCities}
+              onUfChange={(uf) => changeUf("recipient", uf)}
+              onCepBlur={() => lookupCep("recipient")}
+              observation
+            />
+          </form>
+        </TabsContent>
+        <TabsContent value="sender" keepMounted>
+          <form id="sender-form" onSubmit={(event) => event.preventDefault()}>
+            <AddressFields
+              value={sender}
+              setValue={setSender}
+              prefix="sender"
+              ufs={ufs}
+              cities={senderCities}
+              onUfChange={(uf) => changeUf("sender", uf)}
+              onCepBlur={() => lookupCep("sender")}
+            />
+            <ToolActions>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSender(DEFAULT_SENDER);
+                  mutate(getCitiesUrl(DEFAULT_SENDER.uf));
+                }}
+              >
+                <Undo2 />
+                Restaurar remetente padrão
+              </Button>
+            </ToolActions>
+          </form>
+        </TabsContent>
+      </Tabs>
+      <ToolActions>
         <Button
           onClick={() => {
-            if (tab !== "recipient") {
-              setTab("recipient");
-            }
+            setTab("recipient");
             window.requestAnimationFrame(() =>
               (
                 document.getElementById(
@@ -545,75 +495,96 @@ export default function ArGenerator() {
           <Plus />
           Incluir destinatário
         </Button>
-      </div>
+      </ToolActions>
       {records.length > 0 && (
-        <section className={styles.tableSection}>
-          <h2>Destinatários cadastrados ({records.length})</h2>
-          <DataTable
-            records={records}
-            caption="Destinatários cadastrados"
-            getRowKey={(record, index) => `${record.cep}-${index}`}
-            columns={[
-              { key: "name", label: "Nome" },
-              {
-                key: "address",
-                label: "Endereço",
-                render: (record) =>
-                  `${record.address}, ${record.number}${record.complement ? ` (${record.complement})` : ""}`,
-              },
-              { key: "neighborhood", label: "Bairro" },
-              {
-                key: "city",
-                label: "Cidade/UF",
-                render: (record) => `${record.city}/${record.uf}`,
-              },
-              { key: "cep", label: "CEP" },
-              {
-                key: "observation",
-                label: "Observação",
-                render: (record) => record.observation || "—",
-              },
-            ]}
-            renderActions={(record) => (
-              <button
-                type="button"
-                className={styles.deleteButton}
-                aria-label={`Excluir ${record.name}`}
-                onClick={() =>
-                  setRecords((current) =>
-                    current.filter((item) => item !== record),
-                  )
-                }
+        <section className="mt-7" aria-labelledby="ar-records-title">
+          <h2 id="ar-records-title" className="mb-3 text-lg">
+            Destinatários cadastrados ({records.length})
+          </h2>
+          <ItemGroup className="gap-2">
+            {records.map((record, index) => (
+              <Item
+                key={`${record.cep}-${index}`}
+                variant="outline"
+                size="sm"
+                role="listitem"
+                className="flex-nowrap"
               >
-                <Trash2 />
-              </button>
-            )}
-          />
-          <label className={styles.switchRow}>
-            <span>Incluir etiqueta com os dados do remetente?</span>
-            <input
-              type="checkbox"
-              role="switch"
+                <ItemContent className="min-w-0 wrap-anywhere">
+                  <ItemTitle className="line-clamp-none">
+                    {record.name}
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none">
+                    {record.address}, {record.number}
+                    {record.complement && ` (${record.complement})`},{" "}
+                    {record.neighborhood}, {record.city}/{record.uf}, CEP{" "}
+                    {record.cep}
+                  </ItemDescription>
+                  {record.observation && (
+                    <ItemDescription className="line-clamp-none">
+                      Observação: {record.observation}
+                    </ItemDescription>
+                  )}
+                </ItemContent>
+                <ItemActions>
+                  <Hint label={`Excluir ${record.name}`}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-destructive"
+                      aria-label={`Excluir ${record.name}`}
+                      onClick={() => {
+                        setRecords((current) =>
+                          current.filter((item) => item !== record),
+                        );
+                        if (records.length === 1) {
+                          focusCep();
+                        }
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </Hint>
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+          <div className="mx-auto mt-5 w-fit">
+            <SwitchField
+              label="Incluir etiqueta com os dados do remetente?"
               checked={includeSenderLabels}
-              onChange={(event) => setIncludeSenderLabels(event.target.checked)}
+              onChange={setIncludeSenderLabels}
             />
-            <strong>{includeSenderLabels ? "Sim" : "Não"}</strong>
-          </label>
-          <div className={styles.actions}>
-            <Button onClick={printPdf} disabled={busy}>
-              <FileText />
-              {busy ? "Gerando PDF..." : "Gerar PDF"}
-            </Button>
-            <Button variant="destructive" onClick={clearRecords}>
-              <Trash2 />
-              {confirmClear ? "Confirmar limpeza" : "Limpar tudo"}
-            </Button>
           </div>
+          <ToolActions>
+            <BusyButton
+              onClick={printPdf}
+              icon={FileText}
+              isBusy={busy}
+              busyLabel="Gerando PDF..."
+            >
+              Gerar PDF
+            </BusyButton>
+            <Button variant="destructive" onClick={() => setConfirmClear(true)}>
+              <Trash2 />
+              Limpar tudo
+            </Button>
+          </ToolActions>
         </section>
       )}
-      <StatusMessage type={status.type} resetKey={status}>
-        {status.message}
-      </StatusMessage>
+      <ConfirmDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title="Limpar a lista de destinatários?"
+        confirmLabel="Limpar tudo"
+        onConfirm={clearRecords}
+        destructive
+      >
+        Os destinatários cadastrados e o que está preenchido no formulário serão
+        apagados.
+      </ConfirmDialog>
     </div>
   );
 }
+
+export default ArGenerator;

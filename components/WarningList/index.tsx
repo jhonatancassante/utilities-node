@@ -2,7 +2,7 @@
 // e rolagem própria, para continuar legível mesmo com centenas de itens.
 import { TriangleAlert } from "lucide-react";
 
-import styles from "./index.module.css";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 function WarningList({ title, items }: { title: string; items?: string[] }) {
   if (!items || items.length === 0) {
@@ -10,17 +10,23 @@ function WarningList({ title, items }: { title: string; items?: string[] }) {
   }
 
   return (
-    <div className={styles.warning} role="status">
-      <p className={styles.title}>
-        <TriangleAlert />
-        {title}
-      </p>
-      <ul className={styles.list} tabIndex={0} aria-label={title}>
-        {items.map((item, index) => (
-          <li key={`${index}-${item}`}>{item}</li>
-        ))}
-      </ul>
-    </div>
+    <Alert variant="warning" role="status" className="mt-5">
+      <TriangleAlert />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <ul
+          className="max-h-45 list-disc overflow-y-auto py-1 pl-5 wrap-anywhere"
+          tabIndex={0}
+          aria-label={title}
+        >
+          {items.map((item, index) => (
+            <li key={`${index}-${item}`} className="mt-1.5">
+              {item}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
   );
 }
 

@@ -1,19 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, LoaderCircle, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { cn } from "cn";
+import { Download, LoaderCircle, Trash2 } from "lucide-react";
+
+import ErrorAlert from "@/components/ErrorAlert";
 import FileDropzone from "@/components/FileDropzone";
+import FileList from "@/components/FileList";
 import HelpToggle from "@/components/HelpToggle";
-import StatusMessage from "@/components/StatusMessage";
-import { downloadBlob } from "@/lib/client/files.ts";
+import TextOutput from "@/components/TextOutput";
+import ToolActions from "@/components/ToolActions";
+import { Button } from "@/components/ui/button";
+import { Progress, ProgressLabel } from "@/components/ui/progress";
+import { downloadBlob, formatFileSize } from "@/lib/client/files.ts";
 import {
   convertFile,
   describeApiError,
   fetchQuota,
   fetchServiceInfo,
   findUnusedTicket,
-  formatFileSize,
   formatResetDate,
   getMarkdownFilename,
   getQuotaUsagePercent,
@@ -24,8 +29,6 @@ import {
   type UploadTicket,
 } from "@/features/markitdown/lib/markitdown-client.ts";
 import type { MarkdownQuotaItem } from "@/lib/client/api.ts";
-import useTransientFlag from "@/hooks/use-transient-flag.ts";
-import styles from "./index.module.css";
 
 // O que as chamadas ao site e ao serviço de conversão lançam.
 type ConversionError = Error & { action?: string; ticketUnused?: boolean };
@@ -44,20 +47,24 @@ function QuotaSummary({ quota }: { quota: MarkdownQuotaItem }) {
   const percent = getQuotaUsagePercent(quota);
 
   return (
-    <section className={styles.quota} aria-labelledby="quota-title">
-      <h2 id="quota-title" className={styles.quotaTitle}>
-        Cota deste mês
-      </h2>
-      <progress
-        className={`${styles.quotaBar} ${percent >= 90 ? styles.quotaBarFull : ""}`}
-        value={quota.used_bytes}
-        max={quota.limit_bytes}
-        aria-labelledby="quota-title"
+    <section
+      className="mb-6 grid gap-2 rounded-lg border p-4"
+      aria-label="Cota do conversor"
+    >
+      <Progress
+        value={percent}
+        className={cn(
+          "gap-2",
+          percent >= 90 && "**:data-[slot=progress-indicator]:bg-warning",
+        )}
         aria-valuetext={`${percent}% usado`}
       >
-        {percent}%
-      </progress>
-      <p className={styles.quotaText}>
+        <ProgressLabel>Cota deste mês</ProgressLabel>
+        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+          {percent}%
+        </span>
+      </Progress>
+      <p className="text-sm text-muted-foreground">
         {formatFileSize(quota.used_bytes)} de{" "}
         {formatFileSize(quota.limit_bytes)} usados em {quota.files_count}{" "}
         {quota.files_count === 1 ? "arquivo" : "arquivos"}. Renova em{" "}
@@ -68,6 +75,7 @@ function QuotaSummary({ quota }: { quota: MarkdownQuotaItem }) {
 }
 
 function MarkItDown() {
+  const dropzoneRef = useRef<HTMLDivElement>(null);
   const baseUrl = getServiceUrl();
   const [info, setInfo] = useState<
     (Partial<ServiceInfo> & { unavailable?: boolean }) | null
@@ -78,7 +86,6 @@ function MarkItDown() {
   const [status, setStatus] = useState("idle");
   const [result, setResult] = useState<ConvertedFile | null>(null);
   const [error, setError] = useState("");
-  const [isCopied, setIsCopied] = useTransientFlag();
   const requestRef = useRef<AbortController | null>(null);
   const unusedTicketRef = useRef<FileTicket | null>(null);
 
@@ -215,18 +222,6 @@ function MarkItDown() {
     runConversion(file);
   }
 
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(result!.markdown);
-      setIsCopied(true);
-      setError("");
-    } catch {
-      setError(
-        "Não foi possível copiar o Markdown automaticamente. Verifique as permissões do navegador.",
-      );
-    }
-  }
-
   function handleDownload() {
     const blob = new Blob([result!.markdown], {
       type: "text/markdown;charset=utf-8",
@@ -241,11 +236,11 @@ function MarkItDown() {
     setResult(null);
     setError("");
     setStatus("idle");
-    setIsCopied(false);
+    dropzoneRef.current?.focus();
   }
 
   return (
-    <div className={styles.converter}>
+    <div>
       <HelpToggle>
         <strong>Como funciona:</strong> envie um arquivo de texto, documento ou
         planilha (PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, XML, EPUB,
@@ -259,93 +254,75 @@ function MarkItDown() {
       </HelpToggle>
 
       {!isConfigured && (
-        <StatusMessage type="inline-error">
+        <ErrorAlert className="my-4">
           O serviço de conversão ainda não foi configurado neste ambiente.
-        </StatusMessage>
+        </ErrorAlert>
       )}
 
       {isUnavailable && (
-        <StatusMessage type="inline-error">
+        <ErrorAlert className="my-4">
           O serviço de conversão está indisponível no momento. Tente novamente
           mais tarde.
-        </StatusMessage>
+        </ErrorAlert>
       )}
 
-      {quotaError && (
-        <StatusMessage type="inline-error">{quotaError}</StatusMessage>
-      )}
+      {quotaError && <ErrorAlert className="my-4">{quotaError}</ErrorAlert>}
 
       {quota && <QuotaSummary quota={quota} />}
 
       {isQuotaExhausted && (
-        <StatusMessage type="inline-error">
+        <ErrorAlert className="my-4">
           {`A cota mensal do conversor foi atingida. Ele volta a funcionar em ${formatResetDate(quota!.resets_at)}.`}
-        </StatusMessage>
+        </ErrorAlert>
       )}
 
       {canUpload && (
         <>
           <FileDropzone
-            label={currentFile ? currentFile.name : DEFAULT_LABEL}
+            ref={dropzoneRef}
+            label={DEFAULT_LABEL}
             ariaLabel="Clique ou arraste um arquivo para converter em Markdown"
             accept={extensions.length ? extensions.join(",") : undefined}
             onFiles={handleFiles}
           />
 
-          <p className={styles.limitHint}>
+          <p className="mt-2 text-sm text-muted-foreground">
             Tamanho máximo: {formatFileSize(quota.max_file_bytes)} por arquivo
             {quota.available_file_bytes < quota.max_file_bytes
               ? ` (restam ${formatFileSize(quota.available_file_bytes)} da cota deste mês)`
               : ""}
             .
           </p>
+          <FileList files={currentFile ? [currentFile] : []} />
         </>
       )}
 
-      {error && <StatusMessage type="inline-error">{error}</StatusMessage>}
+      {error && <ErrorAlert className="my-4">{error}</ErrorAlert>}
 
       {isConverting && (
-        <p className={styles.progress} role="status">
-          <LoaderCircle className="animate-spin" /> Convertendo{" "}
-          {currentFile?.name}…
+        <p
+          className="mt-5 text-center wrap-anywhere text-muted-foreground"
+          role="status"
+        >
+          <LoaderCircle className="mr-1.5 inline size-4 animate-spin" />
+          Convertendo {currentFile?.name}…
           {(currentFile?.size as number) > LARGE_FILE_BYTES &&
             " Arquivos grandes podem levar alguns minutos."}
         </p>
       )}
 
       {result && (
-        <section
-          className={styles.outputContainer}
-          aria-labelledby="markdown-title"
-        >
-          <div className={styles.outputHeader}>
-            <h2 id="markdown-title" className={styles.sectionTitle}>
-              Resultado em Markdown
-            </h2>
-            {result.markdown && (
-              <button
-                type="button"
-                className={`${styles.copyButton} ${isCopied ? styles.copied : ""}`}
-                onClick={handleCopy}
-                aria-label="Copiar Markdown"
-                title="Copiar Markdown"
-              >
-                {isCopied ? <Check /> : <Copy />}
-                {isCopied ? "Copiado!" : "Copiar"}
-              </button>
-            )}
-          </div>
-          <pre className={styles.output}>
-            <code>
-              {result.markdown ||
-                "Nenhum conteúdo de texto foi encontrado neste arquivo."}
-            </code>
-          </pre>
-        </section>
+        <TextOutput
+          title="Resultado em Markdown"
+          format="Markdown"
+          text={result.markdown}
+          emptyMessage="Nenhum conteúdo de texto foi encontrado neste arquivo."
+          onCopyError={setError}
+        />
       )}
 
       {(result || currentFile) && (
-        <div className={styles.actions}>
+        <ToolActions>
           {result?.markdown && (
             <Button onClick={handleDownload}>
               <Download />
@@ -356,7 +333,7 @@ function MarkItDown() {
             <Trash2 />
             Limpar
           </Button>
-        </div>
+        </ToolActions>
       )}
     </div>
   );

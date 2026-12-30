@@ -6,7 +6,6 @@ import {
   fetchQuota,
   fetchServiceInfo,
   findUnusedTicket,
-  formatFileSize,
   formatResetDate,
   getMarkdownFilename,
   getQuotaUsagePercent,
@@ -49,14 +48,6 @@ describe("features/markitdown/lib/markitdown-client.ts", () => {
       [".env", ".env.md"],
     ])("Com %p, devolve %p", (input, expected) => {
       expect(getMarkdownFilename(input)).toBe(expected);
-    });
-  });
-
-  describe(".formatFileSize()", () => {
-    test("Usa B, KB e MB", () => {
-      expect(formatFileSize(512)).toBe("512 B");
-      expect(formatFileSize(1536)).toBe("1,5 KB");
-      expect(formatFileSize(5 * 1024 * 1024)).toBe("5,0 MB");
     });
   });
 

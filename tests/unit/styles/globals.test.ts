@@ -101,9 +101,6 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
 const BREAKPOINTS = [360, 400, 480, 600, 768, 900, 901, 1023, 1024, 1100, 1280];
 // Iguais nos dois temas: branco e o verde de sucesso com texto branco.
 const FIXED_COLORS = ["#ffffff", "#137a52"];
-// Cores decorativas (uma por papel do criador de aventuras de Magic).
-const DECORATIVE_COLORS_FILE =
-  "features/mtg-adventure-creator/components/MtgAdventureCreator/index.module.css";
 // Medidas passadas pelo `style={{ ... }}` do componente que usa o módulo.
 const STYLE_VARIABLES = [
   "--field-gap",
@@ -287,9 +284,6 @@ describe("styles/globals.css", () => {
     test("Sem cor escrita direto no arquivo", () => {
       const invalid = [];
       for (const file of modules) {
-        if (file === DECORATIVE_COLORS_FILE) {
-          continue;
-        }
         for (const [color] of read(file).matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
           if (!FIXED_COLORS.includes(color)) {
             invalid.push(`${file}: ${color}`);

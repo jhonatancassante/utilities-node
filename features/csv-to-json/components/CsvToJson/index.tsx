@@ -1,27 +1,46 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, Copy, Download, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { cn } from "cn";
+import { Download, Trash2 } from "lucide-react";
+
+import ColumnsPicker from "@/components/ColumnsPicker";
+import ErrorAlert from "@/components/ErrorAlert";
 import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
+import FileList from "@/components/FileList";
+import FilterSelect from "@/components/FilterSelect";
 import HelpToggle from "@/components/HelpToggle";
-import StatusMessage from "@/components/StatusMessage";
+import TextOutput from "@/components/TextOutput";
+import ToolActions from "@/components/ToolActions";
+import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import useLatestRequest from "@/hooks/use-latest-request.ts";
 import {
   downloadBlob,
   getFormattedTimestamp,
   hasFileExtension,
   readTextFile,
 } from "@/lib/client/files.ts";
-import shared from "@/styles/shared.module.css";
 import {
   createJson,
   parseCsv,
   type CsvRow,
 } from "@/features/csv-to-json/lib/csv.ts";
-import useTransientFlag from "@/hooks/use-transient-flag.ts";
-import converter from "@/styles/converter.module.css";
-import styles from "./index.module.css";
 
+const ENCODINGS = [
+  {
+    value: "ISO-8859-1",
+    label: "ISO-8859-1 / Latin1 (padrão em exportações de sistemas municipais)",
+  },
+  { value: "UTF-8", label: "UTF-8" },
+];
+const DELIMITERS = [
+  { value: "auto", label: "Detectar automaticamente" },
+  { value: ";", label: "Ponto e vírgula ( ; )" },
+  { value: ",", label: "Vírgula ( , )" },
+  { value: "\t", label: "Tabulação" },
+];
 const DEFAULT_LABEL = "Clique ou arraste o arquivo CSV aqui";
 const MAX_PREVIEW_LINES = 15;
 const MAX_LINE_PREVIEW_CHARS = 140;
@@ -37,6 +56,7 @@ function getPreviewLines(lines: string[]) {
 }
 
 function CsvToJson() {
+  const dropzoneRef = useRef<HTMLDivElement>(null);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [rawLines, setRawLines] = useState<string[]>([]);
   const [headerLineIndex, setHeaderLineIndex] = useState(0);
@@ -44,7 +64,7 @@ function CsvToJson() {
   const [delimiter, setDelimiter] = useState("auto");
   const [selectedFields, setSelectedFields] = useState<string[] | null>(null);
   const [fileError, setFileError] = useState("");
-  const [isCopied, setIsCopied] = useTransientFlag();
+  const startReading = useLatestRequest();
 
   const parsed = useMemo((): {
     data: CsvRow[];
@@ -93,7 +113,6 @@ function CsvToJson() {
     }
 
     setCurrentFile(file);
-    setFileError("");
     setRawLines([]);
     setHeaderLineIndex(0);
     setSelectedFields(null);
@@ -105,8 +124,14 @@ function CsvToJson() {
       return;
     }
 
+    setFileError("");
+    const isLatest = startReading();
     readTextFile(file, selectedEncoding).then(
       (content) => {
+        if (!isLatest()) {
+          return;
+        }
+
         const lines = content.split(/\r?\n/);
 
         while (lines.length && lines[lines.length - 1]!.trim() === "") {
@@ -122,62 +147,28 @@ function CsvToJson() {
         setRawLines(lines);
         setHeaderLineIndex(0);
         setSelectedFields(null);
-        setFileError("");
       },
       () => {
-        setFileError("Não foi possível ler o arquivo. Tente novamente.");
+        if (isLatest()) {
+          setFileError("Não foi possível ler o arquivo. Tente novamente.");
+        }
       },
     );
   }
 
-  function handleEncodingChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    const nextEncoding = event.target.value;
+  function handleEncodingChange(nextEncoding: string) {
     setEncoding(nextEncoding);
     loadFile(currentFile, nextEncoding);
   }
 
-  function handleDelimiterChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    setDelimiter(event.target.value);
+  function handleDelimiterChange(nextDelimiter: string) {
+    setDelimiter(nextDelimiter);
     setSelectedFields(null);
   }
 
-  function handleHeaderChange(event: React.ChangeEvent<HTMLInputElement>) {
-    setHeaderLineIndex(Number(event.target.value));
+  function handleHeaderChange(index: number) {
+    setHeaderLineIndex(index);
     setSelectedFields(null);
-  }
-
-  function handleColumnChange(field: string, checked: boolean) {
-    setSelectedFields((current) => {
-      const fields = current === null ? parsed.fields : current;
-
-      return checked
-        ? [...fields, field]
-        : fields.filter((selectedField) => selectedField !== field);
-    });
-  }
-
-  function handleSelectAll() {
-    setSelectedFields(parsed.fields);
-  }
-
-  function handleSelectNone() {
-    setSelectedFields([]);
-  }
-
-  async function handleCopy() {
-    if (!generatedJson) {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(generatedJson);
-      setIsCopied(true);
-      setFileError("");
-    } catch {
-      setFileError(
-        "Não foi possível copiar o JSON automaticamente. Verifique as permissões do navegador.",
-      );
-    }
   }
 
   function handleDownload() {
@@ -193,6 +184,7 @@ function CsvToJson() {
   }
 
   function handleClear() {
+    startReading();
     setCurrentFile(null);
     setRawLines([]);
     setHeaderLineIndex(0);
@@ -200,11 +192,11 @@ function CsvToJson() {
     setEncoding("ISO-8859-1");
     setSelectedFields(null);
     setFileError("");
-    setIsCopied(false);
+    dropzoneRef.current?.focus();
   }
 
   return (
-    <div className={converter.converter}>
+    <div>
       <HelpToggle>
         <strong>Como funciona:</strong> envie um arquivo CSV e ajuste, se
         necessário, a codificação e o delimitador. Escolha a linha que contém os
@@ -214,191 +206,121 @@ function CsvToJson() {
       </HelpToggle>
 
       <FileDropzone
-        label={currentFile ? currentFile.name : DEFAULT_LABEL}
+        ref={dropzoneRef}
+        label={DEFAULT_LABEL}
         ariaLabel="Clique ou arraste um arquivo CSV para enviar"
         accept=".csv,text/csv"
         onFiles={handleFiles}
       />
+      <FileList files={currentFile ? [currentFile] : []} />
 
       {displayedError && (
-        <StatusMessage type="inline-error">{displayedError}</StatusMessage>
+        <ErrorAlert className="mt-4">{displayedError}</ErrorAlert>
       )}
 
       {rawLines.length > 0 && (
-        <section
-          className={converter.configPanel}
-          aria-label="Configurações do CSV"
-        >
-          <div className={converter.settingsRow}>
-            <div className={converter.settingField}>
-              <label htmlFor="csv-encoding" className={shared.label}>
-                Codificação do arquivo
-              </label>
-              <select
-                id="csv-encoding"
-                className={shared.input}
+        <>
+          <section
+            className="mt-6 grid gap-6 border-t pt-6"
+            aria-label="Configurações do CSV"
+          >
+            <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+              <FilterSelect
+                label="Codificação do arquivo"
+                options={ENCODINGS}
                 value={encoding}
                 onChange={handleEncodingChange}
-              >
-                <option value="ISO-8859-1">
-                  ISO-8859-1 / Latin1 (padrão em exportações de sistemas
-                  municipais)
-                </option>
-                <option value="UTF-8">UTF-8</option>
-              </select>
-            </div>
-
-            <div className={converter.settingField}>
-              <label htmlFor="csv-delimiter" className={shared.label}>
-                Delimitador
-              </label>
-              <select
-                id="csv-delimiter"
-                className={shared.input}
+              />
+              <FilterSelect
+                label="Delimitador"
+                options={DELIMITERS}
                 value={delimiter}
                 onChange={handleDelimiterChange}
+              />
+            </div>
+
+            <FieldSet className="gap-0">
+              <FieldLegend variant="label" className="font-semibold">
+                Selecione a linha de cabeçalho
+              </FieldLegend>
+              <FieldDescription className="mb-3">
+                Escolha a linha que contém os nomes das colunas. Use esta opção
+                quando o arquivo tiver títulos ou informações antes dos dados.
+              </FieldDescription>
+              <RadioGroup
+                aria-label="Linha de cabeçalho"
+                className="max-h-55 gap-0 overflow-y-auto rounded-lg border"
+                value={headerLineIndex}
+                onValueChange={handleHeaderChange}
               >
-                <option value="auto">Detectar automaticamente</option>
-                <option value=";">Ponto e vírgula ( ; )</option>
-                <option value=",">Vírgula ( , )</option>
-                <option value={"\t"}>Tabulação</option>
-              </select>
-            </div>
-          </div>
+                {previewLines.map(({ index, text }) => (
+                  <label
+                    key={index}
+                    className={cn(
+                      "relative flex cursor-pointer items-start gap-2 border-b px-3 py-2 text-xs leading-normal outline-ring transition-colors last:border-b-0 hover:bg-accent has-focus-visible:outline-2 has-focus-visible:-outline-offset-2",
+                      headerLineIndex === index &&
+                        "bg-accent font-semibold text-primary shadow-[inset_3px_0_var(--primary)]",
+                    )}
+                  >
+                    {/* A linha marcada já mostra a escolha: a bolinha fica só
+                        para o teclado e o leitor de tela. */}
+                    <RadioGroupItem
+                      value={index}
+                      className="absolute opacity-0"
+                    />
+                    <span
+                      className={cn(
+                        "w-4 shrink-0 text-right font-mono",
+                        headerLineIndex !== index && "text-muted-foreground",
+                      )}
+                    >
+                      {index + 1}
+                    </span>
+                    <span
+                      className="font-mono text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      —
+                    </span>
+                    <span className="min-w-0 font-mono wrap-anywhere">
+                      {text}
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
+            </FieldSet>
 
-          <div className={converter.settingBlock}>
-            <h2 className={converter.sectionTitle}>
-              Selecione a linha de cabeçalho
-            </h2>
-            <p className={styles.settingHint}>
-              Escolha a linha que contém os nomes das colunas. Use esta opção
-              quando o arquivo tiver títulos ou informações antes dos dados.
-            </p>
+            <ColumnsPicker
+              title="Colunas a incluir no JSON"
+              fields={parsed.fields}
+              selected={activeFields}
+              onChange={setSelectedFields}
+            />
+          </section>
 
-            <div className={styles.headerLineList}>
-              {previewLines.map(({ index, text }) => (
-                <label
-                  key={index}
-                  className={`${styles.headerLineItem} ${headerLineIndex === index ? styles.selected : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name="csv-header-line"
-                    value={index}
-                    checked={headerLineIndex === index}
-                    onChange={handleHeaderChange}
-                  />
-                  <span className={styles.lineNumber}>{index + 1}</span>
-                  <span className={styles.lineText}>{text}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className={converter.settingBlock}>
-            <div className={converter.columnsHeader}>
-              <h2 className={converter.sectionTitle}>
-                Colunas a incluir no JSON
-              </h2>
-              <div className={converter.selectGroup}>
-                <button
-                  type="button"
-                  className={converter.linkButton}
-                  onClick={handleSelectAll}
-                  disabled={!parsed.fields.length}
-                >
-                  Selecionar todas
-                </button>
-                <button
-                  type="button"
-                  className={converter.linkButton}
-                  onClick={handleSelectNone}
-                  disabled={!parsed.fields.length}
-                >
-                  Limpar seleção
-                </button>
-              </div>
-            </div>
-
-            {parsed.fields.length > 0 ? (
-              <div className={converter.columnsGrid}>
-                {parsed.fields.map((field, index) => {
-                  const label =
-                    field && field.trim() ? field : `(coluna ${index + 1})`;
-                  const id = `csv-column-${index}`;
-
-                  return (
-                    <div key={id} className={converter.columnItem}>
-                      <input
-                        id={id}
-                        type="checkbox"
-                        checked={activeFields.includes(field)}
-                        onChange={(event) =>
-                          handleColumnChange(field, event.target.checked)
-                        }
-                      />
-                      <label htmlFor={id}>{label}</label>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className={styles.settingHint}>
-                Nenhuma coluna identificada nesta linha de cabeçalho.
-              </p>
-            )}
-          </div>
-        </section>
+          <TextOutput
+            title="Resultado do JSON"
+            format="JSON"
+            text={generatedJson}
+            emptyMessage={outputMessage}
+            onCopyError={setFileError}
+          />
+        </>
       )}
 
-      {rawLines.length > 0 && (
-        <section
-          className={converter.outputContainer}
-          aria-labelledby="json-title"
-        >
-          <div className={converter.outputHeader}>
-            <h2 id="json-title" className={converter.sectionTitle}>
-              Resultado do JSON
-            </h2>
-            {generatedJson && (
-              <button
-                type="button"
-                className={`${converter.copyButton} ${isCopied ? converter.copied : ""}`}
-                onClick={handleCopy}
-                aria-label="Copiar código JSON"
-                title="Copiar código"
-              >
-                {isCopied ? <Check /> : <Copy />}
-                {isCopied ? "Copiado!" : "Copiar"}
-              </button>
-            )}
-          </div>
-          <pre className={converter.output}>
-            <code>{outputMessage}</code>
-          </pre>
-        </section>
-      )}
-
-      {generatedJson && (
-        <div className={converter.actions}>
-          <Button onClick={handleDownload}>
-            <Download />
-            Baixar JSON
-          </Button>
+      {currentFile && (
+        <ToolActions>
+          {generatedJson && (
+            <Button onClick={handleDownload}>
+              <Download />
+              Baixar JSON
+            </Button>
+          )}
           <Button variant="destructive" onClick={handleClear}>
             <Trash2 />
             Limpar
           </Button>
-        </div>
-      )}
-
-      {currentFile && !generatedJson && (
-        <div className={converter.actions}>
-          <Button variant="destructive" onClick={handleClear}>
-            <Trash2 />
-            Limpar
-          </Button>
-        </div>
+        </ToolActions>
       )}
     </div>
   );

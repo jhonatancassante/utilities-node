@@ -158,6 +158,15 @@ async function requestAPI<Body = unknown>(
         : {}),
       ...headers,
     },
+  }).catch((error) => {
+    // Sem conexão, o `fetch` lança um TypeError com o texto do navegador, em inglês.
+    // O pedido cancelado (AbortError) segue como está.
+    throw error instanceof TypeError
+      ? new APIError({
+          message: "Não foi possível falar com o site.",
+          action: "Verifique sua conexão e tente novamente.",
+        })
+      : error;
   });
 
   const responseBody = await response.json().catch(() => null);

@@ -1,6 +1,5 @@
 import { QRCodeCanvas } from "qrcode.react";
 import { Smartphone } from "lucide-react";
-import styles from "./index.module.css";
 
 export type QrColors = Record<"qr" | "bg" | "border" | "text", string>;
 
@@ -17,9 +16,12 @@ function QrCard({
   colors: QrColors;
 }) {
   return (
-    <div className={styles.container} ref={ref}>
+    <div className="mx-auto w-90 max-w-full p-5 max-[401px]:p-2.5" ref={ref}>
       {/* Fundo sempre branco por fora do QR: mantém a leitura em qualquer tema. */}
-      <div className={styles.border} style={{ borderColor: colors.border }}>
+      <div
+        className="overflow-hidden rounded-lg border-12 bg-paper p-3.75 shadow-md max-[401px]:border-8 max-[401px]:p-2.5"
+        style={{ borderColor: colors.border }}
+      >
         <QRCodeCanvas
           value={value}
           size={QR_SIZE}
@@ -33,10 +35,10 @@ function QrCard({
       </div>
 
       <div
-        className={styles.footer}
+        className="mt-3.75 flex items-center justify-center gap-3.75 rounded-[50px] p-3 font-heading text-[clamp(1.1rem,4vw,1.9rem)] font-bold uppercase"
         style={{ backgroundColor: colors.border, color: colors.text }}
       >
-        <Smartphone />
+        <Smartphone className="size-[1em]" />
         <span>Escaneie-me</span>
       </div>
     </div>

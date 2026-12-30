@@ -1,18 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, Copy, Download, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Download, Trash2 } from "lucide-react";
+
+import ColumnsPicker from "@/components/ColumnsPicker";
+import ErrorAlert from "@/components/ErrorAlert";
 import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
+import FileList from "@/components/FileList";
+import FilterSelect from "@/components/FilterSelect";
 import HelpToggle from "@/components/HelpToggle";
-import StatusMessage from "@/components/StatusMessage";
+import TextOutput from "@/components/TextOutput";
+import ToolActions from "@/components/ToolActions";
+import useLatestRequest from "@/hooks/use-latest-request.ts";
 import {
   downloadBlob,
   getFormattedTimestamp,
   hasFileExtension,
   readTextFile,
 } from "@/lib/client/files.ts";
-import shared from "@/styles/shared.module.css";
 import {
   collectOrderedFields,
   createCsv,
@@ -21,19 +27,31 @@ import {
   stringToLatin1Bytes,
   type JsonRow,
 } from "@/features/json-to-csv/lib/json.ts";
-import useTransientFlag from "@/hooks/use-transient-flag.ts";
-import styles from "@/styles/converter.module.css";
 
+const DELIMITERS = [
+  { value: ";", label: "Ponto e vírgula ( ; )" },
+  { value: ",", label: "Vírgula ( , )" },
+  { value: "\t", label: "Tabulação" },
+];
+const ENCODINGS = [
+  {
+    value: "utf8-bom",
+    label: "UTF-8 com BOM (recomendado para abrir no Excel)",
+  },
+  { value: "utf8", label: "UTF-8" },
+  { value: "latin1", label: "ISO-8859-1 / Latin1" },
+];
 const DEFAULT_LABEL = "Clique ou arraste o arquivo JSON aqui";
 
 function JsonToCsv() {
+  const dropzoneRef = useRef<HTMLDivElement>(null);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<JsonRow[]>([]);
   const [delimiter, setDelimiter] = useState(";");
   const [encoding, setEncoding] = useState("utf8-bom");
   const [selectedFields, setSelectedFields] = useState<string[] | null>(null);
   const [fileError, setFileError] = useState("");
-  const [isCopied, setIsCopied] = useTransientFlag();
+  const startReading = useLatestRequest();
 
   const fields = useMemo(() => collectOrderedFields(parsedRows), [parsedRows]);
 
@@ -45,10 +63,6 @@ function JsonToCsv() {
     () => createCsv(parsedRows, activeFields, delimiter),
     [parsedRows, activeFields, delimiter],
   );
-
-  const outputMessage = activeFields.length
-    ? generatedCsv
-    : "Selecione ao menos uma coluna para gerar o CSV.";
 
   function handleFiles(files: File[]) {
     const file = files[0]!;
@@ -62,10 +76,14 @@ function JsonToCsv() {
     setParsedRows([]);
     setSelectedFields(null);
     setFileError("");
-    setIsCopied(false);
 
+    const isLatest = startReading();
     readTextFile(file).then(
       (text) => {
+        if (!isLatest()) {
+          return;
+        }
+
         const content = text.replace(/^\uFEFF/, "");
         let parsed: unknown;
 
@@ -96,49 +114,13 @@ function JsonToCsv() {
 
         setParsedRows(rows);
         setSelectedFields(null);
-        setFileError("");
       },
       () => {
-        setFileError("Não foi possível ler o arquivo. Tente novamente.");
+        if (isLatest()) {
+          setFileError("Não foi possível ler o arquivo. Tente novamente.");
+        }
       },
     );
-  }
-
-  function handleColumnChange(field: string, checked: boolean) {
-    setSelectedFields((current) => {
-      const currentFields = current === null ? fields : current;
-
-      return checked
-        ? [...currentFields, field]
-        : currentFields.filter((selectedField) => selectedField !== field);
-    });
-    setIsCopied(false);
-  }
-
-  function handleSelectAll() {
-    setSelectedFields(fields);
-    setIsCopied(false);
-  }
-
-  function handleSelectNone() {
-    setSelectedFields([]);
-    setIsCopied(false);
-  }
-
-  async function handleCopy() {
-    if (!generatedCsv) {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(generatedCsv);
-      setIsCopied(true);
-      setFileError("");
-    } catch {
-      setFileError(
-        "Não foi possível copiar o CSV automaticamente. Verifique as permissões do navegador.",
-      );
-    }
   }
 
   function handleDownload() {
@@ -165,17 +147,18 @@ function JsonToCsv() {
   }
 
   function handleClear() {
+    startReading();
     setCurrentFile(null);
     setParsedRows([]);
     setDelimiter(";");
     setEncoding("utf8-bom");
     setSelectedFields(null);
     setFileError("");
-    setIsCopied(false);
+    dropzoneRef.current?.focus();
   }
 
   return (
-    <div className={styles.converter}>
+    <div>
       <HelpToggle>
         <strong>Como funciona:</strong> envie um arquivo JSON contendo uma lista
         de objetos ou um único objeto. Escolha quais campos serão convertidos em
@@ -186,157 +169,68 @@ function JsonToCsv() {
       </HelpToggle>
 
       <FileDropzone
-        label={currentFile ? currentFile.name : DEFAULT_LABEL}
+        ref={dropzoneRef}
+        label={DEFAULT_LABEL}
         ariaLabel="Clique ou arraste um arquivo JSON para enviar"
         accept=".json,application/json"
         onFiles={handleFiles}
       />
+      <FileList files={currentFile ? [currentFile] : []} />
 
-      {fileError && (
-        <StatusMessage type="inline-error">{fileError}</StatusMessage>
-      )}
+      {fileError && <ErrorAlert className="mt-4">{fileError}</ErrorAlert>}
 
       {parsedRows.length > 0 && (
-        <section
-          className={styles.configPanel}
-          aria-label="Configurações do CSV"
-        >
-          <div className={styles.settingsRow}>
-            <div className={styles.settingField}>
-              <label htmlFor="json-csv-delimiter" className={shared.label}>
-                Delimitador de saída
-              </label>
-              <select
-                id="json-csv-delimiter"
-                className={shared.input}
+        <>
+          <section
+            className="mt-6 grid gap-6 border-t pt-6"
+            aria-label="Configurações do CSV"
+          >
+            <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+              <FilterSelect
+                label="Delimitador de saída"
+                options={DELIMITERS}
                 value={delimiter}
-                onChange={(event) => {
-                  setDelimiter(event.target.value);
-                  setIsCopied(false);
-                }}
-              >
-                <option value=";">Ponto e vírgula ( ; )</option>
-                <option value=",">Vírgula ( , )</option>
-                <option value={"\t"}>Tabulação</option>
-              </select>
-            </div>
-
-            <div className={styles.settingField}>
-              <label htmlFor="json-csv-encoding" className={shared.label}>
-                Codificação de saída
-              </label>
-              <select
-                id="json-csv-encoding"
-                className={shared.input}
+                onChange={setDelimiter}
+              />
+              <FilterSelect
+                label="Codificação de saída"
+                options={ENCODINGS}
                 value={encoding}
-                onChange={(event) => setEncoding(event.target.value)}
-              >
-                <option value="utf8-bom">
-                  UTF-8 com BOM (recomendado para abrir no Excel)
-                </option>
-                <option value="utf8">UTF-8</option>
-                <option value="latin1">ISO-8859-1 / Latin1</option>
-              </select>
-            </div>
-          </div>
-
-          <div className={styles.settingBlock}>
-            <div className={styles.columnsHeader}>
-              <h2 className={styles.sectionTitle}>Colunas a incluir no CSV</h2>
-              <div className={styles.selectGroup}>
-                <button
-                  type="button"
-                  className={styles.linkButton}
-                  onClick={handleSelectAll}
-                >
-                  Selecionar todas
-                </button>
-                <button
-                  type="button"
-                  className={styles.linkButton}
-                  onClick={handleSelectNone}
-                >
-                  Limpar seleção
-                </button>
-              </div>
+                onChange={setEncoding}
+              />
             </div>
 
-            <div className={styles.columnsGrid}>
-              {fields.map((field, index) => {
-                const label =
-                  field && field.trim()
-                    ? field
-                    : "(coluna " + (index + 1) + ")";
-                const id = "json-csv-column-" + index;
+            <ColumnsPicker
+              title="Colunas a incluir no CSV"
+              fields={fields}
+              selected={activeFields}
+              onChange={setSelectedFields}
+            />
+          </section>
 
-                return (
-                  <div key={id} className={styles.columnItem}>
-                    <input
-                      id={id}
-                      type="checkbox"
-                      checked={activeFields.includes(field)}
-                      onChange={(event) =>
-                        handleColumnChange(field, event.target.checked)
-                      }
-                    />
-                    <label htmlFor={id}>{label}</label>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+          <TextOutput
+            title="Resultado do CSV"
+            format="CSV"
+            text={generatedCsv}
+            emptyMessage="Selecione ao menos uma coluna para gerar o CSV."
+            onCopyError={setFileError}
+          />
+        </>
       )}
 
-      {parsedRows.length > 0 && (
-        <section className={styles.outputContainer} aria-labelledby="csv-title">
-          <div className={styles.outputHeader}>
-            <h2 id="csv-title" className={styles.sectionTitle}>
-              Resultado do CSV
-            </h2>
-            {generatedCsv && (
-              <button
-                type="button"
-                className={
-                  isCopied
-                    ? styles.copyButton + " " + styles.copied
-                    : styles.copyButton
-                }
-                onClick={handleCopy}
-                aria-label="Copiar conteúdo CSV"
-                title="Copiar código"
-              >
-                {isCopied ? <Check /> : <Copy />}
-                {isCopied ? "Copiado!" : "Copiar"}
-              </button>
-            )}
-          </div>
-          <pre className={styles.output}>
-            <code>{outputMessage}</code>
-          </pre>
-        </section>
-      )}
-
-      {generatedCsv && (
-        <div className={styles.actions}>
-          <Button onClick={handleDownload}>
-            <Download />
-            Baixar CSV
-          </Button>
+      {currentFile && (
+        <ToolActions>
+          {generatedCsv && (
+            <Button onClick={handleDownload}>
+              <Download />
+              Baixar CSV
+            </Button>
+          )}
           <Button variant="destructive" onClick={handleClear}>
             <Trash2 />
             Limpar
           </Button>
-        </div>
-      )}
-
-      {currentFile && !generatedCsv && (
-        <div className={styles.actions}>
-          <Button variant="destructive" onClick={handleClear}>
-            <Trash2 />
-            Limpar
-          </Button>
-        </div>
+        </ToolActions>
       )}
     </div>
   );

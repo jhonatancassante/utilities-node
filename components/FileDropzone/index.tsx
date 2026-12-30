@@ -12,9 +12,10 @@ import {
   type DragEvent,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from "react";
+import { cn } from "cn";
 import { FileUp } from "lucide-react";
-import styles from "./index.module.css";
 
 function FileDropzone({
   label,
@@ -22,12 +23,15 @@ function FileDropzone({
   multiple = false,
   onFiles,
   ariaLabel,
+  ref,
 }: {
   label: ReactNode;
   accept?: string;
   multiple?: boolean;
   onFiles: (files: File[]) => void;
   ariaLabel?: string;
+  // Para levar o foco à área quando o botão "Limpar" some da tela.
+  ref?: Ref<HTMLDivElement>;
 }) {
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -72,7 +76,11 @@ function FileDropzone({
 
   return (
     <div
-      className={`${styles.dropzone} ${isDragging ? styles.dragging : ""}`}
+      ref={ref}
+      className={cn(
+        "flex w-full cursor-pointer flex-col items-center gap-2.5 rounded-lg border-2 border-dashed border-input px-5 py-7 text-center text-md leading-normal wrap-anywhere text-muted-foreground transition-colors hover:border-primary hover:bg-accent hover:text-primary",
+        isDragging && "border-primary bg-accent text-primary",
+      )}
       role="button"
       tabIndex={0}
       aria-describedby={ariaLabel ? hintId : undefined}
@@ -83,10 +91,10 @@ function FileDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <FileUp />
+      <FileUp className="size-7 text-primary" />
       <span>{label}</span>
       {ariaLabel && (
-        <span id={hintId} className={styles.srOnly}>
+        <span id={hintId} className="sr-only">
           {ariaLabel}
         </span>
       )}

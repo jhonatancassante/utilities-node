@@ -2,6 +2,7 @@ import { jest } from "@jest/globals";
 import {
   addPdfFiles,
   downloadBlob,
+  formatFileSize,
   getFormattedTimestamp,
   hasFileExtension,
   readTextFile,
@@ -138,6 +139,14 @@ describe("lib/client/files.ts", () => {
       await expect(
         readTextFile({ fail: true } as unknown as File),
       ).rejects.toThrow("falhou");
+    });
+  });
+
+  describe(".formatFileSize()", () => {
+    test("Usa B, KB e MB", () => {
+      expect(formatFileSize(512)).toBe("512 B");
+      expect(formatFileSize(1536)).toBe("1,5 KB");
+      expect(formatFileSize(5 * 1024 * 1024)).toBe("5,0 MB");
     });
   });
 });

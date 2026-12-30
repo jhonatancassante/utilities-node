@@ -36,6 +36,19 @@ export function hasFileExtension(
   return Boolean(file) && file!.name.toLowerCase().endsWith(extension);
 }
 
+// Ex.: "1,5 MB".
+export function formatFileSize(bytes: number) {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1).replace(".", ",")} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
+
 // Acrescenta arquivos PDF à seleção, sem repetir o mesmo arquivo.
 // Arquivos diferentes podem ter o mesmo nome.
 export function addPdfFiles<
