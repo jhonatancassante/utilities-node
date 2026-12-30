@@ -5,7 +5,11 @@ import {
   fetchSets,
   updateCardCollected,
 } from "@/features/pokemon-pocket/lib/api.ts";
-import type { PocketCardItem, PocketSetItem } from "@/lib/client/api.ts";
+import type {
+  APIError,
+  PocketCardItem,
+  PocketSetItem,
+} from "@/lib/client/api.ts";
 
 export type CardsBySet = Record<string, PocketCardItem[]>;
 export type SetStatus = "loading" | "done" | "error";
@@ -16,7 +20,7 @@ function usePocketCollection() {
   const [sets, setSets] = useState<PocketSetItem[] | null | undefined>(null);
   const [cardsBySet, setCardsBySet] = useState<CardsBySet>({});
   const [setStatus, setSetStatus] = useState<Record<string, SetStatus>>({});
-  const [error, setError] = useState<unknown>(null);
+  const [error, setError] = useState<APIError | null>(null);
   const requestedRef = useRef(new Set<string>());
   const queueRef = useRef(Promise.resolve());
   const savingRef = useRef(new Set<string>());
@@ -26,7 +30,7 @@ function usePocketCollection() {
 
     fetchSets()
       .then((loadedSets) => isActive && setSets(loadedSets))
-      .catch((requestError) => isActive && setError(requestError));
+      .catch((requestError: APIError) => isActive && setError(requestError));
 
     return () => {
       isActive = false;
@@ -57,7 +61,7 @@ function usePocketCollection() {
     } catch (requestError) {
       requestedRef.current.delete(setId);
       setSetStatus((current) => ({ ...current, [setId]: "error" }));
-      setError(requestError);
+      setError(requestError as APIError);
     }
   }, []);
 
@@ -112,7 +116,7 @@ function usePocketCollection() {
       await updateCardCollected(card.id, collected);
     } catch (requestError) {
       apply(!collected);
-      setError(requestError);
+      setError(requestError as APIError);
     } finally {
       savingRef.current.delete(card.id);
     }

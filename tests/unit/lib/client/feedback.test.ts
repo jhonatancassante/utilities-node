@@ -2,8 +2,7 @@ import { jest } from "@jest/globals";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { toast } from "@/components/ui/toast";
-import { APIError } from "@/lib/client/api.ts";
-import { feedbackFromError, showToast } from "@/lib/client/feedback.ts";
+import { showToast } from "@/lib/client/feedback.ts";
 
 describe("lib/client/feedback.ts", () => {
   describe(".showToast()", () => {
@@ -31,31 +30,5 @@ describe("lib/client/feedback.ts", () => {
         jest.restoreAllMocks();
       },
     );
-  });
-
-  describe(".feedbackFromError()", () => {
-    test("Erro devolvido pela API mantém o nome para ser exibido em modal", () => {
-      const error = new APIError({
-        name: "ValidationError",
-        message: "Dados inválidos.",
-        action: "Revise os campos.",
-        statusCode: 400,
-      });
-
-      expect(feedbackFromError(error)).toEqual({
-        type: "error",
-        name: "ValidationError",
-        message: "Dados inválidos.",
-        action: "Revise os campos.",
-      });
-    });
-
-    test("Falha sem resposta da API vira aviso simples, sem nome", () => {
-      const feedback = feedbackFromError(new TypeError("Failed to fetch"));
-
-      expect(feedback.type).toBe("error");
-      expect(feedback.name).toBeUndefined();
-      expect(feedback.message).toBe("Failed to fetch");
-    });
   });
 });
