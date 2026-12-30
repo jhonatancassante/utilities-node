@@ -1008,7 +1008,18 @@ npm install --save-exact package-name
 - Uma peça por pasta, em minúsculas: `components/ui/button/index.tsx`, importada como `"@/components/ui/button"`.
 - **Precisa de outra?** Rode `npx shadcn@latest add <nome>` e confira o `git diff` antes de aceitar, inclusive o de `styles/globals.css`. Depois, mova `components/ui/<nome>.tsx` para `components/ui/<nome>/index.tsx`, traduza os textos (`Close` é `Fechar`) e troque as cores que não existem aqui.
 - **Botão:** a ação principal é o padrão, `outline` é a secundária e `destructive` é a que apaga. Largura e posição vão no `className`; cor, não.
-- **Avisos:** `showSuccess` e `showError`, de `lib/client/feedback.ts`. O que precisa ficar na tela usa `components/ErrorAlert` (erro) ou `ui/alert`. `StatusMessage` e `Modal` só servem às telas ainda não convertidas.
+- **Avisos:** `showSuccess` e `showError`, de `lib/client/feedback.ts`. O que precisa ficar na tela usa `components/ErrorAlert` (erro) ou `ui/alert`. `StatusMessage` só serve às telas ainda não convertidas.
+
+| Preciso de                 | Uso                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Formulário                 | `Form`, `FormTextField` e `PasswordField`; para o resto, `Controller` do React Hook Form com `ui/field` |
+| Campo fora de um `Form`    | `TextField`, `NumberField` e `SelectField`                                                              |
+| Escolher uma opção         | `ui/select`; com pesquisa, `ui/combobox`; poucas e sempre à vista, `ui/radio-group`                     |
+| Ligar e desligar           | `ui/switch`; marcar vários, `ui/checkbox`                                                               |
+| Janela                     | `ui/dialog`; painel lateral, `ui/sheet`; pergunta, `ConfirmDialog`                                      |
+| Separar conteúdo           | `ui/tabs`; recolher, `ui/accordion` ou `ui/collapsible`                                                 |
+| Tabela                     | `DataTable`; lista de cartões, `ui/item`                                                                |
+| Lista vazia e carregamento | `ui/empty`, `ui/skeleton` e, em botão, `BusyButton`                                                     |
 
 ### Ícones
 

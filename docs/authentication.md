@@ -161,7 +161,7 @@ Credenciais incorretas retornam `401 UnauthorizedError` com a mesma mensagem, in
 - Trocar o e-mail ou a senha, banir ou suspender a conta cancela o código pendente.
 - Sem envio de e-mail ninguém consegue entrar. Se o SMTP estiver fora do ar, a API responde `503`.
 
-A tela usa o componente `OtpField` (`components/OtpField`): um quadrado por dígito, mas um único `<input>`, o que mantém o comportamento normal ao digitar, apagar e colar.
+A tela usa a peça `ui/input-otp`: um quadrado por dígito, mas um único `<input>`, o que mantém o comportamento normal ao digitar, apagar e colar.
 
 ## Sessões
 
