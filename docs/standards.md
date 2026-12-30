@@ -1013,12 +1013,12 @@ npm install --save-exact package-name
 | Preciso de                 | Uso                                                                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Formulário                 | `Form`, `FormTextField` e `PasswordField`; para o resto, `Controller` do React Hook Form com `ui/field` |
-| Campo fora de um `Form`    | `TextField`, `NumberField` e `SelectField`                                                              |
+| Lista curta fora de `Form` | `SelectField`; os campos de texto e de número da ficha ficam na pasta dela                              |
 | Escolher uma opção         | `ui/select`; com pesquisa, `ui/combobox`; poucas e sempre à vista, `ui/radio-group`                     |
 | Ligar e desligar           | `ui/switch`; marcar vários, `ui/checkbox`                                                               |
 | Janela                     | `ui/dialog`; painel lateral, `ui/sheet`; pergunta, `ConfirmDialog`                                      |
 | Separar conteúdo           | `ui/tabs`; recolher, `ui/accordion` ou `ui/collapsible`                                                 |
-| Tabela                     | `DataTable`, com `RowLink` na linha e `DeleteSelected` na seleção; lista de cartões, `ui/item`          |
+| Tabela                     | `DataTable`; lista de cartões, `ui/item`; nas duas, `RowLink` abre e `DeleteSelected` exclui            |
 | Página de cadastro longa   | `AdminShell` com `hasCards`, um `FormCard` por assunto e `FormActions` para os botões                   |
 | Lista vazia e carregamento | `ui/empty`, `ui/skeleton` e, em botão, `BusyButton`                                                     |
 

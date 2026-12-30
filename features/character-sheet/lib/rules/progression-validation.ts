@@ -676,7 +676,6 @@ type CharacterProgressionInput = {
   fundamentalistDogmaKind?: string;
   fundamentalistPowerId?: string;
   pantheonEnergy?: string;
-  knownSpellIds?: string[];
   knownSpellsByClass?: Record<string, string[]>;
   selectedSchoolsByClass?: Record<string, string[]>;
   equipment?: Partial<DraftEquipment>;
@@ -722,7 +721,6 @@ export function validateCharacterProgression({
   fundamentalistDogmaKind = "",
   fundamentalistPowerId = "",
   pantheonEnergy,
-  knownSpellIds = [],
   knownSpellsByClass = {},
   selectedSchoolsByClass = {},
   equipment = {},
@@ -837,7 +835,7 @@ export function validateCharacterProgression({
       originClassPower.powerId,
     ];
   }
-  let effectiveKnownSpellIds = [...knownSpellIds];
+  let effectiveKnownSpellIds: string[] = [];
   const attributeIncreaseSelections: Record<
     string,
     Record<string, boolean>

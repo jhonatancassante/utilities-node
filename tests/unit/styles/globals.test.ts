@@ -93,7 +93,6 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["--input", "--card", 3],
   ["--input", "--background", 3],
   ["--code-fg", "--code-bg", 4.5],
-  ["--on-media", "--media-bg", 4.5],
 ];
 
 // Medidas que o Base UI escreve no elemento enquanto a página roda.
@@ -157,6 +156,12 @@ describe("styles/globals.css", () => {
   });
 
   describe("telas", () => {
+    test("Sem outro arquivo de CSS", () => {
+      expect(
+        [...FOLDERS, "styles"].flatMap((folder) => listFiles(folder, ".css")),
+      ).toEqual(["styles/globals.css"]);
+    });
+
     // O Tailwind ignora em silêncio uma classe que não existe.
     test("Com toda classe existente no tema", async () => {
       const compiler = await compile(globalsCss, { loadStylesheet });
@@ -239,7 +244,7 @@ describe("styles/globals.css", () => {
       const invalid = [];
       for (const file of screens) {
         for (const [color] of read(file).matchAll(
-          /\[(?:[\w-]+:)?#[0-9a-fA-F]{3,8}/g,
+          /\[(?:[\w-]+:)?(?:#[0-9a-fA-F]{3,8}|(?:rgb|hsl|oklch)a?\()/g,
         )) {
           invalid.push(`${file}: ${color}`);
         }

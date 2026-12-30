@@ -1,4 +1,4 @@
-import CheckboxField from "@/components/CheckboxField";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ClassSection from "@/features/character-sheet/components/ClassSection";

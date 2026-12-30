@@ -3,7 +3,7 @@ import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.ts";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import type { LevelModel } from "@/features/character-sheet/lib/level-model.ts";
 import type { TrainerCompanion } from "@/features/character-sheet/lib/rules/trainer.ts";
-import TextField from "@/components/TextField";
+import TextField from "@/features/character-sheet/components/TextField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
   ATTRIBUTE_IDS,

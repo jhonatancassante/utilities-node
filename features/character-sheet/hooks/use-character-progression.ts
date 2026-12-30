@@ -76,8 +76,7 @@ function migrateLegacyDistinction(
 }
 
 type CharacterProgressionInput = {
-  // Nenhum rascunho atual tem `knownSpellIds`.
-  draft: CharacterDraft & { knownSpellIds?: string[] };
+  draft: CharacterDraft;
   creationValidation: CharacterCreation["validation"];
   onSpellSelectionChange: CharacterCreation["actions"]["setSpellSelection"];
   onSchoolSelectionChange: CharacterCreation["actions"]["setSchool"];
@@ -251,7 +250,6 @@ function useCharacterProgression({
         fundamentalistDogmaKind,
         fundamentalistPowerId,
         pantheonEnergy,
-        knownSpellIds: draft.knownSpellIds || [],
         knownSpellsByClass,
         selectedSchoolsByClass,
         equipment: draft.equipment,
@@ -277,7 +275,6 @@ function useCharacterProgression({
       draft.originSpecialSelections,
       levels,
       creationValidation.attributes,
-      draft.knownSpellIds,
       draft.raceId,
       draft.raceSelections,
       draft.deformitySkills,

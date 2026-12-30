@@ -97,7 +97,9 @@ async function removeExpiredSignups({
   return removedUsers;
 
   async function runDeleteQuery(username: string, email: string) {
-    const results = await database.query<UserRow>({
+    const results = await database.query<
+      Pick<UserRow, "id" | "profile_photo_public_id">
+    >({
       text: `
         DELETE FROM
           users

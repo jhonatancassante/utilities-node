@@ -1,4 +1,4 @@
-import CheckboxField from "@/components/CheckboxField";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";

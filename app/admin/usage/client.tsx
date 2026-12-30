@@ -290,7 +290,7 @@ function NumbersCard({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>{title}</h2>
+          <h2 className="text-lg">{title}</h2>
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>

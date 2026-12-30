@@ -52,7 +52,7 @@ function AdventureSlot({
     <li className="col-span-2 max-lg:col-span-1 lg:nth-4:col-start-2">
       <Card className="h-full">
         <CardHeader>
-          <CardTitle className="flex items-center justify-center gap-2.5 text-lg">
+          <CardTitle className="flex items-center justify-center gap-2.5 text-xl">
             <span className="grid size-7 place-items-center rounded-full border border-primary font-mono text-xs text-primary">
               {index + 1}
             </span>

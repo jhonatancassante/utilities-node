@@ -1,6 +1,6 @@
-import CheckboxField from "@/components/CheckboxField";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import SelectField from "@/components/SelectField";
-import TextField from "@/components/TextField";
+import TextField from "@/features/character-sheet/components/TextField";
 import { Input } from "@/components/ui/input";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import type { LevelModel } from "@/features/character-sheet/lib/level-model.ts";

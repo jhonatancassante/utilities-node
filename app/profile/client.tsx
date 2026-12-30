@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { CircleAlertIcon, Mail, Pen } from "lucide-react";
+import { Mail, Pen } from "lucide-react";
 
 import AccountForm, { type AccountChanges } from "@/components/AccountForm";
 import Container from "@/components/Container";
+import ErrorAlert from "@/components/ErrorAlert";
 import Hint from "@/components/Hint";
 import Layout from "@/components/Layout";
 import PageCard from "@/components/PageCard";
@@ -46,15 +47,11 @@ function ProfilePage() {
           {user ? (
             <Profile user={user} onUpdated={setUser} />
           ) : error ? (
-            <Alert variant="destructive">
-              <CircleAlertIcon />
-              <AlertTitle>
-                {error.statusCode
-                  ? error.message
-                  : "Não foi possível carregar os dados da sua conta."}
-              </AlertTitle>
-              <AlertDescription>{error.action}</AlertDescription>
-            </Alert>
+            <ErrorAlert action={error.action}>
+              {error.statusCode
+                ? error.message
+                : "Não foi possível carregar os dados da sua conta."}
+            </ErrorAlert>
           ) : (
             <PageSkeleton label="Carregando seus dados..." />
           )}

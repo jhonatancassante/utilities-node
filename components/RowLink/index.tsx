@@ -4,7 +4,7 @@ import { Eye, Pen } from "lucide-react";
 import Hint from "@/components/Hint";
 import { buttonVariants } from "@/components/ui/button";
 
-// Botão da linha de uma tabela que abre a página do registro. `name`: de quem é a
+// Botão da linha de uma lista que abre a página do registro. `name`: de quem é a
 // linha, para o leitor de tela.
 function RowLink({
   href,

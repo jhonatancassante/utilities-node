@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import requestAPI, { type FeatureItem } from "@/lib/client/api.ts";
 import { showError } from "@/lib/client/feedback.ts";
-import { normalizeSearchText } from "@/lib/shared/search-text.ts";
+import { matchesSearch } from "@/lib/client/search.ts";
 import type { UserRole } from "@/models/user.ts";
 
 type FeaturesPickerProps = {
@@ -69,8 +69,7 @@ function FeaturesPicker({
     },
   );
 
-  const term = normalizeSearchText(searchTerm).trim();
-  const isFiltering = Boolean(term) || privilegedOnly;
+  const isFiltering = Boolean(searchTerm.trim()) || privilegedOnly;
   const groups = [...new Set(features.map((feature) => feature.group_name))]
     .sort((a, b) => a.localeCompare(b, "pt-BR"))
     .map((name) => {
@@ -82,9 +81,10 @@ function FeaturesPicker({
         visible: all.filter(
           (feature) =>
             (!privilegedOnly || feature.is_privileged) &&
-            normalizeSearchText(
-              `${feature.name} ${feature.label} ${feature.description}`,
-            ).includes(term),
+            matchesSearch(
+              [feature.name, feature.label, feature.description],
+              searchTerm,
+            ),
         ),
       };
     })

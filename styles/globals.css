@@ -63,7 +63,6 @@
   --paper: #ffffff; /* papel: QR Code e prévias de documento */
   --code-bg: #1c2333; /* blocos de código e prévias de texto */
   --code-fg: #e8edf7;
-  --on-media: #ffffff; /* texto sobre fotos e sobreposições escuras */
 
   /* Grupos de raridade na barra da coleção Pokémon: a ordem separa as cores
      vizinhas também para quem não distingue todas (daltonismo) */
@@ -74,9 +73,6 @@
   --rarity-5: #ee7fac;
   --rarity-6: #008a17;
   --rarity-7: #6a4ce2;
-
-  /* Provisório: só as telas ainda não convertidas usam */
-  --warning-solid: #d99a19;
 
   /* Bordas de controles de formulário (contraste mínimo de 3:1, WCAG 1.4.11) */
   --input: #74849f;
@@ -126,8 +122,6 @@
     --rarity-6: #0aac23;
     --rarity-7: #9887ef;
 
-    --warning-solid: #f5b740;
-
     --elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --elevation-md: 0 10px 25px rgba(0, 0, 0, 0.45);
 
@@ -170,7 +164,6 @@
   --color-paper: var(--paper);
   --color-code-bg: var(--code-bg);
   --color-code-fg: var(--code-fg);
-  --color-on-media: var(--on-media);
   --color-rarity-1: var(--rarity-1);
   --color-rarity-2: var(--rarity-2);
   --color-rarity-3: var(--rarity-3);
@@ -278,39 +271,9 @@
     letter-spacing: -0.01em;
   }
 
-  /* Provisório: o tamanho que o navegador dá e o Tailwind tira, para os títulos
-     das telas ainda não convertidas */
-  h1 {
-    font-size: 2em;
-  }
-
-  h2 {
-    font-size: 1.5em;
-  }
-
-  h3 {
-    font-size: 1.17em;
-  }
-
-  /* Provisório: a folga que o navegador dá às caixas das telas ainda não
-     convertidas */
-  input:where([type="checkbox"], [type="radio"]) {
-    margin: 3px 3px 3px 4px;
-  }
-
   /* O Tailwind usa metade da cor do texto, que fica clara demais para ler */
   ::placeholder {
     color: var(--muted-foreground);
-  }
-
-  /* Provisório: nas telas ainda não convertidas, o ícone acompanha o texto. Nas
-     outras, `size-*` decide o tamanho. */
-  .lucide {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 1em;
-    height: 1em;
-    vertical-align: -0.125em;
   }
 
   button:not(:disabled),

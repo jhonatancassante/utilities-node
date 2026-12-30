@@ -6,6 +6,7 @@ import FileDropzone from "@/components/FileDropzone";
 import FileList from "@/components/FileList";
 import FilterSelect from "@/components/FilterSelect";
 import { Button } from "@/components/ui/button";
+import { hasFileExtension } from "@/lib/client/files.ts";
 
 export type CsvFile = {
   file: File | null;
@@ -51,7 +52,7 @@ function CsvFileFields({
     if (!file) {
       return;
     }
-    const isCsv = file.name.toLowerCase().endsWith(".csv");
+    const isCsv = hasFileExtension(file, ".csv");
     onChange({ ...value, file: isCsv ? file : null });
     if (!isCsv) {
       onError("Selecione um arquivo com extensão .csv.");

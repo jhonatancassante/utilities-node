@@ -25,7 +25,7 @@ function SummaryCard({
     <Card size="sm" className="shrink-0">
       <CardHeader>
         <CardTitle className="font-semibold">
-          <h3>{title}</h3>
+          <h3 className="text-base">{title}</h3>
         </CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>

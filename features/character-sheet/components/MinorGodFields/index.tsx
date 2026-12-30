@@ -4,7 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import CheckboxField from "@/components/CheckboxField";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { SheetHelper } from "@/features/character-sheet/components/SheetSection";

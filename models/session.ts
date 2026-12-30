@@ -288,7 +288,7 @@ async function expireAllByUserId(
   return expiredSessions;
 
   async function runUpdateQuery(client: DatabaseClient, userId: string) {
-    const results = await client.query<Session>({
+    const results = await client.query<Pick<Session, "id">>({
       text: `
         UPDATE
           sessions

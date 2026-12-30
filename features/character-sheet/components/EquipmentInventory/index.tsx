@@ -8,8 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { ItemGroup } from "@/components/ui/item";
-import NumberField from "@/components/NumberField";
-import TextField from "@/components/TextField";
+import NumberField from "@/features/character-sheet/components/NumberField";
+import TextField from "@/features/character-sheet/components/TextField";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import type { CreationView } from "@/features/character-sheet/lib/creation-view.ts";
 import type {

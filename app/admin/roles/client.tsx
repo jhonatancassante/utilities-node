@@ -32,7 +32,7 @@ import { DEFAULT_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.ts";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
 import requestAPI, { type RoleItem } from "@/lib/client/api.ts";
 import { showError, showSuccess } from "@/lib/client/feedback.ts";
-import { normalizeSearchText } from "@/lib/shared/search-text.ts";
+import { matchesSearch } from "@/lib/client/search.ts";
 import { outranks } from "@/models/authorization.ts";
 
 const ROLES_PATH = "/api/v1/admin/roles";
@@ -66,12 +66,10 @@ function AdminRolesPage() {
   const canUpdate = user.features.includes("update:role");
   const canDelete = user.features.includes("delete:role");
 
-  const roles = data ?? [];
-  const term = normalizeSearchText(searchTerm).trim();
+  // Depois de um erro, os perfis de acesso que ficaram são da consulta anterior.
+  const roles = error ? [] : (data ?? []);
   const visibleRoles = roles.filter((role) =>
-    normalizeSearchText(
-      [role.name, role.description, ...role.features].join(" "),
-    ).includes(term),
+    matchesSearch([role.name, role.description, ...role.features], searchTerm),
   );
 
   // O perfil de acesso alterado pode ser o de quem está logado.

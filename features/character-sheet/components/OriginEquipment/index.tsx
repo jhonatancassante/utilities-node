@@ -1,9 +1,9 @@
 import { PlusIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import NumberField from "@/components/NumberField";
+import NumberField from "@/features/character-sheet/components/NumberField";
 import SelectField from "@/components/SelectField";
-import TextField from "@/components/TextField";
+import TextField from "@/features/character-sheet/components/TextField";
 import type { OriginItem } from "@/features/character-sheet/lib/rules/data/origins.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
