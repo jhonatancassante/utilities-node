@@ -159,7 +159,7 @@ export const circle5Spells: SpellCircle = {
         {
           cost: "+2 PM",
           description:
-            "Adiciona uma criatura como alvo e cria um semiplano labiríntico que aprisiona o alvo. A cada rodada, a vítima pode fazer um teste de Investigação ou Sobrevivência (CD da magia) para escapar do labirinto, com bônus cumulativo de +2 para cada teste já realizado. Quando escapa, retorna ao local em que estava quando a magia foi lançada. Salto Dimensional e Teletransporte não permitem fugir do labirinto, mas Viagem Planar permite.",
+            "Adiciona uma criatura como alvo e cria um semiplano labiríntico que aprisiona o alvo. A cada rodada, a vítima pode fazer um teste de Investigação ou Sobrevivência (CD da magia) para escapar do labirinto, com bônus cumulativo de +1 para cada teste já realizado. Quando escapa, retorna ao local em que estava quando a magia foi lançada. Salto Dimensional e Teletransporte não permitem fugir do labirinto, mas Viagem Planar permite.",
         },
         {
           cost: "+5 PM",

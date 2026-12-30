@@ -1000,7 +1000,7 @@ export const circle1Spells: SpellCircle = {
         {
           cost: "+2 PM",
           description:
-            "Aumenta em +1d10 os PV temporários recebidos. Caso a magia cause dano, em vez disso, aumenta o dano causado em +1d8.",
+            "Aumenta em +1d10 os PV temporários recebidos. Caso a magia cause dano, em vez disso, aumenta o dano causado em +1d10.",
         },
         {
           cost: "+5 PM",
@@ -1083,7 +1083,7 @@ export const circle1Spells: SpellCircle = {
         {
           cost: "Truque",
           description:
-            "Muda o alvo para um objeto com até 5 kg. Em vez do efeito normal, permite gastar uma ação de movimento para levitar o objeto até 4,5 metros em qualquer direção.",
+            "Muda o alvo para um objeto Minúsculo. Em vez do efeito normal, permite gastar uma ação de movimento para levitar o objeto até 4,5 metros em qualquer direção.",
         },
         {
           cost: "+2 PM",
@@ -1220,7 +1220,7 @@ export const circle1Spells: SpellCircle = {
         {
           cost: "+1 PM",
           description:
-            "Escolha um tipo entre animal, construto ou morto-vivo. Criaturas não inteligentes do tipo escolhido não percebem o alvo.",
+            "Além do normal, escolha um tipo entre animal, construto ou morto-vivo. Criaturas não inteligentes (Inteligência –4 ou menor) do tipo escolhido não percebem você.",
         },
         {
           cost: "+9 PM",
