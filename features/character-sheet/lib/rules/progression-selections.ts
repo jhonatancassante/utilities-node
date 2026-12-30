@@ -4,6 +4,7 @@ import {
   classPowers,
 } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import { getBloodlineSpellAccess, getBloodlineTier } from "./bloodlines.ts";
+import { getSpellcastingProgress } from "./spellcasting.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import type {
   FeatureChoices,
@@ -103,6 +104,56 @@ export function getSpellChoicesForClass(
       .map((entry) => entry.power!.options?.spellId)
       .filter(Boolean) as string[],
   };
+}
+
+// Tira do fim as magias que os níveis já não dão: sem isto, quem remove um nível fica
+// com magias a mais e sem campo para tirá-las. Sem excesso, devolve o mesmo objeto.
+export function trimKnownSpells(
+  knownSpellsByClass: Record<string, string[]>,
+  selectedSchoolsByClass: Record<string, string[]>,
+  levels: readonly ProgressionLevel[],
+  classChoices: ClassChoicesById = {},
+) {
+  const classLevels = getClassLevels(levels);
+  const trimmed: Record<string, string[]> = {};
+
+  for (const [classId, spellIds] of Object.entries(knownSpellsByClass)) {
+    if (!classLevels[classId]) {
+      continue;
+    }
+
+    trimmed[classId] = spellIds;
+
+    try {
+      const { knownSpells } = getSpellcastingProgress({
+        classId,
+        classLevel: classLevels[classId],
+        classPath:
+          classChoices[classId]?.magicPath || classChoices[classId]?.path,
+        selectedSchools: selectedSchoolsByClass[classId],
+      });
+      const choices = getSpellChoicesForClass(classId, levels, classChoices);
+      const allowed = Math.max(
+        0,
+        knownSpells +
+          choices.additionalKnownSpells -
+          choices.fixedSpellIds.length -
+          choices.selectedSpellIds.length,
+      );
+
+      if (spellIds.length > allowed) {
+        trimmed[classId] = spellIds.slice(0, allowed);
+      }
+    } catch {
+      // Falta o caminho da classe ou as escolas: ainda não há quantidade a conferir.
+    }
+  }
+
+  return Object.keys(knownSpellsByClass).every(
+    (classId) => trimmed[classId] === knownSpellsByClass[classId],
+  )
+    ? knownSpellsByClass
+    : trimmed;
 }
 
 export function getSelectedKnownSpellIds(

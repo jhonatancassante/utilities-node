@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import type { ProgressionSummary } from "@/features/character-sheet/lib/creation-view.ts";
@@ -31,6 +31,7 @@ import {
   getSelectedKnownSpellIds,
   getSelectedPowers,
   getStartingGeneralPowers,
+  trimKnownSpells,
   withCreationFeatureChoices,
 } from "@/features/character-sheet/lib/rules/progression-selections.ts";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.ts";
@@ -376,6 +377,35 @@ function useCharacterProgression({
       onDevotionRestrictionChange?.("distinctionIds", distinctionIds);
     }
   }, [distinctionIds, draft.distinctionIds, onDevotionRestrictionChange]);
+
+  // Remover um nível, ou trocar a classe ou o poder dele, pode deixar magias a mais.
+  // A ficha carregada só é mexida quando a pessoa altera a evolução.
+  const loaded = useRef({ levels, classChoices });
+  useEffect(() => {
+    if (
+      loaded.current.levels === levels &&
+      loaded.current.classChoices === classChoices
+    ) {
+      return;
+    }
+
+    const trimmed = trimKnownSpells(
+      knownSpellsByClass,
+      selectedSchoolsByClass,
+      levels,
+      classChoices,
+    );
+
+    if (trimmed !== knownSpellsByClass) {
+      onDevotionRestrictionChange?.("knownSpellsByClass", trimmed);
+    }
+  }, [
+    levels,
+    classChoices,
+    knownSpellsByClass,
+    selectedSchoolsByClass,
+    onDevotionRestrictionChange,
+  ]);
 
   const classLevels = progression.classLevels;
   const selectedPowers = progression.selectedPowers;
