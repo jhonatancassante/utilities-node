@@ -50,17 +50,21 @@
     ]
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
     "@fontsource/inter": "6.0.1",
     "@fontsource/jetbrains-mono": "6.0.1",
     "@fontsource/space-grotesk": "6.0.1",
     "@fortawesome/fontawesome-free": "7.3.1",
     "@vercel/functions": "4.0.8",
     "bcryptjs": "3.0.3",
+    "class-variance-authority": "0.7.1",
     "cloudinary": "2.12.1",
+    "cn": "0.5.2",
     "cookie": "2.0.2",
     "dedent": "1.7.2",
     "html2canvas-pro": "2.8.0",
     "jszip": "3.10.2",
+    "lucide-react": "1.96.0",
     "next": "16.5.3",
     "node-pg-migrate": "9.0.1",
     "nodemailer": "11.4.1",
@@ -70,6 +74,7 @@
     "qrcode.react": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "recharts": "3.11.3",
     "swr": "2.5.1"
   },
   "devDependencies": {
