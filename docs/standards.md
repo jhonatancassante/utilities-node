@@ -1018,7 +1018,7 @@ npm install --save-exact package-name
 | Ligar e desligar           | `ui/switch`; marcar vários, `ui/checkbox`                                                               |
 | Janela                     | `ui/dialog`; painel lateral, `ui/sheet`; pergunta, `ConfirmDialog`                                      |
 | Separar conteúdo           | `ui/tabs`; recolher, `ui/accordion` ou `ui/collapsible`                                                 |
-| Tabela                     | `DataTable`, com `RowLink` na linha e `DeleteSelected` na seleção; lista de cartões, `ui/item`          |
+| Tabela                     | `DataTable`; lista de cartões, `ui/item`; nas duas, `RowLink` abre e `DeleteSelected` exclui            |
 | Página de cadastro longa   | `AdminShell` com `hasCards`, um `FormCard` por assunto e `FormActions` para os botões                   |
 | Lista vazia e carregamento | `ui/empty`, `ui/skeleton` e, em botão, `BusyButton`                                                     |
 

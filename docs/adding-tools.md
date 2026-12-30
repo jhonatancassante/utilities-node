@@ -25,7 +25,7 @@ Inclua ou atualize um item na lista `toolsList`, em `configs/tools.ts`:
 
 ```ts
 {
-  slug: "my-tool",
+  slug: "sample-tool",
   title: "Minha Ferramenta",
   description: "Descrição breve do que a ferramenta faz.",
   icon: Wrench,
@@ -46,16 +46,16 @@ Crie `app/tools/<slug>/page.tsx`:
 ```tsx
 import ToolPage from "@/components/ToolPage";
 import { getToolBySlug } from "@/configs/tools.ts";
-import MyTool from "@/features/my-tool/components/MyTool";
+import SampleTool from "@/features/sample-tool/components/SampleTool";
 
-const tool = getToolBySlug("my-tool")!;
+const tool = getToolBySlug("sample-tool")!;
 
 export const metadata = { title: tool.title, description: tool.description };
 
-export default function MyToolPage() {
+export default function SampleToolPage() {
   return (
-    <ToolPage slug="my-tool">
-      <MyTool />
+    <ToolPage slug="sample-tool">
+      <SampleTool />
     </ToolPage>
   );
 }

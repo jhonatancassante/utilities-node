@@ -156,7 +156,7 @@ function CompanionTab({ sheet }: { sheet: SheetView }) {
     <div className="flex flex-col gap-5">
       {companions.map((companion) => (
         <div key={companion.id} className="flex flex-col gap-3">
-          <h3 className="font-semibold">{companion.title}</h3>
+          <h3 className="text-base font-semibold">{companion.title}</h3>
           {companion.lines.map((line) => (
             <p key={line} className="text-muted-foreground">
               {line}
@@ -506,7 +506,7 @@ function CharacterSheet({
             <Card>
               <CardHeader>
                 <CardTitle>
-                  <h3>Proficiências</h3>
+                  <h3 className="text-lg">Proficiências</h3>
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -585,7 +585,7 @@ function CharacterSheet({
         >
           <CardHeader>
             <CardTitle>
-              <h3>Perícias</h3>
+              <h3 className="text-lg">Perícias</h3>
             </CardTitle>
           </CardHeader>
           <CardContent className="gap-3">
