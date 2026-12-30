@@ -346,7 +346,7 @@ function summarize(snapshot: RulesContent) {
   };
 }
 
-type SnapshotInput = Pick<CharacterState, "draft"> &
+export type SnapshotInput = Pick<CharacterState, "draft"> &
   Partial<Omit<CharacterState, "draft" | "progression">> & {
     progression?: Partial<Progression>;
   };
@@ -533,7 +533,15 @@ function validateDraft(draft: unknown, errors: string[]) {
   );
   Object.entries(draft.knownSpellsByClass || {}).forEach(([classId, list]) => {
     checkId(errors, classIds, classId, "Classe");
-    checkIdList(errors, spellIds, list, "Magia");
+    // As magias podem ser escolhidas fora de ordem: o espaço vazio vira `null` no JSON.
+    checkIdList(
+      errors,
+      spellIds,
+      Array.isArray(list)
+        ? list.filter((id) => id !== null && id !== "")
+        : list,
+      "Magia",
+    );
   });
 
   validateEquipment(draft.equipment, errors);

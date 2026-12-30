@@ -50,6 +50,27 @@ describe("features/character-sheet/components/CharacterCreator/index.tsx", () =>
       expect(clicks).toEqual([]);
     });
 
+    test("Uma ficha nova remonta a evolução, para não herdar os níveis", () => {
+      const keys: (string | null)[] = [];
+
+      function Page() {
+        const page = CharacterCreator();
+
+        keys.push(findElements(page, CharacterProgression)[0]!.key);
+        if (keys.length === 1) {
+          findElements(page, CharacterProgression)[0]!.props.onEditDeity();
+        } else if (keys.length === 2) {
+          findElements(page, CreationWizard)[0]!.props.onCancel();
+        }
+
+        return page;
+      }
+
+      renderToStaticMarkup(createElement(Page));
+
+      expect(keys.at(-1)).not.toBe(keys[0]);
+    });
+
     test("Com pendências fora da criação, mostra todas na ficha", () => {
       let step = 0;
 

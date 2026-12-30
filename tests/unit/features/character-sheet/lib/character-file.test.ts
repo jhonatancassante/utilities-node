@@ -182,6 +182,26 @@ describe("features/character-sheet/lib/character-file.ts", () => {
       );
     });
 
+    test("Com magias escolhidas fora de ordem, aceita o espaço vazio", () => {
+      const state = makeState();
+      const draft = draftReducer(state.draft, {
+        type: "setSpellSelection",
+        key: "knownSpellsByClass",
+        classId: "arcanist",
+        index: 2,
+        value: "armadura-arcana",
+      });
+
+      const result = parseCharacterFile(
+        serializeCharacter({ ...state, draft }),
+      );
+
+      expect(result.errors).toEqual([]);
+      expect(result.ok && result.snapshot.draft.knownSpellsByClass).toEqual({
+        arcanist: [null, null, "armadura-arcana"],
+      });
+    });
+
     test("Com o nome adulterado, recusa o da ficha e ignora o do resumo", () => {
       const snapshot = buildCharacterSnapshot(makeState());
       const inSummary = { ...snapshot, summary: { name: { a: 1 } } };
