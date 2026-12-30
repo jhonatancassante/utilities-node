@@ -18,6 +18,7 @@ import requestAPI, { type AssessedValueItem } from "@/lib/client/api.ts";
 import { getAssessedValueColumns } from "@/lib/client/assessed-value-columns.ts";
 import { createColumns } from "@/lib/client/data-table.ts";
 import { showError } from "@/lib/client/feedback.ts";
+import { matchesSearch } from "@/lib/client/search.ts";
 
 const column = createColumns<AssessedValueItem>();
 
@@ -58,16 +59,11 @@ function AssessedValuesPage() {
     access.user?.features.includes("update:assessed_value"),
   );
   const columns = useMemo(() => getColumns(canUpdate), [canUpdate]);
-  const records = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return data?.filter(
-      ({ year, decree }) =>
-        String(year).includes(term) ||
-        String(decree ?? "")
-          .toLowerCase()
-          .includes(term),
-    );
-  }, [data, search]);
+  const records = useMemo(
+    () =>
+      data?.filter(({ year, decree }) => matchesSearch([year, decree], search)),
+    [data, search],
+  );
 
   if (access.state !== "allowed") {
     return <AccessFallback access={access} />;

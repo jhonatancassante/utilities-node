@@ -1,5 +1,6 @@
 import type { Booster } from "@/features/pokemon-pocket/lib/pocketdecks.ts";
 import type { PocketCardItem, PocketSetItem } from "@/lib/client/api.ts";
+import { matchesSearch } from "@/lib/client/search.ts";
 
 type SetBoosters = { boosters?: Booster[] } | null;
 
@@ -8,14 +9,6 @@ export const COLLECTED_FILTERS = Object.freeze({
   COLLECTED: "collected",
   MISSING: "missing",
 });
-
-function normalizeText(value: unknown) {
-  return String(value ?? "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
 // Os códigos vêm em minúsculas (`a1-001`); na tela aparecem como `A1-001`.
 export function formatCardCode(card: { id: string }) {
@@ -72,8 +65,6 @@ export function filterCards(
     collected = COLLECTED_FILTERS.ALL,
   }: { query?: string; rarity?: string; collected?: string } = {},
 ) {
-  const normalizedQuery = normalizeText(query);
-
   return cards.filter((card) => {
     if (rarity && card.rarity !== rarity) {
       return false;
@@ -87,14 +78,7 @@ export function filterCards(
       return false;
     }
 
-    if (!normalizedQuery) {
-      return true;
-    }
-
-    return (
-      normalizeText(card.name).includes(normalizedQuery) ||
-      normalizeText(card.id).includes(normalizedQuery)
-    );
+    return matchesSearch([card.name, card.id], query);
   });
 }
 

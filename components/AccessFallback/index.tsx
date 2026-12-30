@@ -1,10 +1,8 @@
-import { CircleAlertIcon } from "lucide-react";
-
 import Container from "@/components/Container";
+import ErrorAlert from "@/components/ErrorAlert";
 import Layout from "@/components/Layout";
 import PageCard from "@/components/PageCard";
 import PageSkeleton from "@/components/PageSkeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { Access } from "@/hooks/use-access-gate.ts";
 
 // O que mostrar enquanto a guarda de acesso (useAccessGate) não libera a tela.
@@ -30,11 +28,9 @@ function AccessFallback({
           {isBusy || access.state === "loading" ? (
             <PageSkeleton label={loadingMessage} />
           ) : (
-            <Alert variant="destructive">
-              <CircleAlertIcon />
-              <AlertTitle>{access.error!.message}</AlertTitle>
-              <AlertDescription>{access.error!.action}</AlertDescription>
-            </Alert>
+            <ErrorAlert action={access.error!.action}>
+              {access.error!.message}
+            </ErrorAlert>
           )}
         </PageCard>
       </Container>

@@ -272,7 +272,16 @@ const ROLE_NOT_FOUND = {
 // Uma página das contas, em ordem alfabética. `query`: page, page_size, search, sort e
 // direction.
 async function list(query?: PageQuery) {
-  return findPage<Omit<User, "password">>({
+  return findPage<
+    Omit<
+      User,
+      | "password"
+      | "position"
+      | "role_id"
+      | "deleted_at"
+      | "profile_photo_public_id"
+    >
+  >({
     from: "users",
     select: `
       id, username, name, email, banned_at, timeout_until,

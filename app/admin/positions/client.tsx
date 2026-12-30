@@ -28,7 +28,7 @@ import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
 import requestAPI, { type PositionItem } from "@/lib/client/api.ts";
 import { showError } from "@/lib/client/feedback.ts";
 import { formatDateTime } from "@/lib/client/format.ts";
-import { normalizeSearchText } from "@/lib/shared/search-text.ts";
+import { matchesSearch } from "@/lib/client/search.ts";
 
 const ORDERS = [
   { value: "name", label: "Nome" },
@@ -62,10 +62,7 @@ function PositionsPage() {
 
   // Depois de um erro, os cargos que ficaram são da consulta anterior.
   const positions = error ? [] : (data ?? []);
-  const term = normalizeSearchText(search).trim();
-  const visible = positions.filter(({ name }) =>
-    normalizeSearchText(name).includes(term),
-  );
+  const visible = positions.filter(({ name }) => matchesSearch([name], search));
   // Por nome é a ordem da API.
   if (order === "updated_at") {
     visible.sort((first, second) =>

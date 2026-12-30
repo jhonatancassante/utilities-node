@@ -86,7 +86,7 @@ async function save(userId: string, code: string) {
     codeHash: string,
     expiresAt: Date,
   ) {
-    const results = await database.query<LoginCode>({
+    const results = await database.query<Pick<LoginCode, "id" | "expires_at">>({
       text: `
         INSERT INTO
           login_codes (user_id, id, code_hash, expires_at)
