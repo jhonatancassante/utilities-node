@@ -94,16 +94,28 @@ function wrapText(
   size: number,
   maxWidth: number,
 ) {
+  const isWide = (content: string) =>
+    font.widthOfTextAtSize(content, size) > maxWidth;
   const words = toSupportedText(font, value).split(/\s+/);
   const lines: string[] = [];
   let current = "";
   words.forEach((word) => {
     const candidate = current ? `${current} ${word}` : word;
-    if (current && font.widthOfTextAtSize(candidate, size) > maxWidth) {
-      lines.push(current);
-      current = word;
-    } else {
+    if (!isWide(candidate)) {
       current = candidate;
+      return;
+    }
+    if (current) {
+      lines.push(current);
+    }
+    current = "";
+    // Palavra maior que a linha: quebra entre as letras.
+    for (const character of word) {
+      if (current && isWide(current + character)) {
+        lines.push(current);
+        current = "";
+      }
+      current += character;
     }
   });
   if (current) {
@@ -126,6 +138,27 @@ function verticalText(
     font,
     rotate: degrees(90),
   });
+}
+// Quebra em linhas e só diminui a letra se elas passarem da altura do campo.
+function drawObservation(
+  page: PDFPage,
+  value: string,
+  font: PDFFont,
+  x: number,
+  y: number,
+  maxSize: number,
+  maxWidth: number,
+  maxHeight: number,
+) {
+  let size = maxSize;
+  let lines = wrapText(value, font, size, mm(maxWidth));
+  while (size > 4 && lines.length * size * 0.4 > maxHeight) {
+    size -= 0.5;
+    lines = wrapText(value, font, size, mm(maxWidth));
+  }
+  lines.forEach((line, index) =>
+    text(page, line, x, y + index * size * 0.4, size, font),
+  );
 }
 function rect(
   page: PDFPage,
@@ -274,10 +307,15 @@ function drawAR(
   ].forEach((v, i) => text(page, v, x + 9.5, y + 61 + i * 7, 6, regular));
   text(page, "OBSERVAÇÃO:", motiveX + 0.5, y + 54.5, 6, bold);
   if (data.observation) {
-    wrapText(data.observation.toUpperCase(), regular, 6, mm(60)).forEach(
-      (value, index) => {
-        text(page, value, motiveX + 18, y + 54.5 + index * 2.5, 6, regular);
-      },
+    drawObservation(
+      page,
+      data.observation.toUpperCase(),
+      regular,
+      motiveX + 18,
+      y + 54.5,
+      6,
+      64,
+      6,
     );
   }
   text(page, "MOTIVO DE DEVOLUÇÃO", motiveX + 12, y + 61.5, 6, bold);
@@ -536,7 +574,16 @@ function drawLabel(
   );
   if (data.observation && title === "DESTINATÁRIO") {
     text(page, "Observação:", x + 55, y + 26, 8.5, bold);
-    fit(page, data.observation, x + 55, y + 30.5, 38, 8, regular);
+    drawObservation(
+      page,
+      data.observation,
+      regular,
+      x + 55,
+      y + 30.5,
+      7,
+      38,
+      14,
+    );
   }
 }
 export async function generateArPdf(

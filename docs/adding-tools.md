@@ -67,20 +67,23 @@ O componente `ToolPage` consulta o registro pelo `slug` e monta o layout com íc
 
 Organize a implementação dentro de `features/<slug>/`:
 
-- `components/`: componentes React específicos da ferramenta, com seus respectivos CSS Modules.
+- `components/`: componentes React específicos da ferramenta, estilizados com classes do Tailwind CSS.
 - `lib/`: funções auxiliares e regras que não dependem de React ou do DOM.
 - `tests/unit/features/<slug>/`: testes unitários das funções auxiliares.
 
 Sempre que possível, reutilize:
 
 - `@/components/ui/button` para ações e botões, e as outras peças de `@/components/ui/`. Veja [As peças do shadcn/ui](standards.md#as-peças-do-shadcnui).
-- `@/styles/shared.module.css` para classes comuns de formulário, mensagens de erro e caixas informativas.
 - `@/components/ToolPage` para manter o padrão visual e estrutural das páginas.
 - `@/components/FileDropzone` para o envio de arquivos por clique ou arrastar e soltar.
-- `showSuccess` e `showError`, de `@/lib/client/feedback.ts`, para avisos de sucesso e erro. O que precisa continuar na tela, como um erro do arquivo enviado ou um serviço fora do ar, usa `@/components/ui/alert`.
+- `@/components/FileList` para a lista dos arquivos escolhidos, com o tamanho de cada um.
+- `@/components/ToolActions` para a linha de botões no fim da ferramenta, e `@/components/BusyButton` para o botão que mostra que está trabalhando.
+- `@/components/FilterSelect` para escolher em uma lista curta, `@/components/FilterCombobox` para uma lista longa, com pesquisa, e `@/components/SwitchField` para ligar e desligar.
+- `@/components/TextOutput` para o resultado em texto, com o botão de copiar.
+- `showSuccess` e `showError`, de `@/lib/client/feedback.ts`, para avisos de sucesso e erro. O que precisa continuar na tela, como um erro do arquivo enviado ou um serviço fora do ar, usa `@/components/ErrorAlert`.
 - `@/components/WarningList` para avisos em destaque amarelo com uma lista rolável de itens, usada quando a operação foi concluída, mas com ressalvas.
 - `@/components/HelpToggle` para a caixa informativa "Como funciona?".
-- `@/lib/client/files.ts` para `getFormattedTimestamp`, `downloadBlob` (download de arquivos gerados no navegador) e `addPdfFiles` (seleção de arquivos PDF).
+- `@/lib/client/files.ts` para `getFormattedTimestamp`, `formatFileSize`, `downloadBlob` (download de arquivos gerados no navegador) e `addPdfFiles` (seleção de arquivos PDF).
 
 Mantenha a lógica independente da interface quando isso facilitar os testes. Bibliotecas que dependem do navegador ou são pesadas devem ser carregadas sob demanda, por `import()`, dentro da função que as utiliza.
 
@@ -196,7 +199,7 @@ O Gerador de AR e Etiquetas migra o utilitário legado para a aplicação:
 
 A interface mantém cadastros separados para destinatário e remetente. O CEP é consultado pelo ViaCEP e as listas de UFs e municípios são obtidas da API do IBGE. Cada destinatário guarda uma cópia dos dados do remetente no momento da inclusão, para que alterações posteriores não modifiquem registros já cadastrados.
 
-A geração utiliza `pdf-lib` no navegador. O documento mantém dois ARs por página A4 (140 × 94 mm) e organiza as etiquetas em duas colunas e quatro linhas, com células espaçadas em 98 × 47 mm. Cada etiqueta desenhada mede 96 × 45 mm e inclui código de barras Code 128 no conjunto C para CEPs numéricos. O logo GIF dos Correios é convertido em PNG no navegador antes de ser incorporado ao PDF.
+A geração utiliza `pdf-lib` no navegador. O documento mantém dois ARs por página A4 (140 × 94 mm) e organiza as etiquetas em duas colunas e quatro linhas, com células espaçadas em 98 × 47 mm. Cada etiqueta desenhada mede 96 × 45 mm e inclui código de barras Code 128 no conjunto C para CEPs numéricos. O logo GIF dos Correios é convertido em PNG no navegador antes de ser incorporado ao PDF. A observação aceita até 90 letras: quebra em linhas no AR e na etiqueta e só diminui a letra se não couber no campo.
 
 Como a ferramenta produz material destinado à impressão física, além dos testes automatizados é necessário conferir o PDF em escala real, especialmente alinhamento, margens, legibilidade e compatibilidade com as folhas de etiquetas utilizadas.
 

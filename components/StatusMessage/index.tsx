@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { CircleAlert } from "lucide-react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import ErrorAlert from "@/components/ErrorAlert";
 import {
   showErrorDialog,
   showToast,
@@ -22,7 +21,7 @@ type StatusMessageProps = {
 };
 
 // Aviso das telas ainda não convertidas. As telas novas chamam `showError` e
-// `showSuccess`, de lib/client/feedback.ts, ou usam `ui/alert`.
+// `showSuccess`, de lib/client/feedback.ts, ou usam `ErrorAlert`.
 function StatusMessage({
   type = "info",
   children,
@@ -68,13 +67,7 @@ function StatusMessage({
     return null;
   }
 
-  return (
-    <Alert variant="destructive">
-      <CircleAlert />
-      <AlertTitle className="wrap-anywhere">{children}</AlertTitle>
-      {action && <AlertDescription>{action}</AlertDescription>}
-    </Alert>
-  );
+  return <ErrorAlert action={action}>{children}</ErrorAlert>;
 }
 
 export default StatusMessage;

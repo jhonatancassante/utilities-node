@@ -72,7 +72,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/tools/certificates`: Certidão de Valor Venal; exige `read:certificate`.
 - `/entertainment`: catálogo com a Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`), o Criador de Personagens (`/entertainment/character-sheet`) e o Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`).
 - `/signup`, `/login`, `/login/recover`, `/profile` e `/profile/confirm-email/{token_id}`: cadastro, login com código, recuperação de senha, perfil e troca de e-mail.
-- `/status`: painel de monitoramento da conexão com o banco de dados, com botão para voltar à página anterior.
+- `/status`: painel de monitoramento do banco de dados e dos serviços de fora do site, com botão para voltar à página anterior.
 - `/admin`: painel administrativo, visível para usuários com ao menos uma feature privilegiada.
 - `/admin/users`: pesquisa, edição de dados, perfil de acesso, features avulsas, remoção da foto, suspensão e banimento/desbanimento de usuários; exige `read:user:others` (cada ação exige a própria feature). Banir e remover a foto pedem confirmação antes.
 - `/admin/roles`: perfis de acesso e as features de cada um; exige `create:role`, `update:role` ou `delete:role`.

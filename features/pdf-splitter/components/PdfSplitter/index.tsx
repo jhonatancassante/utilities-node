@@ -1,39 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Download, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
+import BusyButton from "@/components/BusyButton";
 import FileDropzone from "@/components/FileDropzone";
+import FileList from "@/components/FileList";
 import HelpToggle from "@/components/HelpToggle";
-import StatusMessage from "@/components/StatusMessage";
+import ToolActions from "@/components/ToolActions";
 import WarningList from "@/components/WarningList";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { addPdfFiles, downloadBlob } from "@/lib/client/files.ts";
-import shared from "@/styles/shared.module.css";
 import {
   splitPdfFiles,
   validateRange,
 } from "@/features/pdf-splitter/lib/pdf.ts";
-import type { Feedback } from "@/lib/client/feedback.ts";
-import styles from "./index.module.css";
+import { showSuccess, showToast } from "@/lib/client/feedback.ts";
 
 const DEFAULT_LABEL =
   "Clique ou arraste seus arquivos PDF aqui (permite múltiplos)";
 
-function getDropzoneLabel(files: File[]) {
-  if (files.length === 0) {
-    return DEFAULT_LABEL;
-  }
-  if (files.length === 1) {
-    return files[0]!.name;
-  }
-  return `${files.length} arquivos PDF selecionados`;
-}
-
 function PdfSplitter() {
+  const dropzoneRef = useRef<HTMLDivElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [pageInit, setPageInit] = useState("1");
   const [pageCount, setPageCount] = useState("4");
-  const [status, setStatus] = useState<Feedback>({ type: "info", message: "" });
   const [warnings, setWarnings] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -41,57 +34,49 @@ function PdfSplitter() {
     const result = addPdfFiles(files, incoming);
 
     if (!result.ok) {
-      setStatus({ type: "error", message: result.error });
+      showToast("error", result.error);
       return;
     }
 
     setFiles(result.files);
-    setStatus({ type: "info", message: "" });
   }
 
   function handleClear() {
     setFiles([]);
     setWarnings([]);
-    setStatus({ type: "info", message: "" });
+    dropzoneRef.current?.focus();
   }
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (files.length === 0) {
-      setStatus({
-        type: "error",
-        message: "Selecione pelo menos um arquivo PDF!",
-      });
+      showToast("error", "Selecione pelo menos um arquivo PDF!");
       return;
     }
 
     const range = validateRange({ pageInit, pageCount });
     if (!range.ok) {
-      setStatus({ type: "error", message: range.error });
+      showToast("error", range.error);
       return;
     }
 
     setIsProcessing(true);
     setWarnings([]);
-    setStatus({ type: "info", message: "Processando..." });
 
     try {
       const result = await splitPdfFiles(files, range.value);
 
       if (!result.ok) {
-        setStatus({ type: "error", message: result.error });
+        showToast("error", result.error);
         return;
       }
 
       downloadBlob(result.blob, result.filename);
       setWarnings(result.warnings);
-      setStatus({ type: "success", message: "Download iniciado!" });
+      showSuccess("Download iniciado!");
     } catch {
-      setStatus({
-        type: "error",
-        message: "Erro ao processar os arquivos. Tente novamente.",
-      });
+      showToast("error", "Erro ao processar os arquivos. Tente novamente.");
     } finally {
       setIsProcessing(false);
     }
@@ -113,19 +98,19 @@ function PdfSplitter() {
 
       <form onSubmit={handleSubmit} noValidate>
         <FileDropzone
-          label={getDropzoneLabel(files)}
+          ref={dropzoneRef}
+          label={DEFAULT_LABEL}
           ariaLabel="Clique ou arraste seus arquivos PDF para enviar, múltiplos arquivos permitidos"
           accept=".pdf,application/pdf"
           multiple
           onFiles={handleFiles}
         />
+        <FileList files={files} />
 
-        <div className={styles.fields}>
-          <div>
-            <label htmlFor="pdf-page-init" className={shared.label}>
-              Página inicial:
-            </label>
-            <input
+        <div className="mt-6 grid grid-cols-2 items-end gap-4">
+          <Field>
+            <FieldLabel htmlFor="pdf-page-init">Página inicial:</FieldLabel>
+            <Input
               id="pdf-page-init"
               type="number"
               inputMode="numeric"
@@ -133,15 +118,11 @@ function PdfSplitter() {
               step="1"
               value={pageInit}
               onChange={(event) => setPageInit(event.target.value)}
-              className={`${shared.input} ${styles.number}`}
             />
-          </div>
-
-          <div>
-            <label htmlFor="pdf-page-count" className={shared.label}>
-              Número de páginas:
-            </label>
-            <input
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="pdf-page-count">Número de páginas:</FieldLabel>
+            <Input
               id="pdf-page-count"
               type="number"
               inputMode="numeric"
@@ -149,17 +130,20 @@ function PdfSplitter() {
               step="1"
               value={pageCount}
               onChange={(event) => setPageCount(event.target.value)}
-              className={`${shared.input} ${styles.number}`}
             />
-          </div>
+          </Field>
         </div>
 
         {files.length > 0 && (
-          <div className={styles.actions}>
-            <Button type="submit" disabled={isProcessing}>
-              <Download />
-              {isProcessing ? "Processando..." : "Baixar PDFs"}
-            </Button>
+          <ToolActions>
+            <BusyButton
+              type="submit"
+              icon={Download}
+              isBusy={isProcessing}
+              busyLabel="Processando..."
+            >
+              Baixar PDFs
+            </BusyButton>
             <Button
               variant="destructive"
               onClick={handleClear}
@@ -168,13 +152,9 @@ function PdfSplitter() {
               <Trash2 />
               Limpar
             </Button>
-          </div>
+          </ToolActions>
         )}
       </form>
-
-      <StatusMessage type={status.type} resetKey={status}>
-        {status.message}
-      </StatusMessage>
 
       <WarningList
         title={

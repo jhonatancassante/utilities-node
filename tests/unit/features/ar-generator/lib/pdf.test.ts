@@ -1,11 +1,13 @@
 import { jest } from "@jest/globals";
-import { PDFDocument, PDFPage } from "pdf-lib";
+import { PDFDocument, PDFPage, StandardFonts } from "pdf-lib";
 import {
   CODE128_PATTERNS,
   encodeCode128C,
   generateArPdf,
 } from "@/features/ar-generator/lib/pdf.ts";
 import { getDrawnTexts } from "@/tests/fixtures/drawn-texts.ts";
+
+const MM = 72 / 25.4;
 
 function makeRecord(index: number) {
   return {
@@ -136,6 +138,68 @@ describe("features/ar-generator/lib/pdf.ts", () => {
 
       expect(texts).toContain("JOÃO DA SILVA ?");
       expect(texts).toContain("João da Silva ?");
+    });
+
+    describe("Observação", () => {
+      const texts = [
+        [
+          "comum",
+          "Entregar na portaria dos fundos, das 8h às 17h, com o José ou com a Maria, no bloco B, 2",
+        ],
+        ["com 90 letras largas", "WWWWWWWWWW ".repeat(9).slice(0, 90)],
+        ["com uma palavra sem espaços", "W".repeat(90)],
+      ];
+      // Medidas em mm: onde o texto começa e as bordas do campo, na folha.
+      const fields = [
+        { field: "etiqueta", left: 62, right: 103, bottom: 53.5 },
+        { field: "AR", left: 109, right: 175, bottom: 84 },
+      ];
+
+      test.each(
+        fields.flatMap((area) =>
+          texts.map(([name, observation]) => ({ ...area, name, observation })),
+        ),
+      )(
+        "$field, com texto $name: inteiro e dentro do campo",
+        async ({ left, right, bottom, observation }) => {
+          const drawText = jest.spyOn(PDFPage.prototype, "drawText");
+          await generateArPdf(
+            [{ ...makeRecord(1), observation: observation! }],
+            false,
+            null,
+          );
+          const lines = drawText.mock.calls.filter(
+            ([, options]) => Math.abs(options!.x! - left * MM) < 0.01,
+          );
+          drawText.mockRestore();
+          const font = await (
+            await PDFDocument.create()
+          ).embedFont(StandardFonts.Helvetica);
+          const observationLines = lines.filter(
+            ([text]) => text !== "Observação:",
+          );
+
+          expect(
+            observationLines
+              .map(([text]) => text)
+              .join("")
+              .replace(/ /g, "")
+              .toUpperCase(),
+          ).toBe(observation!.replace(/ /g, "").toUpperCase());
+          for (const [text, options] of observationLines) {
+            const { size, y } = options as { size: number; y: number };
+            expect(left * MM + font.widthOfTextAtSize(text, size)).toBeLessThan(
+              right * MM,
+            );
+            expect(y).toBeGreaterThan((297 - bottom) * MM);
+          }
+          // Uma linha embaixo da outra, sem encostar.
+          observationLines.slice(1).forEach(([, options], index) => {
+            const previous = observationLines[index]![1]!;
+            expect(previous.y! - options!.y!).toBeGreaterThan(options!.size!);
+          });
+        },
+      );
     });
 
     test("Rejeita a geração quando não há destinatários", async () => {

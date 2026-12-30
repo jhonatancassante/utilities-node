@@ -1,173 +1,161 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState, type ReactNode } from "react";
 import useSWRMutation from "swr/mutation";
 import Image from "next/image";
+import { cn } from "cn";
 import {
   CircleAlert,
   Dices,
-  Image as ImageIcon,
+  ImageOff,
   Languages,
-  LoaderCircle,
   WandSparkles,
-  X,
 } from "lucide-react";
+
+import BusyButton from "@/components/BusyButton";
+import Container from "@/components/Container";
+import ImageDialog, { type EnlargedImage } from "@/components/ImageDialog";
+import PageHeader from "@/components/PageHeader";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ADVENTURE_SLOTS,
   type AdventureCardItem,
 } from "@/features/mtg-adventure-creator/lib/scryfall.ts";
-import { Button } from "@/components/ui/button";
-import useDialogFocus from "@/hooks/use-dialog-focus.ts";
-import styles from "./index.module.css";
+import requestAPI from "@/lib/client/api.ts";
 
-const fetcher = async (
-  url: string,
-): Promise<{ cards?: AdventureCardItem[] }> => {
-  const response = await fetch(url);
+const IMAGE_CLASS = "mx-auto aspect-488/680 w-full max-w-60 rounded-xl";
 
-  if (!response.ok) {
-    throw new Error(
-      "Não foi possível buscar as cartas agora. Tente novamente em instantes.",
-    );
-  }
+const fetcher = (url: string) =>
+  requestAPI<{ cards?: AdventureCardItem[] }>(url)
+    .then(({ cards = [] }) => cards)
+    .catch(() => {
+      throw new Error(
+        "Não foi possível buscar as cartas agora. Tente novamente em instantes.",
+      );
+    });
 
-  return response.json();
-};
-
-function AdventureCard({
-  card,
+// Um papel da história: o número, o título e a explicação, com a carta no meio.
+function AdventureSlot({
   slot,
   index,
-  onSelect,
+  children,
 }: {
-  card: AdventureCardItem;
   slot: (typeof ADVENTURE_SLOTS)[number];
   index: number;
-  onSelect: (card: AdventureCardItem) => void;
+  children: ReactNode;
 }) {
-  const [imageStatus, setImageStatus] = useState("loading");
-
   return (
-    <li className={styles.slot}>
-      <div className={styles.slotHeading}>
-        <span className={styles.slotNumber}>
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        <h3>{slot.title}</h3>
-      </div>
-
-      <button
-        type="button"
-        className={styles.cardButton}
-        onClick={() => onSelect(card)}
-        aria-label={`Ampliar a carta ${card.name}`}
-        disabled={imageStatus !== "loaded"}
-      >
-        {imageStatus === "loading" && (
-          <span className={styles.cardImagePlaceholder} role="status">
-            <span className={styles.cardImageLoader}></span>
-            <span>Carregando imagem...</span>
-          </span>
-        )}
-        {imageStatus === "error" && (
-          <span className={styles.cardImageError} role="status">
-            <ImageIcon />
-            Imagem indisponível
-          </span>
-        )}
-        <Image
-          className={`${styles.cardImage} ${imageStatus === "loaded" ? styles.cardImageLoaded : ""}`}
-          src={card.thumbnailImage}
-          alt={`Carta ${card.name}, ${card.typeLine}`}
-          width={146}
-          height={204}
-          unoptimized
-          onLoad={() => setImageStatus("loaded")}
-          onError={() => setImageStatus("error")}
-        />
-      </button>
-
-      <div className={styles.cardCaption}>
-        <h4>{card.name}</h4>
-        <span>{card.typeLine}</span>
-        {card.language !== "pt" && (
-          <span className={styles.languageNotice}>
-            <Languages />
-            Edição em inglês
-          </span>
-        )}
-      </div>
-
-      {card.flavorText && (
-        <blockquote className={styles.flavorText}>{card.flavorText}</blockquote>
-      )}
-
-      <p className={styles.slotDescription}>{slot.description}</p>
+    <li className="col-span-2 max-lg:col-span-1 lg:nth-4:col-start-2">
+      <Card className="h-full">
+        <CardHeader>
+          <CardTitle className="flex items-center justify-center gap-2.5 text-lg">
+            <span className="grid size-7 place-items-center rounded-full border border-primary font-mono text-xs text-primary">
+              {index + 1}
+            </span>
+            <h3>{slot.title}</h3>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-1 flex-col gap-4">
+          {children}
+          <p className="mt-auto border-t pt-4 text-sm leading-relaxed text-muted-foreground">
+            {slot.description}
+          </p>
+        </CardContent>
+      </Card>
     </li>
   );
 }
 
-function EnlargedCard({
+function AdventureCard({
   card,
-  onClose,
+  onSelect,
 }: {
   card: AdventureCardItem;
-  onClose: () => void;
+  onSelect: (image: EnlargedImage) => void;
 }) {
   const [imageStatus, setImageStatus] = useState("loading");
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  useDialogFocus(dialogRef, { onEscape: onClose });
 
   return (
-    <div className={styles.imageModal} role="presentation" onClick={onClose}>
-      <div
-        className={styles.imageModalContent}
-        ref={dialogRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Carta ampliada: ${card.name}`}
-        onClick={(event) => event.stopPropagation()}
-      >
+    <>
+      {imageStatus === "error" ? (
+        <p
+          className={cn(
+            IMAGE_CLASS,
+            "grid place-content-center justify-items-center gap-3 border text-sm text-muted-foreground",
+          )}
+          role="status"
+        >
+          <ImageOff className="size-7" />
+          Imagem indisponível
+        </p>
+      ) : (
         <button
           type="button"
-          className={styles.imageModalClose}
-          onClick={onClose}
-          aria-label="Fechar visualização da carta"
+          className={cn(
+            IMAGE_CLASS,
+            "relative cursor-zoom-in shadow-md transition-transform hover:not-disabled:-translate-y-1 disabled:cursor-wait",
+          )}
+          onClick={() =>
+            onSelect({
+              src: card.expandedImage,
+              title: card.name,
+              description: card.typeLine,
+              width: 488,
+              height: 680,
+            })
+          }
+          aria-label={`Ampliar a carta ${card.name}`}
+          disabled={imageStatus !== "loaded"}
         >
-          <X />
+          {imageStatus === "loading" && (
+            <Skeleton
+              className="absolute inset-0 rounded-xl"
+              role="status"
+              aria-label="Carregando imagem"
+            />
+          )}
+          <Image
+            className={cn(
+              "size-full rounded-xl object-cover transition-opacity",
+              imageStatus === "loading" && "opacity-0",
+            )}
+            src={card.thumbnailImage}
+            alt=""
+            width={146}
+            height={204}
+            unoptimized
+            onLoad={() => setImageStatus("loaded")}
+            onError={() => setImageStatus("error")}
+          />
         </button>
-        {imageStatus === "loading" && (
-          <div className={styles.imageModalLoading} role="status">
-            <span className={styles.cardImageLoader}></span>
-            <span>Carregando ampliação...</span>
-          </div>
+      )}
+
+      <div className="grid justify-items-center gap-1 text-center">
+        <h4 className="font-heading">{card.name}</h4>
+        <p className="text-xs text-muted-foreground">{card.typeLine}</p>
+        {card.language !== "pt" && (
+          <Badge variant="warning" className="mt-1">
+            <Languages />
+            Edição em inglês
+          </Badge>
         )}
-        {imageStatus === "error" && (
-          <div className={styles.imageModalError} role="alert">
-            <ImageIcon />
-            <span>Não foi possível carregar a imagem ampliada.</span>
-          </div>
-        )}
-        <Image
-          className={`${styles.imageModalImage} ${imageStatus === "loaded" ? styles.imageModalImageLoaded : ""}`}
-          src={card.expandedImage}
-          alt={`Carta ${card.name}, ${card.typeLine}`}
-          width={488}
-          height={680}
-          unoptimized
-          priority
-          onLoad={() => setImageStatus("loaded")}
-          onError={() => setImageStatus("error")}
-        />
       </div>
-    </div>
+
+      {card.flavorText && (
+        <blockquote className="border-l-3 border-primary pl-4 font-heading text-sm leading-relaxed whitespace-pre-line text-muted-foreground italic">
+          {card.flavorText}
+        </blockquote>
+      )}
+    </>
   );
 }
 
 function MtgAdventureCreator() {
-  const [selectedCard, setSelectedCard] = useState<AdventureCardItem | null>(
+  const [enlargedImage, setEnlargedImage] = useState<EnlargedImage | null>(
     null,
   );
   const [cards, setCards] = useState<AdventureCardItem[]>([]);
@@ -179,149 +167,106 @@ function MtgAdventureCreator() {
 
   async function handleGenerateAdventure() {
     setCards([]);
-    setSelectedCard(null);
+    setEnlargedImage(null);
 
     try {
-      const result = await generateAdventure();
-      setCards(result.cards || []);
+      setCards(await generateAdventure());
     } catch {
       // O erro é apresentado pelo estado de erro do SWR.
     }
   }
 
   return (
-    <main id="content" tabIndex={-1} className={styles.main}>
-      <section className={styles.hero}>
-        <span className={styles.eyebrow}>
-          <Dices />
-          Gerador de histórias
-        </span>
-        <h1>Uma aventura em cinco cartas</h1>
-        <p>
-          Cinco cartas, cinco papéis e infinitas possibilidades. Deixe o acaso
-          escolher os ingredientes e descubra que história pode nascer deles.
-        </p>
-        <button
-          type="button"
-          className={styles.generateButton}
-          onClick={handleGenerateAdventure}
-          disabled={isMutating}
-        >
-          {isMutating ? (
-            <LoaderCircle className="animate-spin" />
-          ) : (
-            <WandSparkles />
-          )}
-          {isMutating
-            ? "Consultando a biblioteca..."
-            : cards.length > 0
-              ? "Gerar nova aventura"
-              : "Nova aventura"}
-        </button>
-      </section>
-
-      {error && (
-        <div className={styles.error} role="alert">
-          <CircleAlert />
-          <span>{error.message}</span>
-          <Button
-            variant="outline"
-            className="ml-auto text-foreground"
-            onClick={handleGenerateAdventure}
-            disabled={isMutating}
-          >
-            Tentar novamente
-          </Button>
-        </div>
-      )}
-
-      {isMutating && (
-        <section aria-label="Carregando cartas da aventura" aria-live="polite">
-          <div className={styles.resultsHeading}>
-            <div>
-              <span className={styles.sectionEyebrow}>
-                Preparando sua história
-              </span>
-              <h2>Os cinco elementos da aventura</h2>
-            </div>
-            <span className={styles.cardCount}>05 CARTAS</span>
-          </div>
-          <ol className={styles.cardGrid}>
-            {ADVENTURE_SLOTS.map((slot, index) => (
-              <li className={styles.slot} key={slot.id}>
-                <div className={styles.slotHeading}>
-                  <span className={styles.slotNumber}>
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h3>{slot.title}</h3>
-                </div>
-                <div className={styles.cardLoadingPlaceholder}>
-                  <span className={styles.cardImageLoader}></span>
-                  <span>Buscando carta...</span>
-                </div>
-                <div className={styles.skeletonCaption}>
-                  <span></span>
-                  <span></span>
-                </div>
-                <p className={styles.slotDescription}>{slot.description}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {!isMutating && cards.length > 0 && (
-        <section aria-label="Cartas da aventura">
-          <div className={styles.resultsHeading}>
-            <div>
-              <span className={styles.sectionEyebrow}>
-                Sua história começa aqui
-              </span>
-              <h2>Os cinco elementos da aventura</h2>
-            </div>
-            <span className={styles.cardCount}>05 CARTAS</span>
-          </div>
-
-          <ol className={styles.cardGrid}>
-            {ADVENTURE_SLOTS.map((slot, index) => {
-              const card = cards.find((item) => item.slotId === slot.id);
-              if (!card) {
-                return null;
-              }
-
-              return (
-                <AdventureCard
-                  key={`${slot.id}-${card.thumbnailImage}`}
-                  card={card}
-                  slot={slot}
-                  index={index}
-                  onSelect={setSelectedCard}
-                />
-              );
-            })}
-          </ol>
-        </section>
-      )}
-
-      {selectedCard && (
-        <EnlargedCard
-          card={selectedCard}
-          onClose={() => setSelectedCard(null)}
+    <Container wide>
+      <div className="w-full max-w-275 self-start py-4">
+        <PageHeader
+          icon={Dices}
+          tag="Gerador de histórias"
+          title="Uma aventura em cinco cartas"
+          intro="Cinco cartas, cinco papéis e infinitas possibilidades. Deixe o acaso escolher os ingredientes e descubra que história pode nascer deles."
         />
-      )}
+        <div className="mb-10 text-center">
+          <BusyButton
+            size="lg"
+            onClick={handleGenerateAdventure}
+            icon={WandSparkles}
+            isBusy={isMutating}
+            busyLabel="Consultando a biblioteca..."
+          >
+            {cards.length > 0 ? "Gerar nova aventura" : "Nova aventura"}
+          </BusyButton>
+        </div>
 
-      <footer className={styles.attribution}>
-        <span>
+        {error && !isMutating && (
+          <Alert variant="destructive" className="mx-auto mb-8 max-w-190">
+            <CircleAlert />
+            <AlertTitle>{error.message}</AlertTitle>
+            <AlertDescription className="mt-2">
+              <Button variant="outline" onClick={handleGenerateAdventure}>
+                Tentar novamente
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {(isMutating || cards.length > 0) && (
+          <section
+            aria-labelledby="adventure-title"
+            aria-busy={isMutating}
+            aria-live="polite"
+          >
+            <h2
+              id="adventure-title"
+              className="mb-6 text-center text-2xl max-sm:text-xl"
+            >
+              Os cinco elementos da aventura
+            </h2>
+            <ol className="grid grid-cols-6 gap-5 max-lg:grid-cols-2 max-sm:grid-cols-1">
+              {ADVENTURE_SLOTS.map((slot, index) => {
+                const card = cards.find((item) => item.slotId === slot.id);
+                if (!card && !isMutating) {
+                  return null;
+                }
+
+                return (
+                  <AdventureSlot key={slot.id} slot={slot} index={index}>
+                    {card ? (
+                      <AdventureCard card={card} onSelect={setEnlargedImage} />
+                    ) : (
+                      <>
+                        <Skeleton className={IMAGE_CLASS} />
+                        <Skeleton className="mx-auto h-5 w-40" />
+                        <Skeleton className="mx-auto h-4 w-28" />
+                      </>
+                    )}
+                  </AdventureSlot>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        <ImageDialog
+          image={enlargedImage}
+          onClose={() => setEnlargedImage(null)}
+        />
+
+        <footer className="mx-auto mt-9 max-w-212 text-center text-xs leading-relaxed text-muted-foreground">
           Cartas e informações fornecidas pela{" "}
-          <a href="https://scryfall.com/" target="_blank" rel="noreferrer">
+          <a
+            className="font-semibold text-primary underline underline-offset-3"
+            href="https://scryfall.com/"
+            target="_blank"
+            rel="noreferrer"
+          >
             Scryfall
           </a>
           . Cartas em português são priorizadas; uma edição em inglês será usada
           somente quando não houver uma impressão em português disponível para
           aquele tipo de carta.
-        </span>
-      </footer>
-    </main>
+        </footer>
+      </div>
+    </Container>
   );
 }
 

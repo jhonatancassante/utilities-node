@@ -1,4 +1,4 @@
-import styles from "./index.module.css";
+import { Field, FieldLabel } from "@/components/ui/field";
 
 function ColorField({
   id,
@@ -12,20 +12,16 @@ function ColorField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className={styles.field}>
-      <label htmlFor={id}>{label}</label>
+    <Field orientation="horizontal">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <input
         id={id}
         type="color"
+        className="h-9 w-14 cursor-pointer rounded-md border border-input bg-popover p-1"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      <span
-        className={styles.preview}
-        style={{ backgroundColor: value }}
-        aria-hidden="true"
-      ></span>
-    </div>
+    </Field>
   );
 }
 

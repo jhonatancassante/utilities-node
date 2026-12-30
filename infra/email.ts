@@ -24,8 +24,14 @@ async function send(mailOptions: SendMailOptions) {
   }
 }
 
+// Conecta e entra no servidor de e-mail, sem enviar nada.
+async function checkConnection() {
+  await transporter.verify();
+}
+
 const email = {
   send,
+  checkConnection,
 };
 
 export default email;

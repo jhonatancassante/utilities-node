@@ -62,6 +62,23 @@ describe("lib/client/api.ts", () => {
       });
     });
 
+    test("Sem conexão, a mensagem é em português; o cancelamento segue como está", async () => {
+      jest
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValue(new TypeError("Failed to fetch"));
+
+      await expect(requestAPI("/api/v1/users")).rejects.toMatchObject({
+        message: "Não foi possível falar com o site.",
+        action: "Verifique sua conexão e tente novamente.",
+        statusCode: undefined,
+      });
+
+      const abort = new DOMException("cancelado", "AbortError");
+      jest.spyOn(globalThis, "fetch").mockRejectedValue(abort);
+
+      await expect(requestAPI("/api/v1/users")).rejects.toBe(abort);
+    });
+
     test("Usa uma mensagem padrão quando a resposta de erro não contém JSON", async () => {
       jest.spyOn(globalThis, "fetch").mockResolvedValue({
         ok: false,

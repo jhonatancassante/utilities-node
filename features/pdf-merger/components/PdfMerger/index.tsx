@@ -1,83 +1,65 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Combine, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
+import BusyButton from "@/components/BusyButton";
 import FileDropzone from "@/components/FileDropzone";
+import FileList from "@/components/FileList";
 import HelpToggle from "@/components/HelpToggle";
-import StatusMessage from "@/components/StatusMessage";
+import SwitchField from "@/components/SwitchField";
+import ToolActions from "@/components/ToolActions";
+import { Button } from "@/components/ui/button";
 import { addPdfFiles, downloadBlob } from "@/lib/client/files.ts";
-import { mergePdfFiles } from "@/features/pdf-merger/lib/pdf.ts";
-import Switch from "@/components/Switch";
-import type { Feedback } from "@/lib/client/feedback.ts";
-import styles from "./index.module.css";
+import { mergePdfFiles, sortPdfFiles } from "@/features/pdf-merger/lib/pdf.ts";
+import { showSuccess, showToast } from "@/lib/client/feedback.ts";
 
 const DEFAULT_LABEL =
   "Clique ou arraste seus arquivos PDF aqui (múltiplos arquivos)";
 
-function getDropzoneLabel(files: File[]) {
-  if (files.length === 0) {
-    return DEFAULT_LABEL;
-  }
-  if (files.length === 1) {
-    return files[0]!.name;
-  }
-  return `${files.length} arquivos PDF selecionados`;
-}
-
 function PdfMerger() {
+  const dropzoneRef = useRef<HTMLDivElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [addBlankPage, setAddBlankPage] = useState(true);
-  const [status, setStatus] = useState<Feedback>({ type: "info", message: "" });
   const [isProcessing, setIsProcessing] = useState(false);
 
   function handleFiles(incoming: File[]) {
     const result = addPdfFiles(files, incoming);
 
     if (!result.ok) {
-      setStatus({ type: "error", message: result.error });
+      showToast("error", result.error);
       return;
     }
 
     setFiles(result.files);
 
     if (result.files.length < 2) {
-      setStatus({
-        type: "info",
-        message: "Aviso: selecione pelo menos 2 arquivos PDF para unificar.",
-      });
-      return;
+      showToast(
+        "info",
+        "Aviso: selecione pelo menos 2 arquivos PDF para unificar.",
+      );
     }
-
-    setStatus({ type: "info", message: "" });
   }
 
   function handleClear() {
     setFiles([]);
     setAddBlankPage(true);
-    setStatus({ type: "info", message: "" });
+    dropzoneRef.current?.focus();
   }
 
   async function handleMerge() {
     if (files.length < 2) {
-      setStatus({
-        type: "error",
-        message: "Selecione pelo menos dois arquivos PDF!",
-      });
+      showToast("error", "Selecione pelo menos dois arquivos PDF!");
       return;
     }
 
     setIsProcessing(true);
-    setStatus({
-      type: "info",
-      message: "Processando e unificando PDFs...",
-    });
 
     try {
       const result = await mergePdfFiles(files, addBlankPage);
 
       if (!result.ok) {
-        setStatus({ type: "error", message: result.error });
+        showToast("error", result.error);
         return;
       }
 
@@ -86,16 +68,12 @@ function PdfMerger() {
         type: "application/pdf",
       });
       downloadBlob(blob, result.filename);
-      setStatus({
-        type: "success",
-        message: `PDF unificado gerado com sucesso: ${result.filename}`,
-      });
+      showSuccess(`PDF unificado gerado com sucesso: ${result.filename}`);
     } catch {
-      setStatus({
-        type: "error",
-        message:
-          "Ocorreu um erro ao unificar os PDFs. Verifique os arquivos e tente novamente.",
-      });
+      showToast(
+        "error",
+        "Ocorreu um erro ao unificar os PDFs. Verifique os arquivos e tente novamente.",
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -113,52 +91,39 @@ function PdfMerger() {
       </HelpToggle>
 
       <FileDropzone
-        label={getDropzoneLabel(files)}
+        ref={dropzoneRef}
+        label={DEFAULT_LABEL}
         ariaLabel="Clique ou arraste seus arquivos PDF para enviar, múltiplos arquivos permitidos"
         accept=".pdf,application/pdf"
         multiple
         onFiles={handleFiles}
       />
 
-      {files.length >= 2 && (
-        <>
-          <div className={styles.options}>
-            <label className={styles.switchRow} htmlFor="pdf-blank-page">
-              <span className={styles.switchText}>
-                Colocar página em branco?
-              </span>
-              <Switch
-                id="pdf-blank-page"
-                checked={addBlankPage}
-                aria-checked={addBlankPage}
-                onChange={(event) => setAddBlankPage(event.target.checked)}
-                disabled={isProcessing}
-              />
-              <span className={styles.switchState}>
-                {addBlankPage ? "Sim" : "Não"}
-              </span>
-            </label>
-          </div>
+      <FileList files={sortPdfFiles(files)} />
 
-          <div className={styles.actions}>
-            <Button onClick={handleMerge} disabled={isProcessing}>
-              <Combine />
-              {isProcessing ? "Unificando..." : "Unificar e Baixar PDF"}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleClear}
-              disabled={isProcessing}
-            >
-              <Trash2 />
-              Limpar
-            </Button>
-          </div>
-        </>
+      {files.length >= 2 && (
+        <div className="mx-auto mt-6 w-fit">
+          <SwitchField
+            label="Colocar página em branco?"
+            checked={addBlankPage}
+            onChange={setAddBlankPage}
+            disabled={isProcessing}
+          />
+        </div>
       )}
 
-      {files.length === 1 && (
-        <div className={styles.actions}>
+      {files.length > 0 && (
+        <ToolActions>
+          {files.length >= 2 && (
+            <BusyButton
+              onClick={handleMerge}
+              icon={Combine}
+              isBusy={isProcessing}
+              busyLabel="Unificando..."
+            >
+              Unificar e Baixar PDF
+            </BusyButton>
+          )}
           <Button
             variant="destructive"
             onClick={handleClear}
@@ -167,12 +132,8 @@ function PdfMerger() {
             <Trash2 />
             Limpar
           </Button>
-        </div>
+        </ToolActions>
       )}
-
-      <StatusMessage type={status.type} resetKey={status}>
-        {status.message}
-      </StatusMessage>
     </div>
   );
 }

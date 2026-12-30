@@ -14,7 +14,7 @@ import type {
 import type { Position } from "@/models/position.ts";
 import type { RealEstateProperty } from "@/models/real-estate-property.ts";
 import type { Role } from "@/models/role.ts";
-import type { StatusSummary } from "@/models/status.ts";
+import type { ServicesSummary, StatusSummary } from "@/models/status.ts";
 import type { UsageDetail, UsageSummary } from "@/models/usage.ts";
 import type { User } from "@/models/user.ts";
 
@@ -107,6 +107,7 @@ export type PocketSetCards = {
 };
 
 export type StatusReport = StatusSummary;
+export type ServicesReport = ServicesSummary;
 export type UsageOverview = UsageSummary;
 export type UsageReport = UsageDetail;
 
@@ -158,6 +159,15 @@ async function requestAPI<Body = unknown>(
         : {}),
       ...headers,
     },
+  }).catch((error) => {
+    // Sem conexão, o `fetch` lança um TypeError com o texto do navegador, em inglês.
+    // O pedido cancelado (AbortError) segue como está.
+    throw error instanceof TypeError
+      ? new APIError({
+          message: "Não foi possível falar com o site.",
+          action: "Verifique sua conexão e tente novamente.",
+        })
+      : error;
   });
 
   const responseBody = await response.json().catch(() => null);

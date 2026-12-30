@@ -46,8 +46,9 @@ O que existe hoje:
 - Cadastro, ativação, login em dois fatores (código por e-mail), recuperação de senha (`/login/recover`) e perfil (`/profile`, com foto).
 - Painel administrativo em `/admin`: usuários (dados, perfil de acesso, features avulsas, banimento e suspensão), perfis de acesso com níveis (conjuntos de features dados de uma vez), migrations, auditoria, valores venais, imóveis (com importação em lotes), cargos, uso do site e atalho para o status do sistema.
 - Página `/official-gazette/edition-0012026`, com visualização no navegador e opção para baixar a edição 001/2026 do Diário Oficial. A página utiliza `noindex, nofollow`.
-- Página `/status`, com painel de monitoramento do banco de dados e atualização automática a cada 5 segundos.
+- Página `/status`, com painel de monitoramento do banco de dados, atualizado a cada 5 segundos, e dos serviços de fora do site (e-mail, fotos, cartas, CEP, localidades e MarkItDown).
 - `GET /api/v1/status`: consulta a saúde do banco. A versão do PostgreSQL só é incluída para usuários com a feature `read:status:all`.
+- `GET /api/v1/status/services`: verifica os serviços que o servidor usa. O tempo de resposta e o motivo da falha também exigem `read:status:all`.
 - `GET` e `POST /api/v1/migrations`: lista e aplica migrations, mediante as features `read:migration` e `create:migration`.
 - `POST /api/v1/users`: cadastra usuários e envia um e-mail com link de ativação.
 - `POST`, `GET` e `PATCH /api/v1/password-resets`: pedido de recuperação, validação do link e troca de senha.
@@ -225,6 +226,7 @@ Todos os endpoints usam o prefixo `/api/v1`.
 | Método                           | Caminho                                                                                | Descrição                                                                                                               |
 | -------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `GET`                            | `/status`                                                                              | Consulta o status do banco                                                                                              |
+| `GET`                            | `/status/services`                                                                     | Verifica os serviços de fora que o servidor usa                                                                         |
 | `GET`, `POST`                    | `/migrations`                                                                          | Lista e aplica migrations; exige features administrativas                                                               |
 | `POST`                           | `/users`                                                                               | Cadastra usuário e envia e-mail de ativação                                                                             |
 | `GET`, `PATCH`                   | `/users/{username}`                                                                    | Consulta dados públicos e atualiza conforme autorização                                                                 |

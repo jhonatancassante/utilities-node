@@ -9,7 +9,7 @@ import {
 import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.ts";
 import type { MarkdownQuota } from "@/models/markitdown.ts";
 import type { Session } from "@/models/session.ts";
-import type { StatusSummary } from "@/models/status.ts";
+import type { ServicesSummary, StatusSummary } from "@/models/status.ts";
 import type { UsageDetail, UsageSummary } from "@/models/usage.ts";
 import type { User, UserRole } from "@/models/user.ts";
 
@@ -209,6 +209,7 @@ type OutputName =
   | "read:position:options"
   | "read:real_estate_property:import"
   | "read:role"
+  | "read:status:services"
   | "read:usage_summary"
   | "update:email_change";
 
@@ -648,6 +649,21 @@ function filterOutput(
     }
 
     return output;
+  }
+
+  if (feature === "read:status:services") {
+    const { updated_at, services } = resource as ServicesSummary;
+    const canReadAll = can(user, "read:status:all");
+
+    return {
+      updated_at,
+      services: Object.fromEntries(
+        Object.entries(services).map(([name, service]) => [
+          name,
+          canReadAll ? service : { is_available: service.is_available },
+        ]),
+      ),
+    };
   }
 }
 

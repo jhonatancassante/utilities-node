@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, QrCode, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
+import BusyButton from "@/components/BusyButton";
 import HelpToggle from "@/components/HelpToggle";
-import shared from "@/styles/shared.module.css";
+import ToolActions from "@/components/ToolActions";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { downloadElementAsPng } from "@/features/qr-code/lib/download.ts";
 import { normalizeUrl } from "@/features/qr-code/lib/url.ts";
 import ColorField from "@/features/qr-code/components/ColorField";
 import QrCard, { type QrColors } from "@/features/qr-code/components/QrCard";
-import styles from "./index.module.css";
 
 const DEFAULT_COLORS: QrColors = Object.freeze({
   qr: "#000000",
@@ -87,7 +90,7 @@ function QrCodeGenerator() {
   }
 
   return (
-    <div className={styles.generator}>
+    <div>
       <HelpToggle>
         <strong>Como funciona:</strong> digite o link que deseja codificar,
         escolha as cores e clique em &quot;Gerar QR Code&quot;. Depois, baixe a
@@ -95,29 +98,24 @@ function QrCodeGenerator() {
       </HelpToggle>
 
       <form onSubmit={handleSubmit} noValidate>
-        <label htmlFor="qr-url" className={shared.label}>
-          Link a codificar
-        </label>
-        <input
-          id="qr-url"
-          ref={inputRef}
-          type="text"
-          inputMode="url"
-          autoComplete="url"
-          placeholder="Digite o link que deseja codificar..."
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? "qr-error" : undefined}
-          className={`${shared.input} ${error ? shared.inputInvalid : ""}`}
-        />
-        {error && (
-          <p id="qr-error" role="alert" className={shared.errorText}>
-            {error}
-          </p>
-        )}
+        <Field data-invalid={Boolean(error)}>
+          <FieldLabel htmlFor="qr-url">Link a codificar</FieldLabel>
+          <Input
+            id="qr-url"
+            ref={inputRef}
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            placeholder="Digite o link que deseja codificar..."
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "qr-error" : undefined}
+          />
+          {error && <FieldError id="qr-error">{error}</FieldError>}
+        </Field>
 
-        <div className={styles.colors}>
+        <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 max-xs:grid-cols-1">
           {COLOR_FIELDS.map(({ key, label }) => (
             <ColorField
               key={key}
@@ -129,17 +127,17 @@ function QrCodeGenerator() {
           ))}
         </div>
 
-        <div className={styles.actions}>
+        <ToolActions>
           <Button type="submit">
             <QrCode />
             Gerar QR Code
           </Button>
-        </div>
+        </ToolActions>
       </form>
 
       {generated && (
         <>
-          <div className={styles.result}>
+          <div className="mt-6">
             <QrCard
               ref={cardRef}
               value={generated.value}
@@ -147,16 +145,20 @@ function QrCodeGenerator() {
             />
           </div>
 
-          <div className={styles.actions}>
-            <Button onClick={handleDownload} disabled={isDownloading}>
-              <Download />
-              {isDownloading ? "Gerando imagem..." : "Download QR Code"}
-            </Button>
+          <ToolActions>
+            <BusyButton
+              onClick={handleDownload}
+              icon={Download}
+              isBusy={isDownloading}
+              busyLabel="Gerando imagem..."
+            >
+              Download QR Code
+            </BusyButton>
             <Button variant="destructive" onClick={handleClear}>
               <Trash2 />
               Limpar
             </Button>
-          </div>
+          </ToolActions>
         </>
       )}
     </div>
