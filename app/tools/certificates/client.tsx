@@ -30,12 +30,12 @@ function formatArea(value: unknown) {
   return `${Number(value).toLocaleString("pt-BR")} m²`;
 }
 
-// "certidão 12/2026"; sem protocolo, o requerente.
+// "certidão 12/2026"; sem protocolo, o requerente e o imóvel.
 function getName(record: CertificateItem) {
   return `certidão ${
-    record.protocol_number
+    record.protocol_number && record.protocol_year
       ? `${record.protocol_number}/${record.protocol_year}`
-      : `de ${record.applicant_name}`
+      : `de ${record.applicant_name}, imóvel ${record.physical_property_id}`
   }`;
 }
 
@@ -221,11 +221,12 @@ function CertificatesPage() {
             )}
           </>
         }
-        renderSelection={(ids, clear) => (
+        renderSelection={(ids, clear, names) => (
           <>
             {features.includes("delete:certificate") && (
               <DeleteSelected
                 ids={ids}
+                names={names}
                 endpoint="/api/v1/certificates/bulk"
                 title="Excluir certidões?"
                 selection="as certidões selecionadas"

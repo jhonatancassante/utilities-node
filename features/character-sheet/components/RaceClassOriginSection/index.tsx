@@ -1,3 +1,6 @@
+import { useState } from "react";
+
+import ConfirmDialog from "@/components/ConfirmDialog";
 import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -47,7 +50,18 @@ function RaceClassOriginSection({
 }: {
   character: CharacterCreation;
 }) {
-  const { draft, actions, getFieldErrors } = character;
+  const { draft, actions, getFieldErrors, progressionSummary } = character;
+  // Classe escolhida à espera de confirmação, por apagar os níveis seguintes.
+  const [pendingClassId, setPendingClassId] = useState("");
+  const characterLevel = progressionSummary?.characterLevel ?? 1;
+
+  function handleClassChange(classId: string) {
+    if (characterLevel > 1 && classId !== draft.classId) {
+      setPendingClassId(classId);
+    } else {
+      actions.changeClass(classId);
+    }
+  }
 
   return (
     <SheetSection
@@ -80,7 +94,7 @@ function RaceClassOriginSection({
           allowEmpty={false}
           options={classOptions}
           selected={draft.classId}
-          onChange={actions.changeClass}
+          onChange={handleClassChange}
         />
         {raceAllowsOrigin(draft.raceId) &&
           ageAllowsOrigin(draft.ageBracket) && (
@@ -117,6 +131,18 @@ function RaceClassOriginSection({
       </SheetFieldGrid>
 
       <ClassSection character={character} />
+
+      <ConfirmDialog
+        open={Boolean(pendingClassId)}
+        onOpenChange={() => setPendingClassId("")}
+        title="Trocar a classe?"
+        confirmLabel="Trocar classe"
+        onConfirm={() => actions.changeClass(pendingClassId)}
+        destructive
+      >
+        O personagem está no nível {characterLevel}. Trocar a classe do 1º nível
+        apaga os níveis seguintes, com os poderes e as escolhas deles.
+      </ConfirmDialog>
     </SheetSection>
   );
 }

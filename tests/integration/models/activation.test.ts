@@ -1,3 +1,4 @@
+import { ESSENTIAL_FEATURES } from "@/configs/features.ts";
 import database from "@/infra/database.ts";
 import { ServiceError } from "@/infra/errors.ts";
 import activation from "@/models/activation.ts";
@@ -66,6 +67,23 @@ describe("models/activation.ts", () => {
       expect((await findTokenById(token.id))!.used_at).toBeNull();
       expect((await user.findOneById(createdUser.id)).features).toEqual([
         "read:activation_token",
+      ]);
+    });
+
+    test("As features avulsas dadas antes da ativação continuam", async () => {
+      const createdUser = await orchestrator.createUser();
+      await orchestrator.addFeaturesToUser(createdUser, [
+        "create:markdown_conversion",
+        "read:session",
+      ]);
+      const token = await activation.create(createdUser.id);
+
+      await activation.activate(token.id);
+
+      const activatedUser = await user.findOneById(createdUser.id);
+      expect(activatedUser.standalone_features).toEqual([
+        ...ESSENTIAL_FEATURES,
+        "create:markdown_conversion",
       ]);
     });
 

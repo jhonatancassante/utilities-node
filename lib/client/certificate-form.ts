@@ -26,6 +26,17 @@ const REQUIRED_MESSAGES: Record<string, string> = {
   year: "Informe o exercício da certidão.",
   validity_days: "Informe a validade da certidão.",
 };
+// O protocolo sai na certidão como 12/2026: um sem o outro não aparece.
+const PROTOCOL_PAIRS: Record<string, { other: string; message: string }> = {
+  protocol_number: {
+    other: "protocol_year",
+    message: "Informe também o número do protocolo.",
+  },
+  protocol_year: {
+    other: "protocol_number",
+    message: "Informe também o ano do protocolo.",
+  },
+};
 const NUMBER_RULES: Record<
   string,
   { min: number; max?: number; message: string }
@@ -60,9 +71,12 @@ export function validateCertificateForm(
   for (const name of fieldNames) {
     const text = String(form[name] ?? "").trim();
     const rule = NUMBER_RULES[name];
+    const pair = PROTOCOL_PAIRS[name];
     if (!text) {
       if (REQUIRED_MESSAGES[name]) {
         errors[name] = REQUIRED_MESSAGES[name];
+      } else if (pair && String(form[pair.other] ?? "").trim()) {
+        errors[name] = pair.message;
       }
     } else if (rule) {
       const value = Number(text);

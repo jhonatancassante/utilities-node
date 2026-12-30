@@ -1,4 +1,6 @@
+import database from "@/infra/database.ts";
 import position from "@/models/position.ts";
+import user from "@/models/user.ts";
 import orchestrator from "@/tests/orchestrator.ts";
 
 const DUPLICATED_ERROR = {
@@ -27,6 +29,20 @@ describe("models/position.ts", () => {
   });
 
   describe(".update()", () => {
+    test("O novo nome chega a quem tem o cargo, e só a eles", async () => {
+      const engineer = await position.create({ name: "Engenheiro" });
+      await position.create({ name: "Arquiteto" });
+      const holder = await createUserWithPosition("Engenheiro");
+      const other = await createUserWithPosition("Arquiteto");
+
+      await position.update(engineer.id, { name: "Engenheiro Civil" });
+
+      expect((await user.findOneById(holder.id)).position).toBe(
+        "Engenheiro Civil",
+      );
+      expect((await user.findOneById(other.id)).position).toBe("Arquiteto");
+    });
+
     test("Com dois cargos recebendo o mesmo nome ao mesmo tempo, altera um só", async () => {
       const first = await position.create({ name: "Fiscal" });
       const second = await position.create({ name: "Auditor" });
@@ -40,6 +56,22 @@ describe("models/position.ts", () => {
     });
   });
 });
+
+async function createUserWithPosition(name: string) {
+  const createdUser = await orchestrator.createUser();
+  await database.query({
+    text: `
+      UPDATE
+        users
+      SET
+        position = $2
+      WHERE
+        id = $1
+    ;`,
+    values: [createdUser.id, name],
+  });
+  return createdUser;
+}
 
 function findErrors(results: PromiseSettledResult<unknown>[]) {
   return results

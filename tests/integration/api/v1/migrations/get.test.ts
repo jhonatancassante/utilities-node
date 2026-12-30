@@ -68,6 +68,22 @@ describe("GET /api/v1/migrations", () => {
       expect(responseBody).toEqual([]);
     });
 
+    test("Com duas consultas ao mesmo tempo", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:migration",
+      ]);
+
+      const responses = await Promise.all(
+        [1, 2].map(() =>
+          fetch(`${orchestrator.API_URL}/migrations`, {
+            headers: { Cookie: `session_id=${session.token}` },
+          }),
+        ),
+      );
+
+      expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    });
+
     test("Com uma migração pendente", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "read:migration",

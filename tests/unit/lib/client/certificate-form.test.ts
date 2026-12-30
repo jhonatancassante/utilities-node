@@ -9,7 +9,7 @@ const FORM = {
   applicant_name: " Maria ",
   purpose: "Escritura",
   protocol_number: "",
-  protocol_year: "2026",
+  protocol_year: "",
   physical_property_id: "10",
   year: "2026",
   is_updated: false,
@@ -40,6 +40,22 @@ describe("lib/client/certificate-form.ts", () => {
       ).toEqual({ [name]: message });
     });
 
+    test.each([
+      [
+        { protocol_number: "12" },
+        { protocol_year: "Informe também o ano do protocolo." },
+      ],
+      [
+        { protocol_year: "2026" },
+        { protocol_number: "Informe também o número do protocolo." },
+      ],
+      [{ protocol_number: "12", protocol_year: "2026" }, {}],
+    ])("Com o protocolo %j", (protocol, errors) => {
+      expect(validateCertificateForm({ ...FORM, ...protocol }, FIELDS)).toEqual(
+        errors,
+      );
+    });
+
     test("Com um formulário válido", () => {
       expect(validateCertificateForm(FORM, FIELDS)).toEqual({});
     });
@@ -51,7 +67,7 @@ describe("lib/client/certificate-form.ts", () => {
         applicant_name: "Maria",
         purpose: "Escritura",
         protocol_number: null,
-        protocol_year: 2026,
+        protocol_year: null,
         physical_property_id: 10,
         year: 2026,
         is_updated: false,

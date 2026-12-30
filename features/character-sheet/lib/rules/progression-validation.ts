@@ -48,6 +48,8 @@ import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/cl
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
 import {
+  getBloodlineAllowedSpellIds,
+  getSpellChoicesForClass,
   getStartingGeneralPowers,
   type SelectedPowers,
 } from "./progression-selections.ts";
@@ -204,8 +206,6 @@ type LevelCharacter = ClassPowerCharacter & {
   proficiencies: string[];
 };
 
-const classPowersById = classPowers;
-
 export function getCharacterTier(characterLevel: number) {
   return (
     CHARACTER_TIERS.find(
@@ -220,6 +220,7 @@ type KnownSpellIdsInput = {
   classChoices: ClassChoicesById;
   knownSpellsByClass: Record<string, string[]>;
   selectedSchoolsByClass: Record<string, string[]>;
+  levels: readonly ProgressionLevel[];
   powerChoices: LevelPowerChoice[];
   knownSpellIds: string[];
 };
@@ -229,6 +230,7 @@ function getKnownSpellIdsAtProgression({
   classChoices,
   knownSpellsByClass,
   selectedSchoolsByClass,
+  levels,
   powerChoices,
   knownSpellIds,
 }: KnownSpellIdsInput) {
@@ -254,36 +256,8 @@ function getKnownSpellIdsAtProgression({
 
     const classPath =
       classChoices[classId]?.path || classChoices[classId]?.magicPath;
-    const selectedClassPowerChoices = powerChoices.filter(
-      (choice) => choice.classId === classId && choice.type === "class",
-    );
-    const selectedClassPowerData = selectedClassPowerChoices.map((choice) =>
-      (classPowers[classId] || []).find(({ id }) => id === choice.id),
-    );
-    let additionalKnownSpells = selectedClassPowerData.reduce(
-      (total, power) =>
-        total +
-        (power?.effect?.additionalKnownSpells || 0) +
-        (power?.effect?.learnOneDivineSpell || 0) +
-        (power?.effect?.learnOneSpell ? 1 : 0) +
-        (power?.effect?.learnSpell ? 1 : 0),
-      0,
-    );
-    const fixedSpellIds = selectedClassPowerData
-      .map((power) => power?.effect?.learnSpell)
-      .filter((spellId) => typeof spellId === "string");
-    if (classId === "arcanist") {
-      const { fixedSpellIds: bloodlineSpellIds } = getBloodlineSpellAccess(
-        classChoices,
-        getBloodlineTier(selectedClassPowerChoices.map(({ id }) => id)),
-      );
-
-      additionalKnownSpells += bloodlineSpellIds.length;
-      fixedSpellIds.push(...bloodlineSpellIds);
-    }
-    const optionSpellIds = selectedClassPowerChoices
-      .map((choice) => choice.options?.spellId)
-      .filter(Boolean) as string[];
+    const { additionalKnownSpells, fixedSpellIds, selectedSpellIds } =
+      getSpellChoicesForClass(classId, levels, classChoices);
 
     try {
       const spellProgress = getSpellcastingProgress({
@@ -297,12 +271,12 @@ function getKnownSpellIdsAtProgression({
         spellProgress.knownSpells +
           additionalKnownSpells -
           fixedSpellIds.length -
-          optionSpellIds.length,
+          selectedSpellIds.length,
       );
       result.push(
         ...(knownSpellsByClass[classId] || []).slice(0, manualSpellCount),
         ...fixedSpellIds,
-        ...optionSpellIds,
+        ...selectedSpellIds,
       );
     } catch {
       // Falta de caminho da classe ou de escola é apontada pela validação final.
@@ -1683,6 +1657,7 @@ export function validateCharacterProgression({
       classChoices,
       knownSpellsByClass,
       selectedSchoolsByClass,
+      levels,
       powerChoices,
       knownSpellIds: effectiveKnownSpellIds,
     });
@@ -1720,42 +1695,13 @@ export function validateCharacterProgression({
 
       const classPath =
         classChoices[classId]?.magicPath || classChoices[classId]?.path;
-      const selectedClassPowerChoices = powerChoices.filter(
-        (choice) => choice.classId === classId && choice.type === "class",
-      );
-      const selectedClassPowerData = selectedClassPowerChoices.map((choice) =>
-        (classPowersById[classId] || []).find(({ id }) => id === choice.id),
-      );
-      let additionalKnownSpells = selectedClassPowerData.reduce(
-        (total, power) =>
-          total +
-          (power?.effect?.additionalKnownSpells || 0) +
-          (power?.effect?.learnOneDivineSpell || 0) +
-          (power?.effect?.learnOneSpell ? 1 : 0) +
-          (power?.effect?.learnSpell ? 1 : 0),
-        0,
-      );
-      const fixedKnownSpellIds = selectedClassPowerData
-        .map((power) => power?.effect?.learnSpell)
-        .filter((spellId) => typeof spellId === "string");
-      const additionalAllowedSpellIds: string[] = [];
-      if (classId === "arcanist") {
-        const bloodlineAccess = getBloodlineSpellAccess(
-          classChoices,
-          getBloodlineTier(selectedClassPowerChoices.map(({ id }) => id)),
-        );
-
-        additionalKnownSpells += bloodlineAccess.fixedSpellIds.length;
-        fixedKnownSpellIds.push(...bloodlineAccess.fixedSpellIds);
-        additionalAllowedSpellIds.push(...bloodlineAccess.allowedSpellIds);
-      }
-      const optionKnownSpellIds = selectedClassPowerChoices
-        .map((choice) => choice.options?.spellId)
-        .filter(Boolean) as string[];
+      const { additionalKnownSpells, fixedSpellIds, selectedSpellIds } =
+        getSpellChoicesForClass(classId, levels, classChoices);
       const allKnownSpellIds = [
-        ...(knownSpellsByClass[classId] || []),
-        ...fixedKnownSpellIds,
-        ...optionKnownSpellIds,
+        // O espaço ainda vazio conta como magia faltando, e não como incompatível.
+        ...(knownSpellsByClass[classId] || []).filter(Boolean),
+        ...fixedSpellIds,
+        ...selectedSpellIds,
       ];
 
       try {
@@ -1766,7 +1712,10 @@ export function validateCharacterProgression({
           knownSpellIds: allKnownSpellIds,
           selectedSchools: selectedSchoolsByClass[classId] || [],
           additionalKnownSpells,
-          additionalAllowedSpellIds,
+          additionalAllowedSpellIds:
+            classId === "arcanist"
+              ? getBloodlineAllowedSpellIds(levels, classChoices)
+              : [],
           deityId: deity,
         });
         spellcastingResults[classId] = spellcasting;

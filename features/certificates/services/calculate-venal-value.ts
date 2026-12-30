@@ -3,6 +3,7 @@ import assessedValue from "@/models/assessed-value.ts";
 import realEstateProperty, {
   type RealEstateProperty,
 } from "@/models/real-estate-property.ts";
+import { normalizeRegistration } from "@/lib/shared/property-registration.ts";
 import { getCertificateDiscountPercentage } from "@/lib/shared/certificate-discount.ts";
 import {
   calculateSimple,
@@ -40,6 +41,16 @@ function validateRequest(physicalPropertyId: number, requestedYear: number) {
       action: "Informe um exercício entre 1 e 9999.",
     });
   }
+}
+
+// Cadastros antigos podem ter a inscrição sem os pontos, o que mudaria a ordem.
+function withRegistrationDots(property: RealEstateProperty) {
+  return {
+    ...property,
+    physical_registration: normalizeRegistration(
+      property.physical_registration,
+    ),
+  };
 }
 
 function sortPropertiesByRegistration(properties: RealEstateProperty[]) {
@@ -93,10 +104,12 @@ async function calculateVenalValue({
   }
   const annual = !isUpdated;
 
-  const property = await realEstateProperty.findOneByPhysicalPropertyIdAndYear(
-    physicalPropertyId,
-    requestedYear,
-    { annual, fallbackYear: getCurrentYear() },
+  const property = withRegistrationDots(
+    await realEstateProperty.findOneByPhysicalPropertyIdAndYear(
+      physicalPropertyId,
+      requestedYear,
+      { annual, fallbackYear: getCurrentYear() },
+    ),
   );
 
   const ctmCount = Number(property.ctm_count);
@@ -113,11 +126,13 @@ async function calculateVenalValue({
   let properties = [property];
 
   if (ctmCount > 1) {
-    const groupedProperties = await realEstateProperty.findAllByCtmAndYear(
-      property.ctm,
-      property.year,
-      annual,
-    );
+    const groupedProperties = (
+      await realEstateProperty.findAllByCtmAndYear(
+        property.ctm,
+        property.year,
+        annual,
+      )
+    ).map(withRegistrationDots);
 
     if (groupedProperties.length !== ctmCount) {
       throw new ValidationError({

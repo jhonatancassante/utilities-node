@@ -3,6 +3,7 @@
 import {
   Fragment,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -112,6 +113,8 @@ function CharacterCreator() {
   const localDraft = useLocalDraft();
   // Personagem salvo que está aberto (Salvar passa a atualizá-lo).
   const [savedId, setSavedId] = useState<string | null>(null);
+  // Ficha em texto como está na conta; `null` até a que foi aberta terminar de montar.
+  const [savedText, setSavedText] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [savedPanelOpen, setSavedPanelOpen] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
@@ -119,57 +122,64 @@ function CharacterCreator() {
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const { save: saveLocalDraft, clear: clearLocalDraft } = localDraft;
 
-  function currentSnapshotInput() {
-    return {
+  const { progressionSummary, initialMoneyState, originMoneyBonus } = character;
+  const snapshotInput = useMemo(
+    () => ({
       draft,
       progression: {
-        levels: character.progressionSummary?.levels,
-        classChoices: character.progressionSummary?.classChoices,
+        levels: progressionSummary?.levels,
+        classChoices: progressionSummary?.classChoices,
       },
-      initialMoneyState: character.initialMoneyState,
-      originMoneyBonus: character.originMoneyBonus,
-    };
+      initialMoneyState,
+      originMoneyBonus,
+    }),
+    [draft, progressionSummary, initialMoneyState, originMoneyBonus],
+  );
+  const currentText = useMemo(
+    () => JSON.stringify(snapshotInput),
+    [snapshotInput],
+  );
+
+  if (savedId && savedText === null && progressionSummary) {
+    setSavedText(currentText);
   }
 
-  // Ficha pronta e ainda não salva na conta: guarda um rascunho neste
+  const hasUnsavedChanges =
+    completed &&
+    (!savedId || (savedText !== null && savedText !== currentText));
+
+  // Ficha pronta com algo ainda não salvo na conta: guarda um rascunho neste
   // navegador para sobreviver a um recarregamento (e ao login/cadastro).
   useEffect(() => {
-    if (!completed || savedId) {
+    if (!hasUnsavedChanges) {
       return undefined;
     }
 
-    const timer = setTimeout(() => {
-      saveLocalDraft(
-        serializeCharacter({
-          draft,
-          progression: {
-            levels: character.progressionSummary?.levels,
-            classChoices: character.progressionSummary?.classChoices,
-          },
-          initialMoneyState: character.initialMoneyState,
-          originMoneyBonus: character.originMoneyBonus,
-        }),
-      );
-    }, DRAFT_SAVE_DELAY_IN_MILLISECONDS);
+    const timer = setTimeout(
+      () => saveLocalDraft(snapshotInput, savedId),
+      DRAFT_SAVE_DELAY_IN_MILLISECONDS,
+    );
 
     return () => clearTimeout(timer);
-  }, [
-    completed,
-    savedId,
-    draft,
-    character.progressionSummary,
-    character.initialMoneyState,
-    character.originMoneyBonus,
-    saveLocalDraft,
-  ]);
+  }, [hasUnsavedChanges, savedId, savedText, snapshotInput, saveLocalDraft]);
 
   function requestLevelUp(count: number) {
     setLevelUpRequest((current) => ({ id: (current?.id ?? 0) + 1, count }));
   }
 
+  // Um id novo remonta a evolução: sem isto, os níveis da ficha anterior ficariam.
+  function resetProgression() {
+    setImported((current) => ({
+      id: (current?.id ?? 0) + 1,
+      levels: [],
+      classChoices: {},
+    }));
+  }
+
   function handleCancel() {
     if (!completed) {
       actions.reset();
+      resetProgression();
     }
 
     setWizardStep("");
@@ -199,7 +209,7 @@ function CharacterCreator() {
   }
 
   function handleExport() {
-    const json = serializeCharacter(currentSnapshotInput());
+    const json = serializeCharacter(snapshotInput);
 
     downloadBlob(
       new Blob([json], { type: "application/json" }),
@@ -269,6 +279,7 @@ function CharacterCreator() {
     });
     actions.load(state);
     setSavedId(id);
+    setSavedText(null);
     setSaveState({ status: "idle" });
     setCompleted(true);
     setWizardStep("");
@@ -327,12 +338,13 @@ function CharacterCreator() {
     setSaveState({ status: "saving" });
 
     try {
-      const content = buildCharacterSnapshot(currentSnapshotInput());
+      const content = buildCharacterSnapshot(snapshotInput);
       const record = savedId
         ? await updateSavedCharacter(savedId, content)
         : await createSavedCharacter(content);
 
       setSavedId(record.id);
+      setSavedText(currentText);
       clearLocalDraft();
       await saved.refresh();
       setSaveState({ status: "saved", name: record.name });
@@ -381,7 +393,13 @@ function CharacterCreator() {
 
   function handleRestoreLocalDraft() {
     if (localDraft.stored) {
-      applySnapshot(localDraft.stored, null);
+      const { savedId: id } = localDraft;
+      applySnapshot(
+        localDraft.stored,
+        // Mudanças de um personagem salvo voltam para ele, se ainda é desta conta.
+        saved.characters.some((record) => record.id === id) ? id : null,
+      );
+      setSavedText("");
     }
   }
 
@@ -390,7 +408,7 @@ function CharacterCreator() {
     clearLocalDraft();
     setSavedId(null);
     setSaveState({ status: "idle" });
-    setImported(null);
+    resetProgression();
     setCompleted(false);
     setStartLevel(1);
     setWizardStep("basics");
@@ -647,7 +665,7 @@ function CharacterCreator() {
               items={actionItems.filter((item) => item.id !== "new")}
             />
           </Card>
-          {saveState.status === "saved" && (
+          {saveState.status === "saved" && !hasUnsavedChanges && (
             <p className="text-sm text-success" role="status">
               &quot;{saveState.name}&quot; foi salvo na sua conta.
             </p>

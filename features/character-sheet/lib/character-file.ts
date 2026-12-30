@@ -346,7 +346,7 @@ function summarize(snapshot: RulesContent) {
   };
 }
 
-type SnapshotInput = Pick<CharacterState, "draft"> &
+export type SnapshotInput = Pick<CharacterState, "draft"> &
   Partial<Omit<CharacterState, "draft" | "progression">> & {
     progression?: Partial<Progression>;
   };
@@ -533,7 +533,15 @@ function validateDraft(draft: unknown, errors: string[]) {
   );
   Object.entries(draft.knownSpellsByClass || {}).forEach(([classId, list]) => {
     checkId(errors, classIds, classId, "Classe");
-    checkIdList(errors, spellIds, list, "Magia");
+    // As magias podem ser escolhidas fora de ordem: o espaço vazio vira `null` no JSON.
+    checkIdList(
+      errors,
+      spellIds,
+      Array.isArray(list)
+        ? list.filter((id) => id !== null && id !== "")
+        : list,
+      "Magia",
+    );
   });
 
   validateEquipment(draft.equipment, errors);
@@ -728,12 +736,13 @@ export function snapshotToState(snapshot: ImportedSnapshot): CharacterState {
   };
 }
 
-export function getCharacterFileName(name: string) {
+// `ending`: o fim do nome, com a extensão.
+export function getCharacterFileName(name: string, ending = ".json") {
   const slug = String(name || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `ficha-${slug || "personagem"}.json`;
+  return `ficha-${slug || "personagem"}${ending}`;
 }

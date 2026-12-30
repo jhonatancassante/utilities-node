@@ -36,8 +36,12 @@ import {
   PROPERTY_FIELDS,
   toCertificatePayload,
   validateCertificateForm,
+  type CertificateFormValues,
 } from "@/lib/client/certificate-form.ts";
-import { formatCertificateCurrency } from "@/lib/client/certificate-format.ts";
+import {
+  formatCertificateArea,
+  formatCertificateCurrency,
+} from "@/lib/client/certificate-format.ts";
 import { showError, showSuccess, showToast } from "@/lib/client/feedback.ts";
 import { formatDate } from "@/lib/client/format.ts";
 
@@ -72,8 +76,8 @@ function focusOnMount(element: HTMLElement | null) {
 
 function getRules(name: CertificateField) {
   return {
-    validate: (value: string) =>
-      validateCertificateForm({ [name]: value }, [name])[name] ?? true,
+    validate: (value: string, form: CertificateFormValues) =>
+      validateCertificateForm({ ...form, [name]: value }, [name])[name] ?? true,
   };
 }
 
@@ -321,7 +325,10 @@ function CertificateEditor({
               <FormTextField
                 name="protocol_number"
                 label="Número do protocolo"
-                rules={getRules("protocol_number")}
+                rules={{
+                  ...getRules("protocol_number"),
+                  deps: "protocol_year",
+                }}
                 type="number"
                 min="1"
                 step="1"
@@ -332,7 +339,10 @@ function CertificateEditor({
               <FormTextField
                 name="protocol_year"
                 label="Ano do protocolo"
-                rules={getRules("protocol_year")}
+                rules={{
+                  ...getRules("protocol_year"),
+                  deps: "protocol_number",
+                }}
                 type="number"
                 min="1900"
                 max="9999"
@@ -459,8 +469,14 @@ function CertificateEditor({
                     ],
                     ["Quadra", calculation.property_block],
                     ["Lote", calculation.property_lots],
-                    ["Área do terreno", `${calculation.land_area} m²`],
-                    ["Área construída", `${calculation.built_area} m²`],
+                    [
+                      "Área do terreno",
+                      `${formatCertificateArea(calculation.land_area)} m²`,
+                    ],
+                    [
+                      "Área construída",
+                      `${formatCertificateArea(calculation.built_area)} m²`,
+                    ],
                   ]}
                 />
               </FormCard>

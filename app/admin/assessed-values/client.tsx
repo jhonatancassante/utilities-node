@@ -108,9 +108,10 @@ function AssessedValuesPage() {
         }
         renderSelection={
           features.includes("delete:assessed_value")
-            ? (ids, clear) => (
+            ? (ids, clear, names) => (
                 <DeleteSelected
                   ids={ids}
+                  names={names}
                   endpoint="/api/v1/admin/assessed-values/bulk"
                   title="Excluir valores venais?"
                   selection="os valores venais selecionados"

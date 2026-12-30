@@ -132,7 +132,7 @@ describe("POST /api/v1/admin/real-estate-properties", () => {
       expect(stored.owner_name).toBe("Proprietário de teste");
     });
 
-    test("Normalizando o CTM para o formato 12.12345.1234", async () => {
+    test("Normalizando o CTM, a inscrição física e o agrupamento", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "create:real_estate_property",
       ]);
@@ -149,12 +149,18 @@ describe("POST /api/v1/admin/real-estate-properties", () => {
             createPropertyInput({
               physical_property_id: 12348,
               ctm: "13.005.640.228",
+              physical_registration: "1300564022801",
+              grouping: "p",
             }),
           ),
         },
       );
       expect(response.status).toBe(201);
-      expect((await response.json()).ctm).toBe("13.00564.0228");
+      expect(await response.json()).toMatchObject({
+        ctm: "13.00564.0228",
+        physical_registration: "13.00564.0228.01",
+        grouping: "P",
+      });
     });
 
     test("Preenchendo a fração ideal com a área do terreno quando não informada", async () => {

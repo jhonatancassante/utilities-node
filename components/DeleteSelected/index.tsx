@@ -10,6 +10,8 @@ import { showError, showSuccess } from "@/lib/client/feedback.ts";
 
 type DeleteSelectedProps = {
   ids: string[];
+  // Os mesmos marcados, por extenso: podem estar em outra página ou pesquisa.
+  names: string[];
   // Rota que recebe `{ ids }` e exclui todos de uma vez.
   endpoint: string;
   title: string;
@@ -25,6 +27,7 @@ type DeleteSelectedProps = {
 // topo de uma lista de cartões.
 function DeleteSelected({
   ids,
+  names,
   endpoint,
   title,
   selection,
@@ -74,6 +77,17 @@ function DeleteSelected({
         destructive
       >
         Excluir {selection} ({ids.length})? Essa ação não pode ser desfeita.
+        <ul
+          className="mt-3 max-h-45 list-disc overflow-y-auto pl-5 text-left"
+          tabIndex={0}
+          aria-label="Selecionados"
+        >
+          {names.map((name, index) => (
+            <li key={index} className="first-letter:uppercase">
+              {name}
+            </li>
+          ))}
+        </ul>
       </ConfirmDialog>
     </>
   );

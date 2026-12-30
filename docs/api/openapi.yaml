@@ -832,7 +832,7 @@ paths:
         pelas mesmas validações da importação (versão do formato conhecida e ids
         existentes nos catálogos). `sources` e `summary` são recalculados no
         servidor. Fichas acima de 1 MB são recusadas. Cada conta guarda até 10
-        personagens.
+        personagens e aceita até 30 envios por hora.
       x-required-feature: create:character
       security:
         - SessionCookie: []
@@ -861,6 +861,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1810,6 +1812,7 @@ paths:
       tags: [Positions]
       operationId: updatePosition
       summary: Atualiza um cargo
+      description: O novo nome vale também para os usuários que têm o cargo. As certidões já emitidas não mudam.
       x-required-feature: update:position
       security:
         - SessionCookie: []
@@ -2820,7 +2823,8 @@ paths:
       summary: Atualiza uma certidão
       description: |
         Exige update:certificate ou update:certificate:others. Os dados do
-        imóvel e os valores calculados não mudam depois da emissão.
+        imóvel e os valores calculados não mudam depois da emissão. O número e o
+        ano do protocolo são informados juntos ou ficam os dois nulos.
       x-required-feature: update:certificate
       security:
         - SessionCookie: []

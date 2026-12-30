@@ -158,9 +158,10 @@ function RealEstatePropertiesPage() {
         }
         renderSelection={
           features.includes("delete:real_estate_property")
-            ? (ids, clear) => (
+            ? (ids, clear, names) => (
                 <DeleteSelected
                   ids={ids}
+                  names={names}
                   endpoint="/api/v1/admin/real-estate-properties/bulk"
                   title="Excluir imóveis?"
                   selection="os imóveis selecionados"

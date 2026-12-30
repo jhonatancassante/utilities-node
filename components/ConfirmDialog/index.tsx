@@ -40,7 +40,11 @@ function ConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription className="wrap-anywhere">
+          <AlertDialogDescription
+            className="wrap-anywhere"
+            // `children` pode ter uma lista, que não cabe em um parágrafo.
+            render={<div />}
+          >
             {children}
           </AlertDialogDescription>
         </AlertDialogHeader>

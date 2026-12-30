@@ -26,6 +26,8 @@ async function listPendingMigrations() {
     return await migrationRunner({
       dbClient,
       ...defaultMigrationOptions,
+      // Só lê: sem isto, a segunda consulta ao mesmo tempo daria erro.
+      noLock: true,
     });
   } finally {
     await dbClient?.end();

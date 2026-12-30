@@ -8,6 +8,7 @@ import findPage, {
   type PageQuery,
   parseIntegerParam,
 } from "@/lib/server/find-page.ts";
+import { normalizeRegistration } from "@/lib/shared/property-registration.ts";
 import {
   assertRecordId,
   type FieldRule,
@@ -53,7 +54,9 @@ export type RealEstateProperty = {
 type PropertyValues = Record<string, unknown> & {
   year?: number;
   physical_property_id?: number;
+  physical_registration?: string;
   ctm?: string;
+  grouping?: string;
   land_area?: number;
   ideal_fraction?: number | string | null;
   annual?: boolean;
@@ -148,6 +151,14 @@ function validateInput(
   });
   if (property.ctm) {
     property.ctm = formatCtm(property.ctm);
+  }
+  if (property.physical_registration) {
+    property.physical_registration = normalizeRegistration(
+      property.physical_registration,
+    );
+  }
+  if (property.grouping) {
+    property.grouping = property.grouping.toUpperCase();
   }
   return property;
 }

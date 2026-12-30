@@ -12,6 +12,12 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
       GET: [controller.canRequest("read:character"), getHandler],
       POST: [
         controller.canRequest("create:character"),
+        // Os excluídos ficam no banco: criar e excluir em série o encheria.
+        controller.limitRequests("character", {
+          limit: 30,
+          windowInSeconds: 60 * 60,
+          by: (request) => (request.context.user as User).id,
+        }),
         controller.requireJsonObjectBody({
           action: "Envie um objeto com o campo content.",
         }),

@@ -200,7 +200,11 @@ async function activate(activationTokenId: unknown) {
       });
     }
 
-    await grantInitialAccess(client, usedToken.user_id);
+    await grantInitialAccess(
+      client,
+      userToActivate.id,
+      userToActivate.features,
+    );
 
     return usedToken;
   });
@@ -258,10 +262,23 @@ async function activate(activationTokenId: unknown) {
   }
 }
 
-async function grantInitialAccess(client: DatabaseClient, userId: string) {
-  await runUpdateQuery(client, userId);
+async function grantInitialAccess(
+  client: DatabaseClient,
+  userId: string,
+  standaloneFeatures: string[],
+) {
+  // As avulsas dadas antes da ativação continuam; só a da ativação sai.
+  const features = [
+    ...new Set([...ESSENTIAL_FEATURES, ...standaloneFeatures]),
+  ].filter((feature) => feature !== "read:activation_token");
 
-  async function runUpdateQuery(client: DatabaseClient, userId: string) {
+  await runUpdateQuery(client, userId, features);
+
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    userId: string,
+    features: string[],
+  ) {
     await client.query({
       text: `
         UPDATE
@@ -273,7 +290,7 @@ async function grantInitialAccess(client: DatabaseClient, userId: string) {
         WHERE
           id = $1
       ;`,
-      values: [userId, ESSENTIAL_FEATURES, DEFAULT_ROLE_ID],
+      values: [userId, features, DEFAULT_ROLE_ID],
     });
   }
 }
@@ -288,7 +305,11 @@ async function activateUserByUserId(userId: string) {
     });
   }
 
-  await grantInitialAccess(database, userId);
+  await grantInitialAccess(
+    database,
+    userId,
+    userToActivate.standalone_features,
+  );
   return await user.findOneById(userId);
 }
 

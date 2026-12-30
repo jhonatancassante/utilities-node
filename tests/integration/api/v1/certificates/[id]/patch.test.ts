@@ -234,6 +234,65 @@ describe("PATCH /api/v1/certificates/[id]", () => {
       });
     });
 
+    test("Com o número do protocolo sem o ano", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
+        "update:certificate",
+        "read:certificate",
+      ]);
+      const record = await createCertificate(
+        { protocol_number: null, protocol_year: null },
+        user.id,
+      );
+
+      const response = await fetch(itemEndpoint(record.id), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ protocol_number: 456 }),
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "O número e o ano do protocolo devem ser informados juntos.",
+        action: "Informe os dois ou deixe os dois em branco.",
+        status_code: 400,
+      });
+    });
+
+    test("Com uma certidão antiga só com o número, altera os outros campos", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
+        "update:certificate",
+        "read:certificate",
+      ]);
+      const record = await createCertificate({}, user.id);
+      await database.query({
+        text: `
+          UPDATE
+            certificates
+          SET
+            protocol_year = NULL
+          WHERE
+            id = $1
+        ;`,
+        values: [record.id],
+      });
+
+      const response = await fetch(itemEndpoint(record.id), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ purpose: "Inventário" }),
+      });
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).purpose).toBe("Inventário");
+    });
+
     test("Com a certidão de outro usuário sem `update:certificate:others`", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "update:certificate",
