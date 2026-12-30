@@ -12,7 +12,6 @@ import Hint from "@/components/Hint";
 import Layout from "@/components/Layout";
 import PageCard from "@/components/PageCard";
 import PageHeader from "@/components/PageHeader";
-import PageSkeleton from "@/components/PageSkeleton";
 import PasswordForm, { type PasswordChange } from "@/components/PasswordForm";
 import PhotoDialog from "@/components/PhotoDialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,6 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import UserAvatar from "@/components/UserAvatar";
 import useUser from "@/hooks/use-user.ts";
@@ -53,11 +53,26 @@ function ProfilePage() {
                 : "Não foi possível carregar os dados da sua conta."}
             </ErrorAlert>
           ) : (
-            <PageSkeleton label="Carregando seus dados..." />
+            <ProfileSkeleton />
           )}
         </PageCard>
       </Container>
     </Layout>
+  );
+}
+
+// Com as medidas da página pronta, para o cartão não crescer quando os dados chegam.
+function ProfileSkeleton() {
+  return (
+    <div role="status" className="flex flex-col items-center">
+      <span className="sr-only">Carregando seus dados...</span>
+      <Skeleton className="mb-4.5 size-44 rounded-full" />
+      <Skeleton className="mb-4 h-6 w-32 rounded-full" />
+      <Skeleton className="h-11 w-48" />
+      <Skeleton className="mt-3 mb-7 h-6 w-4/5 max-sm:h-12" />
+      <Skeleton className="mb-4 h-9 w-full" />
+      <Skeleton className="h-93 w-full max-sm:h-102" />
+    </div>
   );
 }
 

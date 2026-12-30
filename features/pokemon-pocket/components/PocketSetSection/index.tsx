@@ -12,10 +12,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import PocketCard from "@/features/pokemon-pocket/components/PocketCard";
+import type { PocketFilterValues } from "@/features/pokemon-pocket/components/PocketFilters";
 import PocketProgress from "@/features/pokemon-pocket/components/PocketProgress";
 import PocketSetProgress from "@/features/pokemon-pocket/components/PocketSetProgress";
 import type { SetStatus } from "@/features/pokemon-pocket/hooks/use-pocket-collection.ts";
-import { formatSetCode } from "@/features/pokemon-pocket/lib/filters.ts";
+import {
+  filterCards,
+  formatSetCode,
+} from "@/features/pokemon-pocket/lib/filters.ts";
 import {
   getPackStats,
   getSetProgress,
@@ -27,21 +31,26 @@ const GRID_CLASS =
 
 function PocketSetSection({
   set,
-  cards,
   allCards,
+  filters,
   status,
   isLocked,
   onSelect,
   onShowMissing,
 }: {
   set: PocketSetItem;
-  cards?: PocketCardItem[];
   allCards?: PocketCardItem[];
+  filters: PocketFilterValues;
   status?: SetStatus;
   isLocked: boolean;
   onSelect: (card: PocketCardItem) => void;
   onShowMissing: (setId: string) => void;
 }) {
+  // Aqui, e não na página: cada coleção que chega refaria a lista de todas as outras.
+  const cards = useMemo(
+    () => allCards && filterCards(allCards, filters),
+    [allCards, filters],
+  );
   const packStats = useMemo(
     () => (allCards ? getPackStats(allCards, set) : []),
     [allCards, set],
