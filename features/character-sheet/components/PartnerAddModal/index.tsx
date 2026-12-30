@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 
+import SearchField from "@/components/SearchField";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import Modal from "@/components/Modal";
-import TextField from "@/components/TextField";
-import SourceBadge from "@/features/character-sheet/components/SourceBadge";
+import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
+import GuideDialog from "@/features/character-sheet/components/GuideDialog";
 import { filterOptions } from "@/features/character-sheet/components/PowerChoiceList";
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import {
   PARTNER_KIND_LABELS,
   PARTNER_LEVELS,
@@ -14,7 +16,38 @@ import {
   type Partner,
 } from "@/features/character-sheet/lib/rules/data/partners.ts";
 
-import styles from "./index.module.css";
+// Tipo, tamanho e livro do parceiro.
+export function PartnerBadges({ partner }: { partner: Partner }) {
+  return (
+    <>
+      <Badge variant="outline">
+        {PARTNER_KIND_LABELS[partner.kind]}
+        {partner.size ? ` · ${partner.size}` : ""}
+      </Badge>
+      <SourceBadge source={partner.source} />
+    </>
+  );
+}
+
+// O que o parceiro dá em cada nível, com o atual em destaque.
+export function PartnerLevels({
+  partner,
+  current,
+}: {
+  partner: Partner;
+  current?: string;
+}) {
+  return (
+    <ul className="list-disc space-y-1 pl-4.5 text-sm leading-normal">
+      {PARTNER_LEVELS.map((level) => (
+        <li key={level} className={level === current ? "font-semibold" : ""}>
+          <strong>{PARTNER_LEVEL_LABELS[level]}:</strong>{" "}
+          {partner.levels[level]}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 type PartnerAddModalProps = {
   title: string;
@@ -35,60 +68,54 @@ function PartnerAddModal({
   const visible = filterOptions(options, query);
 
   return (
-    <Modal title={title} onClose={onClose} wide>
-      <div className={styles.content}>
-        <TextField
-          label="Buscar"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Digite o nome"
-        />
-        {visible.length === 0 ? (
-          <p className={styles.empty}>Nenhuma opção encontrada.</p>
-        ) : (
-          <ul className={styles.list}>
-            {visible.map((partner) => (
-              <li key={partner.id} className={styles.item}>
-                <div className={styles.header}>
-                  <strong>{partner.name}</strong>
-                  <span className={styles.kind}>
-                    {PARTNER_KIND_LABELS[partner.kind]}
-                    {partner.size ? ` · ${partner.size}` : ""}
-                  </span>
-                  <SourceBadge source={partner.source} />
-                  <Button
-                    className={styles.add}
-                    onClick={() => {
-                      onSelect(partner.id);
-                      onClose();
-                    }}
-                    aria-label={`Adicionar ${partner.name}`}
-                  >
-                    Adicionar
-                  </Button>
-                </div>
-                {partner.description && (
-                  <p className={styles.description}>{partner.description}</p>
-                )}
+    <GuideDialog title={title} regionLabel="Opções" onClose={onClose}>
+      <SearchField
+        label="Buscar"
+        value={query}
+        onChange={setQuery}
+        placeholder="Digite o nome"
+      />
+      {visible.length === 0 ? (
+        <p className="text-muted-foreground" role="status">
+          Nenhuma opção encontrada.
+        </p>
+      ) : (
+        <ItemGroup className="gap-2">
+          {visible.map((partner) => (
+            <Item
+              key={partner.id}
+              variant="outline"
+              size="sm"
+              role="listitem"
+              className="items-start"
+            >
+              <ItemContent className="min-w-0">
+                <ItemTitle className="line-clamp-none flex-wrap">
+                  {partner.name}
+                  <PartnerBadges partner={partner} />
+                </ItemTitle>
+                {partner.description && <p>{partner.description}</p>}
                 {partner.requirementText && (
-                  <p className={styles.requirement}>
+                  <p className="text-muted-foreground">
                     Pré-requisito: {partner.requirementText}
                   </p>
                 )}
-                <ul className={styles.levels}>
-                  {PARTNER_LEVELS.map((level) => (
-                    <li key={level}>
-                      <strong>{PARTNER_LEVEL_LABELS[level]}:</strong>{" "}
-                      {partner.levels[level]}
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </Modal>
+                <PartnerLevels partner={partner} />
+              </ItemContent>
+              <Button
+                onClick={() => {
+                  onSelect(partner.id);
+                  onClose();
+                }}
+                aria-label={`Adicionar ${partner.name}`}
+              >
+                Adicionar
+              </Button>
+            </Item>
+          ))}
+        </ItemGroup>
+      )}
+    </GuideDialog>
   );
 }
 

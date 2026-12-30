@@ -1,17 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { cn } from "cn";
 
-import styles from "./index.module.css";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-function initialsOf(name: string) {
-  const parts = String(name || "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  return (parts[0]?.[0] || "?").toLocaleUpperCase("pt-BR");
-}
+const SIZES = {
+  small: "size-16 text-2xl",
+  medium: "size-24 text-3xl sm:size-28",
+};
 
 // Retrato do personagem. Se a URL não carregar, mostra a inicial do nome.
 function CharacterPortrait({
@@ -21,28 +17,25 @@ function CharacterPortrait({
 }: {
   url: string;
   name: string;
-  size?: "small" | "medium";
+  size?: keyof typeof SIZES;
 }) {
-  const [failedUrl, setFailedUrl] = useState("");
-  const showImage = Boolean(url) && failedUrl !== url;
-
   return (
-    <div
-      className={`${styles.portrait} ${size === "small" ? styles.small : ""}`}
-    >
-      {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+    <Avatar className={cn("rounded-xl after:rounded-xl", SIZES[size])}>
+      {url && (
+        <AvatarImage
           src={url}
           alt={name ? `Retrato de ${name}` : "Retrato do personagem"}
-          loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailedUrl(url)}
+          className="rounded-xl"
         />
-      ) : (
-        <span aria-hidden="true">{initialsOf(name)}</span>
       )}
-    </div>
+      <AvatarFallback
+        aria-hidden="true"
+        className="rounded-xl bg-accent text-[1em] font-bold text-primary"
+      >
+        {(name.trim()[0] || "?").toLocaleUpperCase("pt-BR")}
+      </AvatarFallback>
+    </Avatar>
   );
 }
 

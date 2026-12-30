@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { PlusIcon } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import HelpToggle from "@/components/HelpToggle";
-import FieldError from "@/components/FieldError";
+import { FieldError } from "@/components/ui/field";
+import { ItemGroup } from "@/components/ui/item";
 import NumberField from "@/components/NumberField";
 import TextField from "@/components/TextField";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
@@ -27,6 +30,7 @@ import {
   inventoryOptions,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
+  HELD_ITEM_LIMIT,
   describeEquipmentUse,
   getItemUseSlot,
 } from "@/features/character-sheet/lib/rules/equipment-use.ts";
@@ -46,11 +50,14 @@ import {
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import EquippedGear from "@/features/character-sheet/components/EquippedGear";
+import LoadMeter from "@/features/character-sheet/components/LoadMeter";
 import InventoryRow from "@/features/character-sheet/components/InventoryRow";
 import OriginEquipment from "@/features/character-sheet/components/OriginEquipment";
 import StartingEquipment from "@/features/character-sheet/components/StartingEquipment";
-import { InventoryNote } from "@/features/character-sheet/components/InventorySection";
-import styles from "./index.module.css";
+import {
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 
 type EquipmentInventoryProps = {
   value?: Partial<DraftEquipment>;
@@ -188,11 +195,12 @@ function EquipmentInventory({
     items: Array.isArray(value.items) ? value.items : [],
   };
   const selectedClass = classes[classId];
+  // A primeira linha (mãos e itens vestidos) aparece em selos.
   const useLines = describeEquipmentUse({
     load: summary,
     equipment,
     proficiencies: selectedClass?.proficiencies || [],
-  });
+  }).slice(1);
   const originEntries = useMemo(
     () => originStartingEquipment[originId] || [],
     [originId],
@@ -381,7 +389,7 @@ function EquipmentInventory({
   const handsError = getFieldErrors("hands").join(" ");
 
   return (
-    <div className={styles.inventory}>
+    <>
       <StartingEquipment
         classId={classId}
         selectedClass={selectedClass}
@@ -402,94 +410,102 @@ function EquipmentInventory({
         trainedSkillIds={trainedSkillIds}
       />
 
-      <div className={styles.addItem}>
-        <PowerChoiceList
-          label="Adicionar item do catálogo"
-          name="Adicionar item do catálogo"
-          allowEmpty={false}
-          emptyLabel="Selecione uma arma, armadura, item ou munição"
-          options={catalogOptions}
-          selected={newItem}
-          onChange={setNewItem}
-        />
-        <Button onClick={addItem} disabled={!newItem}>
-          Adicionar
-        </Button>
-      </div>
-      <div className={styles.customItem}>
-        <TextField
-          label="Item inicial ou personalizado"
-          value={customName}
-          onChange={(event) => setCustomName(event.target.value)}
-          placeholder="Ex.: ferramenta agrícola, uniforme militar..."
-        />
-        <NumberField
-          label="Espaços de carga (opcional)"
-          min="0"
-          step="0.5"
-          value={customSpaces}
-          onChange={(event) => setCustomSpaces(event.target.value)}
-          placeholder="Não definido"
-        />
-        <Button onClick={addCustomItem} disabled={!customName.trim()}>
-          Adicionar item
-        </Button>
-        <div className={styles.fullRow}>
-          <HelpToggle>
-            <p>
-              Use para registrar itens que não existam no catálogo. Se o livro
-              não definir espaços, deixe o campo em branco.
-            </p>
-          </HelpToggle>
+      <SheetSubSection as="section">
+        <h3>Itens carregados</h3>
+        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <PowerChoiceList
+            label="Adicionar item do catálogo"
+            name="Adicionar item do catálogo"
+            allowEmpty={false}
+            emptyLabel="Selecione uma arma, armadura, item ou munição"
+            options={catalogOptions}
+            selected={newItem}
+            onChange={setNewItem}
+          />
+          <Button variant="outline" onClick={addItem} disabled={!newItem}>
+            <PlusIcon />
+            Adicionar
+          </Button>
         </div>
-      </div>
-      {equipment.items.length ? (
-        <ul
-          className={styles.itemList}
-          aria-describedby={
-            getFieldErrors("inventory").length ? "inventory-error" : undefined
-          }
-        >
-          {equipment.items.map((item, index) => (
-            <InventoryRow
-              key={item.type + ":" + item.id + ":" + index}
-              item={item}
-              index={index}
-              name={getInventoryItemName(item)}
-              effectText={getEntryEffectText(item)}
-              useSlot={getItemUseSlot(item)}
-              onInUseChange={(inUse) => updateItemAt(index, { inUse })}
-              handsError={handsError}
-              materialOptions={getEntryMaterials(item).map((material) => ({
-                id: material.id,
-                name: material.name,
-                source: material.source,
-              }))}
-              materialEffectText={getMaterialEffectText(item)}
-              onMaterialChange={(materialId) =>
-                updateItemAt(index, { materialId })
-              }
-              enchantmentKind={getEntryEnchantmentKind(item)}
-              onEnchantmentsChange={(enchantmentIds) =>
-                updateItemAt(index, { enchantmentIds })
-              }
-              onQuantityChange={(quantity) =>
-                updateEquipment({
-                  items: equipment.items.map((entry, itemIndex) =>
-                    itemIndex === index ? { ...entry, quantity } : entry,
-                  ),
-                })
-              }
-              onRemove={() => removeItem(index)}
-            />
-          ))}
-        </ul>
-      ) : (
-        <InventoryNote>Nenhum item adicional no inventário.</InventoryNote>
-      )}
-      <FieldError id="inventory-error">
-        {getFieldErrors("inventory").join(" ")}
-      </FieldError>
+        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_--spacing(52)_auto]">
+          <TextField
+            label="Item inicial ou personalizado"
+            value={customName}
+            onChange={(event) => setCustomName(event.target.value)}
+            placeholder="Ex.: ferramenta agrícola, uniforme militar..."
+          />
+          <NumberField
+            label="Espaços de carga (opcional)"
+            min="0"
+            step="0.5"
+            value={customSpaces}
+            onChange={(event) => setCustomSpaces(event.target.value)}
+            placeholder="Não definido"
+          />
+          <Button
+            variant="outline"
+            onClick={addCustomItem}
+            disabled={!customName.trim()}
+          >
+            <PlusIcon />
+            Adicionar item
+          </Button>
+        </div>
+        <SheetHelper>
+          Use o item personalizado para registrar o que não existe no catálogo.
+          Se o livro não definir espaços, deixe o campo em branco.
+        </SheetHelper>
+        {equipment.items.length ? (
+          <ItemGroup
+            className="gap-2"
+            aria-describedby={
+              getFieldErrors("inventory").length ? "inventory-error" : undefined
+            }
+          >
+            {equipment.items.map((item, index) => (
+              <InventoryRow
+                key={item.type + ":" + item.id + ":" + index}
+                item={item}
+                equipped={
+                  item.type === "armor" &&
+                  [equipment.armorId, equipment.shieldId].includes(item.id)
+                }
+                name={getInventoryItemName(item)}
+                effectText={getEntryEffectText(item)}
+                useSlot={getItemUseSlot(item)}
+                onInUseChange={(inUse) => updateItemAt(index, { inUse })}
+                handsError={handsError}
+                materialOptions={getEntryMaterials(item).map((material) => ({
+                  id: material.id,
+                  name: material.name,
+                  source: material.source,
+                }))}
+                materialEffectText={getMaterialEffectText(item)}
+                onMaterialChange={(materialId) =>
+                  updateItemAt(index, { materialId })
+                }
+                enchantmentKind={getEntryEnchantmentKind(item)}
+                onEnchantmentsChange={(enchantmentIds) =>
+                  updateItemAt(index, { enchantmentIds })
+                }
+                onQuantityChange={(quantity) =>
+                  updateEquipment({
+                    items: equipment.items.map((entry, itemIndex) =>
+                      itemIndex === index ? { ...entry, quantity } : entry,
+                    ),
+                  })
+                }
+                onRemove={() => removeItem(index)}
+              />
+            ))}
+          </ItemGroup>
+        ) : (
+          <SheetHelper>Nenhum item adicional no inventário.</SheetHelper>
+        )}
+        <FieldError id="inventory-error">
+          {getFieldErrors("inventory").join(" ")}
+        </FieldError>
+      </SheetSubSection>
       <EquippedGear
         equipment={equipment}
         onChange={updateEquipment}
@@ -499,45 +515,72 @@ function EquipmentInventory({
           ...(equipment.shieldId ? getFieldErrors("hands") : []),
         ].join(" ")}
       />
-      <NumberField
-        label="Moedas carregadas (cada 1.000 ocupam 1 espaço)"
-        min="0"
-        step="1"
-        value={equipment.coins ?? 0}
-        onChange={(event) =>
-          updateEquipment({
-            coins: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-          })
-        }
-      />
-      {summary && (
-        <div className={summary.cannotCarry ? styles.warning : styles.summary}>
-          <strong>
-            Carga: {summary.carriedSpaces}/{summary.carryingCapacity} espaços
-          </strong>
-          <span>
-            Capacidade máxima: {summary.maximumCapacity} espaços · Penalidade de
-            armadura: {summary.armorPenalty}
-          </span>
-          <span>
-            Defesa dos equipamentos: +
-            {summary.armorDefense + summary.shieldDefense} · Deslocamento
-            terrestre final: {movement?.land ?? "—"} m
-          </span>
-          {useLines.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-          {summary.overloaded && (
-            <span>
-              Sobrecarregado: −5 nas perícias afetadas e −3 m de deslocamento.
-            </span>
-          )}
-          <FieldError id="equipment-load-error">
-            {getFieldErrors("load").join(" ")}
-          </FieldError>
-        </div>
-      )}
-    </div>
+      <SheetSubSection
+        as="section"
+        label="Carga"
+        error={getFieldErrors("load").join(" ")}
+        errorId="equipment-load-error"
+      >
+        <h3>Carga</h3>
+        <NumberField
+          label="Moedas carregadas (cada 1.000 ocupam 1 espaço)"
+          min="0"
+          step="1"
+          value={equipment.coins ?? 0}
+          onChange={(event) =>
+            updateEquipment({
+              coins: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
+            })
+          }
+        />
+        {summary && (
+          <>
+            <LoadMeter
+              carried={summary.carriedSpaces}
+              capacity={summary.carryingCapacity}
+              overloaded={summary.overloaded}
+            />
+            <div className="flex flex-wrap gap-1.5">
+              <Badge
+                variant={
+                  summary.heldHands > HELD_ITEM_LIMIT
+                    ? "destructive"
+                    : "secondary"
+                }
+              >
+                Mãos ocupadas: {summary.heldHands}/{HELD_ITEM_LIMIT}
+              </Badge>
+              <Badge variant="secondary">
+                Itens vestidos: {summary.wornItemCount}/{summary.wornItemLimit}
+              </Badge>
+              <Badge variant="secondary">
+                Capacidade máxima: {summary.maximumCapacity} espaços
+              </Badge>
+              <Badge variant="secondary">
+                Defesa: +{summary.armorDefense + summary.shieldDefense}
+              </Badge>
+              <Badge variant="secondary">
+                Penalidade de armadura: {summary.armorPenalty}
+              </Badge>
+              <Badge variant="secondary">
+                Deslocamento: {movement?.land ?? "—"} m
+              </Badge>
+            </div>
+            <ul className="flex flex-col gap-1 text-sm text-muted-foreground empty:hidden">
+              {summary.overloaded && (
+                <li className="text-destructive">
+                  Sobrecarregado: −5 nas perícias afetadas e −3 m de
+                  deslocamento.
+                </li>
+              )}
+              {useLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </SheetSubSection>
+    </>
   );
 }
 

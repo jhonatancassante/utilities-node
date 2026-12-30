@@ -1,3 +1,4 @@
+import { FieldDescription, FieldError } from "@/components/ui/field";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
   MAX_ENCHANTMENT_SLOTS,
@@ -8,8 +9,6 @@ import {
   validateEnchantments,
   type EnchantableKind,
 } from "@/features/character-sheet/lib/rules/enchantments.ts";
-
-import styles from "./index.module.css";
 
 type EnchantmentPickerProps = {
   kind: EnchantableKind;
@@ -63,7 +62,7 @@ function EnchantmentPicker({
   }
 
   return (
-    <div className={styles.picker}>
+    <div className="flex flex-col gap-2">
       {selectedIds.map((id, index) => (
         <PowerChoiceList
           key={`${id}:${index}`}
@@ -89,22 +88,22 @@ function EnchantmentPicker({
         />
       )}
       {selectedIds.length > 0 && (
-        <small className={styles.summary}>
+        <FieldDescription>
           Item mágico {cost.tier} ({slots}/{MAX_ENCHANTMENT_SLOTS} encantos): +{" "}
           {formatPrice(cost.price)} no preço e +{cost.craftDifficulty} na CD de
           fabricação.
-        </small>
+        </FieldDescription>
       )}
       {selectedIds.map((id) => (
-        <small key={id} className={styles.description}>
-          <strong>{getEnchantment(id)?.name}.</strong>{" "}
+        <FieldDescription key={id}>
+          <strong className="text-foreground">
+            {getEnchantment(id)?.name}.
+          </strong>{" "}
           {getEnchantment(id)?.description}
-        </small>
+        </FieldDescription>
       ))}
       {errors.map((error) => (
-        <small key={error} className={styles.error} role="alert">
-          {error}
-        </small>
+        <FieldError key={error}>{error}</FieldError>
       ))}
     </div>
   );

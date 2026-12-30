@@ -1,22 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  ArrowUp,
-  Backpack,
-  Check,
-  PawPrint,
-  Plus,
-  Shield,
-  Sparkles,
-  Users,
-  Zap,
+  ArrowUpIcon,
+  BackpackIcon,
+  CheckIcon,
+  GraduationCapIcon,
+  PawPrintIcon,
+  PlusIcon,
+  ShieldIcon,
+  SparklesIcon,
+  UsersIcon,
+  ZapIcon,
+  type LucideIcon,
 } from "lucide-react";
+import { cn } from "cn";
 
+import StatCard from "@/components/StatCard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
+import LoadMeter from "@/features/character-sheet/components/LoadMeter";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
+import SkillLegend from "@/features/character-sheet/components/SkillLegend";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
@@ -38,28 +48,29 @@ import {
 import type { PartnerSelection } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
-import styles from "./index.module.css";
-
 type SheetView = ReturnType<typeof buildSheetView>;
-
-const TABS = [
-  { id: "defense", label: "Defesa", icon: Shield },
-  { id: "powers", label: "Poderes", icon: Zap },
-  { id: "spells", label: "Magias", icon: Sparkles },
-  { id: "companion", label: "Melhor amigo", icon: PawPrint },
-  { id: "equipment", label: "Equipamento", icon: Backpack },
-];
 
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const formatScore = (score: number | null | undefined) =>
   score == null ? "—" : signed(score);
 
-function Stat({ label, value }: { label: string; value?: number | null }) {
+// Aba com ícone. No celular, só a escolhida mostra o nome.
+function IconTab({
+  value,
+  icon: Icon,
+  children,
+}: {
+  value: string;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
   return (
-    <div className={styles.stat}>
-      <span>{label}</span>
-      <strong>{value ?? "—"}</strong>
-    </div>
+    <TabsTrigger value={value} className="group/tab">
+      <Icon />
+      <span className="max-sm:group-not-data-active/tab:sr-only">
+        {children}
+      </span>
+    </TabsTrigger>
   );
 }
 
@@ -67,7 +78,7 @@ function DefenseTab({ sheet }: { sheet: SheetView }) {
   const { defense } = sheet;
 
   if (!defense) {
-    return <p className={styles.muted}>Defesa indisponível.</p>;
+    return <p className="text-muted-foreground">Defesa indisponível.</p>;
   }
 
   const parts: [label: string, value: number][] = [
@@ -78,28 +89,26 @@ function DefenseTab({ sheet }: { sheet: SheetView }) {
   ];
 
   return (
-    <div className={styles.defense}>
-      <div className={styles.defenseTotal}>
-        <strong>{defense.total}</strong>
-        <span>Defesa</span>
-      </div>
-      <ul className={styles.defenseParts}>
+    <div className="flex flex-col gap-4">
+      <dl className="divide-y">
         {parts.map(([label, value]) => (
-          <li key={label}>
-            <span>{label}</span>
-            <strong>{signed(value)}</strong>
-          </li>
+          <div key={label} className="flex justify-between gap-3 py-2">
+            <dt>{label}</dt>
+            <dd className="font-semibold tabular-nums">{signed(value)}</dd>
+          </div>
         ))}
-      </ul>
-      <p className={styles.muted}>
+        <div className="flex justify-between gap-3 py-2 text-base font-semibold text-primary">
+          <dt>Defesa</dt>
+          <dd className="tabular-nums">{defense.total}</dd>
+        </div>
+      </dl>
+      <p className="text-muted-foreground">
         Penalidade de armadura: {defense.armorPenalty}
       </p>
-      {sheet.defenseTraits?.length > 0 && (
-        <ul className={styles.defenseParts}>
+      {sheet.defenseTraits.length > 0 && (
+        <ul className="list-disc space-y-1 pl-4.5">
           {sheet.defenseTraits.map((line) => (
-            <li key={line}>
-              <span>{line}</span>
-            </li>
+            <li key={line}>{line}</li>
           ))}
         </ul>
       )}
@@ -130,12 +139,12 @@ function CompanionTab({ sheet }: { sheet: SheetView }) {
   const { companions, mascots } = sheet.trainer;
 
   return (
-    <>
+    <div className="flex flex-col gap-5">
       {companions.map((companion) => (
-        <div key={companion.id}>
-          <h3>{companion.title}</h3>
+        <div key={companion.id} className="flex flex-col gap-3">
+          <h3 className="font-semibold">{companion.title}</h3>
           {companion.lines.map((line) => (
-            <p key={line} className={styles.muted}>
+            <p key={line} className="text-muted-foreground">
               {line}
             </p>
           ))}
@@ -164,7 +173,7 @@ function CompanionTab({ sheet }: { sheet: SheetView }) {
           ]}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -207,26 +216,24 @@ function PartnersPanel({
     {
       id: "partners",
       label: "Parceiros",
-      icon: Users,
+      icon: UsersIcon,
       entries: partners,
-      isMount: false,
       empty: "Nenhum parceiro selecionado.",
     },
     {
       id: "mounts",
       label: "Montarias",
-      icon: PawPrint,
+      icon: PawPrintIcon,
       entries: mounts,
-      isMount: true,
       empty: "Nenhuma montaria selecionada.",
     },
   ];
-  const current = tabs.find((item) => item.id === selected) || tabs[0]!;
+  const isMount = selected === "mounts";
   const { draft, progressionSummary } = character;
   const entries = draft.partners || [];
   const options = onPartnersChange
     ? getAddablePartners({
-        isMount: current.isMount,
+        isMount,
         enabledSources,
         entries,
         deityId: draft.deityId || null,
@@ -234,61 +241,40 @@ function PartnersPanel({
         divineStatus: draft.divineStatus || 0,
       })
     : [];
-  const addLabel = current.isMount
-    ? "Adicionar montaria"
-    : "Adicionar parceiro";
+  const addLabel = isMount ? "Adicionar montaria" : "Adicionar parceiro";
 
   return (
-    <section className={styles.panel} aria-label="Parceiros e montarias">
-      <div
-        className={styles.tabs}
-        role="tablist"
-        aria-label="Parceiros e montarias"
-      >
-        {tabs.map((item) => (
-          <button
-            type="button"
-            role="tab"
-            key={item.id}
-            aria-selected={current.id === item.id}
-            className={
-              current.id === item.id
-                ? `${styles.tab} ${styles.tabActive}`
-                : styles.tab
-            }
-            title={item.label}
-            onClick={() => setSelected(item.id)}
-          >
-            <item.icon />
-            <span className={styles.tabLabel}>
-              {item.label} ({item.entries.length})
-            </span>
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel">
-        <CollapsibleList
-          empty={current.empty}
-          groups={[
-            {
-              id: current.id,
-              label: current.label,
-              entries: current.entries,
-            },
-          ]}
-        />
+    <Card role="region" aria-label="Parceiros e montarias">
+      <CardContent className="gap-4">
+        <Tabs value={selected} onValueChange={setSelected} className="gap-4">
+          <TabsList className="w-full" aria-label="Parceiros e montarias">
+            {tabs.map(({ id, label, icon: Icon, entries }) => (
+              <TabsTrigger key={id} value={id}>
+                <Icon />
+                {label} ({entries.length})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {tabs.map(({ id, label, entries, empty }) => (
+            <TabsContent key={id} value={id}>
+              <CollapsibleList
+                empty={empty}
+                groups={[{ id, label, entries }]}
+              />
+            </TabsContent>
+          ))}
+        </Tabs>
         {options.length > 0 && (
           <Button
-            className={styles.addPartner}
+            className="self-start"
             variant="outline"
             onClick={() => setAdding(true)}
-            aria-label={addLabel}
-            title={addLabel}
           >
-            <Plus />
+            <PlusIcon />
+            {addLabel}
           </Button>
         )}
-      </div>
+      </CardContent>
       {adding && (
         <PartnerAddModal
           title={addLabel}
@@ -299,7 +285,7 @@ function PartnersPanel({
           onClose={() => setAdding(false)}
         />
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -315,7 +301,7 @@ function EquipmentTab({
   const { equipment, money } = sheet;
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <CollapsibleList
         empty="Nenhum item."
         groups={equipment.groups.map((group) => ({
@@ -335,29 +321,32 @@ function EquipmentTab({
           })),
         }))}
       />
-      <div className={styles.equipmentFooter}>
-        {equipment.carriedSpaces !== null && (
-          <span className={equipment.overloaded ? styles.alertText : undefined}>
-            Carga: {equipment.carriedSpaces}/{equipment.carryingCapacity}{" "}
-            espaços
-            {equipment.overloaded && " — sobrecarregado"}
-          </span>
+      {equipment.carriedSpaces !== null &&
+        equipment.carryingCapacity !== null && (
+          <LoadMeter
+            carried={equipment.carriedSpaces}
+            capacity={equipment.carryingCapacity}
+            overloaded={equipment.overloaded}
+          />
         )}
-        <span className={styles.money}>
-          Dinheiro: T$ {(money ?? 0).toLocaleString("pt-BR")}
-        </span>
-      </div>
+      <p className="font-medium">
+        Dinheiro: T$ {(money ?? 0).toLocaleString("pt-BR")}
+      </p>
       {needsMoneyRoll && (
-        <div className={styles.moneyRoll}>
-          <span>
+        <Alert role="note" className="items-center sm:grid-cols-[1fr_auto]">
+          <AlertDescription className="text-foreground">
             O dinheiro inicial do 1º nível ainda não foi rolado (4d6 T$).
-          </span>
-          <Button variant="outline" onClick={onRollMoney}>
+          </AlertDescription>
+          <Button
+            variant="outline"
+            className="justify-self-start max-sm:mt-2"
+            onClick={onRollMoney}
+          >
             Rolar dinheiro inicial
           </Button>
-        </div>
+        </Alert>
       )}
-    </>
+    </div>
   );
 }
 
@@ -376,157 +365,175 @@ function CharacterSheet({
 }: CharacterSheetProps) {
   const { view, draft } = character;
   const sheet = buildSheetView(character);
-  const [tab, setTab] = useState("defense");
+  const hasCompanion = sheet.trainer.companions.length > 0;
   const [usesSkillId, setUsesSkillId] = useState<string | null>(null);
   // Em telas menores, informações e perícias viram duas abas.
-  const [mobileView, setMobileView] = useState<"info" | "skills">("info");
+  const [mobileView, setMobileView] = useState("info");
 
   return (
-    <article className={styles.sheet}>
-      <header className={styles.header}>
-        <CharacterPortrait url={sheet.imageUrl} name={draft.name} />
-        <div className={styles.identity}>
-          <h2>{sheet.name}</h2>
-          <p>{sheet.subtitle}</p>
-          <p className={styles.muted}>
-            Nível {sheet.level}
-            {sheet.experience !== null &&
-              ` (${sheet.experience.toLocaleString("pt-BR")} exp.)`}
-          </p>
-          {onLevelUp && (
-            <Button
-              className={styles.levelUp}
-              disabled={!canLevelUp(sheet.level)}
-              onClick={onLevelUp}
-            >
-              <ArrowUp />
-              <span className="max-sm:sr-only">Subir de nível</span>
-            </Button>
-          )}
-        </div>
-        <div className={styles.vitals}>
-          <Stat label="PV" value={view.summaryHitPoints} />
-          <Stat label="PM" value={view.summaryMana} />
-          <Stat label="Defesa" value={view.summaryDefense} />
-        </div>
-      </header>
-
-      <section className={styles.panel} aria-label="Atributos">
-        <ul className={styles.attributes}>
-          {ATTRIBUTE_IDS.map((id) => (
-            <li key={id}>
-              <strong>
-                {view.summaryAttributes?.[id] === undefined
-                  ? "—"
-                  : signed(view.summaryAttributes[id])}
-              </strong>
-              <span>{ATTRIBUTE_LABELS[id]}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div
-        className={styles.viewTabs}
-        role="tablist"
-        aria-label="Informações ou perícias"
-      >
-        {(
-          [
-            ["info", "Informações"],
-            ["skills", "Perícias"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            type="button"
-            role="tab"
-            key={id}
-            aria-selected={mobileView === id}
-            className={
-              mobileView === id
-                ? `${styles.viewTab} ${styles.viewTabActive}`
-                : styles.viewTab
-            }
-            onClick={() => setMobileView(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className={styles.columns}>
-        <div
-          className={`${styles.mainColumn} ${
-            mobileView === "info" ? "" : styles.hiddenOnSmall
-          }`}
-        >
-          <section className={styles.panel} aria-label="Tamanho e deslocamento">
-            <div className={styles.movement}>
-              <div>
-                <span>Tamanho</span>
-                <strong>{sheet.size}</strong>
-              </div>
-              {sheet.movement.map((row) => (
-                <div key={row.label}>
-                  <span>{row.label}</span>
-                  <strong>
-                    {row.meters} m ({row.squares} q)
-                  </strong>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {sheet.proficiencies.length > 0 && (
-            <section className={styles.panel} aria-label="Proficiências">
-              <h2 className={styles.proficienciesTitle}>Proficiências</h2>
-              <ul className={styles.proficiencies}>
-                {sheet.proficiencies.map((proficiency) => (
-                  <li key={proficiency}>{getProficiencyLabel(proficiency)}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section className={styles.panel} aria-label="Detalhes da ficha">
-            <div className={styles.tabs} role="tablist" aria-label="Seções">
-              {TABS.filter(
-                (item) =>
-                  item.id !== "companion" ||
-                  sheet.trainer.companions.length > 0,
-              ).map((item) => (
-                <button
-                  type="button"
-                  role="tab"
-                  key={item.id}
-                  aria-selected={tab === item.id}
-                  className={
-                    tab === item.id
-                      ? `${styles.tab} ${styles.tabActive}`
-                      : styles.tab
-                  }
-                  title={item.label}
-                  onClick={() => setTab(item.id)}
+    <article className="flex min-w-0 flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardContent className="flex-row items-center gap-4">
+            <CharacterPortrait url={sheet.imageUrl} name={draft.name} />
+            <div className="flex min-w-0 flex-col items-start gap-1">
+              <h2 className="text-xl font-semibold wrap-anywhere">
+                {sheet.name}
+              </h2>
+              <p>{sheet.subtitle}</p>
+              <p className="text-muted-foreground">
+                Nível {sheet.level}
+                {sheet.experience !== null &&
+                  ` (${sheet.experience.toLocaleString("pt-BR")} exp.)`}
+              </p>
+              {onLevelUp && (
+                <Button
+                  className="mt-1"
+                  disabled={!canLevelUp(sheet.level)}
+                  onClick={onLevelUp}
                 >
-                  <item.icon />
-                  <span className={styles.tabLabel}>{item.label}</span>
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel">
-              {tab === "defense" && <DefenseTab sheet={sheet} />}
-              {tab === "powers" && <PowersTab sheet={sheet} />}
-              {tab === "spells" && <SpellsTab sheet={sheet} />}
-              {tab === "companion" && <CompanionTab sheet={sheet} />}
-              {tab === "equipment" && (
-                <EquipmentTab
-                  sheet={sheet}
-                  needsMoneyRoll={needsInitialMoneyRoll(character)}
-                  onRollMoney={character.actions.rollInitialMoney}
-                />
+                  <ArrowUpIcon />
+                  Subir de nível
+                </Button>
               )}
             </div>
-          </section>
+          </CardContent>
+        </Card>
+        <div className="grid grid-cols-3 gap-3">
+          <StatCard label="PV" value={view.summaryHitPoints ?? "—"} />
+          <StatCard label="PM" value={view.summaryMana ?? "—"} />
+          <StatCard label="Defesa" value={view.summaryDefense ?? "—"} />
+        </div>
+      </div>
+
+      <Card role="region" aria-label="Atributos">
+        <CardContent>
+          <ul className="grid grid-cols-3 gap-y-4 text-center md:grid-cols-6 md:divide-x">
+            {ATTRIBUTE_IDS.map((id) => (
+              <li key={id} className="flex flex-col">
+                <strong className="text-2xl text-primary tabular-nums">
+                  {view.summaryAttributes?.[id] === undefined
+                    ? "—"
+                    : signed(view.summaryAttributes[id])}
+                </strong>
+                <span className="text-xs text-muted-foreground">
+                  {ATTRIBUTE_LABELS[id]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+
+      <Tabs
+        value={mobileView}
+        onValueChange={setMobileView}
+        className="lg:hidden"
+      >
+        <TabsList className="w-full" aria-label="Informações ou perícias">
+          <TabsTrigger value="info" aria-controls="sheet-info">
+            Informações
+          </TabsTrigger>
+          <TabsTrigger value="skills" aria-controls="sheet-skills">
+            Perícias
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <div
+          id="sheet-info"
+          className={cn(
+            "flex min-w-0 flex-col gap-4",
+            mobileView !== "info" && "max-lg:hidden",
+          )}
+        >
+          <Card role="region" aria-label="Tamanho e deslocamento">
+            <CardContent>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(--spacing(30),1fr))]">
+                {[
+                  ["Tamanho", sheet.size],
+                  ...sheet.movement.map(({ label, meters, squares }) => [
+                    label,
+                    `${meters} m (${squares} q)`,
+                  ]),
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="font-semibold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
+
+          {sheet.proficiencies.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h3>Proficiências</h3>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-wrap gap-1.5">
+                  {sheet.proficiencies.map((proficiency) => (
+                    <li key={proficiency}>
+                      <Badge variant="secondary">
+                        {getProficiencyLabel(proficiency)}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card role="region" aria-label="Detalhes da ficha">
+            <CardContent>
+              <Tabs defaultValue="defense" className="gap-4">
+                <TabsList className="w-full" aria-label="Seções">
+                  <IconTab value="defense" icon={ShieldIcon}>
+                    Defesa
+                  </IconTab>
+                  <IconTab value="powers" icon={ZapIcon}>
+                    Poderes
+                  </IconTab>
+                  <IconTab value="spells" icon={SparklesIcon}>
+                    Magias
+                  </IconTab>
+                  {hasCompanion && (
+                    <IconTab value="companion" icon={PawPrintIcon}>
+                      Melhor amigo
+                    </IconTab>
+                  )}
+                  <IconTab value="equipment" icon={BackpackIcon}>
+                    Equipamento
+                  </IconTab>
+                </TabsList>
+                <TabsContent value="defense">
+                  <DefenseTab sheet={sheet} />
+                </TabsContent>
+                <TabsContent value="powers">
+                  <PowersTab sheet={sheet} />
+                </TabsContent>
+                <TabsContent value="spells">
+                  <SpellsTab sheet={sheet} />
+                </TabsContent>
+                {hasCompanion && (
+                  <TabsContent value="companion">
+                    <CompanionTab sheet={sheet} />
+                  </TabsContent>
+                )}
+                <TabsContent value="equipment">
+                  <EquipmentTab
+                    sheet={sheet}
+                    needsMoneyRoll={needsInitialMoneyRoll(character)}
+                    onRollMoney={character.actions.rollInitialMoney}
+                  />
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
           <PartnersPanel
             sheet={sheet}
             character={character}
@@ -534,45 +541,50 @@ function CharacterSheet({
           />
         </div>
 
-        <section
-          className={`${styles.panel} ${
-            mobileView === "skills" ? "" : styles.hiddenOnSmall
-          }`}
-          aria-label="Perícias"
+        <Card
+          id="sheet-skills"
+          className={mobileView === "skills" ? "" : "max-lg:hidden"}
         >
-          <h3>Perícias</h3>
-          <ul className={styles.skills}>
-            {view.summarySkillRows.map((skill) => (
-              <li
-                key={skill.id}
-                className={skill.trained ? styles.trained : ""}
-              >
-                <button
-                  type="button"
-                  className={styles.skillButton}
-                  onClick={() =>
-                    setUsesSkillId(skills[skill.id] ? skill.id : "craft")
-                  }
-                  aria-label={`${skill.name} ${formatScore(skill.score)}, ver usos`}
-                >
-                  <span>
-                    {skill.trained && <Check />} {skill.name}
+          <CardHeader>
+            <CardTitle>
+              <h3>Perícias</h3>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="gap-3">
+            <ul className="divide-y">
+              {view.summarySkillRows.map((skill) => (
+                <li key={skill.id}>
+                  <Button
+                    variant="ghost"
+                    className={cn(
+                      "h-10 w-full justify-start gap-1.5 px-2",
+                      skill.trained
+                        ? "font-semibold"
+                        : "font-normal text-muted-foreground",
+                    )}
+                    onClick={() =>
+                      setUsesSkillId(skills[skill.id] ? skill.id : "craft")
+                    }
+                    aria-label={`${skill.name} ${formatScore(skill.score)}${skill.trained ? ", treinada" : ""}, ver usos`}
+                  >
+                    {skill.trained && <CheckIcon className="text-success" />}
+                    <span className="truncate">{skill.name}</span>
                     {skill.trainedOnly && (
-                      <span title="Exige treinamento"> ⭐</span>
+                      <GraduationCapIcon className="size-3.5" />
                     )}
                     {skills[skill.id]?.armorPenalty && (
-                      <span title="Sofre penalidade de armadura"> 🛡️</span>
+                      <ShieldIcon className="size-3.5" />
                     )}
-                  </span>
-                  <strong>{formatScore(skill.score)}</strong>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className={styles.muted}>
-            ⭐ Exige treinamento · 🛡️ Sofre penalidade de armadura
-          </p>
-        </section>
+                    <strong className="ml-auto tabular-nums">
+                      {formatScore(skill.score)}
+                    </strong>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <SkillLegend />
+          </CardContent>
+        </Card>
       </div>
 
       {usesSkillId && (

@@ -1,17 +1,19 @@
 "use client";
 
-import { useId, useState, type ComponentProps } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import type { ComponentProps } from "react";
+import { ChevronDownIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
-
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
-
-import styles from "./index.module.css";
 
 type PartnersSectionProps = {
   progress: CharacterProgressionState;
-  className?: string;
   defaultOpen?: boolean;
 };
 
@@ -20,11 +22,8 @@ type PartnersSectionProps = {
 // perícias do Ajudante, e o modal só avança sem pendências).
 function PartnersSection({
   progress,
-  className,
   defaultOpen = true,
 }: PartnersSectionProps) {
-  const bodyId = useId();
-  const [isOpen, setIsOpen] = useState(defaultOpen);
   const { draft, progression, onDevotionRestrictionChange } = progress;
   const shared: Omit<ComponentProps<typeof PartnerPicker>, "kind"> = {
     draft,
@@ -42,26 +41,25 @@ function PartnersSection({
   };
 
   return (
-    <div className={`${styles.section} ${className || ""}`}>
-      <h3 className={styles.heading}>
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-expanded={isOpen}
-          aria-controls={bodyId}
-          onClick={() => setIsOpen((current) => !current)}
+    <Collapsible defaultOpen={defaultOpen} className="rounded-lg border">
+      <h3>
+        <CollapsibleTrigger
+          render={
+            <Button
+              variant="ghost"
+              className="group min-h-11 w-full justify-between px-4 font-semibold"
+            />
+          }
         >
-          <span>Parceiros e montaria</span>
-          {isOpen ? <ChevronUp /> : <ChevronDown />}
-        </button>
+          Parceiros e montaria
+          <ChevronDownIcon className="text-muted-foreground transition-transform group-data-panel-open:rotate-180" />
+        </CollapsibleTrigger>
       </h3>
-      {isOpen && (
-        <div id={bodyId} className={styles.body}>
-          <PartnerPicker {...shared} kind="partner" />
-          <PartnerPicker {...shared} kind="mount" />
-        </div>
-      )}
-    </div>
+      <CollapsibleContent className="flex flex-col gap-5 p-4 pt-2">
+        <PartnerPicker {...shared} kind="partner" />
+        <PartnerPicker {...shared} kind="mount" />
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

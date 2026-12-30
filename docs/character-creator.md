@@ -5,7 +5,7 @@ Guia de uso, regras de uso, acessibilidade, verificação final e situação de 
 ## Como usar
 
 1. **Criar ficha**: o passo a passo tem as etapas Identidade e raça, Atributos, Origem, Divindade, Escolhas da raça, Perícias, Equipamento, Parceiros e montaria e Revisão. Etapas que não se aplicam à raça ou à idade escolhida não aparecem. A etapa só avança quando não há pendências nela; é possível voltar e refazer qualquer etapa liberada. Dá para começar em um nível maior que 1.
-2. **Ficha pronta**: abas Defesa, Poderes, Magias, Melhor amigo (só treinador) e Equipamento, perícias, parceiros e montarias, o nível com a experiência necessária e a carga com o dinheiro.
+2. **Ficha pronta**: abas Defesa, Poderes, Magias, Melhor amigo (só treinador) e Equipamento, perícias, parceiros e montarias, o nível com a experiência necessária, PV, PM e Defesa em destaque e a carga com o dinheiro. Cada poder, magia ou item abre no próprio lugar.
 3. **Evoluir**: "Subir de nível" ou "Ver e editar todos os níveis", inclusive multiclasse.
 4. **Levar a ficha**: "Exportar JSON", "Baixar PDF" (resumido, só nomes) e "Baixar PDF Completo" (com descrições).
 5. **Importar**: "Importar ficha" (ou "Importar JSON", com uma ficha aberta) aceita só o JSON exportado pela própria ferramenta.
@@ -43,7 +43,7 @@ O que uma varredura automática não cobre e continua sendo conferido à mão: o
 
 Visitante:
 
-1. Abrir `/entertainment/character-sheet`, importar um JSON e conferir o nível com a experiência, as abas e o rodapé do equipamento (carga à esquerda, dinheiro à direita).
+1. Abrir `/entertainment/character-sheet`, importar um JSON e conferir o nível com a experiência, as abas e, na aba Equipamento, a barra de carga (amarela perto do limite, vermelha quando passa) e o dinheiro.
 2. Baixar o JSON, o PDF resumido e o PDF completo.
 3. Conferir que não há botão "Salvar" e que recarregar a página mostra "Retomar" e "Descartar" (a ficha fica guardada como rascunho no navegador).
 4. "Nova" limpa o rascunho.

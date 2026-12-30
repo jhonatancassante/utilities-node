@@ -9,16 +9,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// Janela de consulta (guia de uma opção, descrição de um poder, usos de uma perícia).
+// Janela de consulta (guia de uma opção, descrição de um poder, usos de uma perícia) ou de
+// escolha de um parceiro.
 // No celular sobe de baixo da tela, ao alcance do polegar. O rodapé continua à vista
 // enquanto o texto rola.
 function GuideDialog({
   title,
+  regionLabel = "Descrição",
   children,
   footer,
   onClose,
 }: {
   title: ReactNode;
+  regionLabel?: string;
   children: ReactNode;
   footer?: ReactNode;
   onClose: () => void;
@@ -36,7 +39,7 @@ function GuideDialog({
           className="flex min-w-0 flex-col gap-5 overflow-y-auto p-4 outline-none sm:p-6"
           tabIndex={0}
           role="region"
-          aria-label="Descrição"
+          aria-label={regionLabel}
         >
           {children}
         </div>

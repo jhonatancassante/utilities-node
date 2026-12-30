@@ -1,4 +1,12 @@
-import styles from "./index.module.css";
+"use client";
+
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 
 type CollapsibleListProps = {
   groups: {
@@ -15,52 +23,48 @@ type CollapsibleListProps = {
   empty: string;
 };
 
-// Lista agrupada em que cada item abre e fecha (<details>) para mostrar a
-// descrição e as demais informações. Usada nas abas da ficha final.
+// Lista agrupada em que cada item abre e fecha para mostrar a descrição e as demais
+// informações. Usada nas abas da ficha final.
 function CollapsibleList({ groups, empty }: CollapsibleListProps) {
   const visibleGroups = groups.filter((group) => group.entries.length > 0);
 
   if (visibleGroups.length === 0) {
-    return <p className={styles.empty}>{empty}</p>;
+    return <p className="text-muted-foreground">{empty}</p>;
   }
 
   return (
-    <div className={styles.groups}>
+    <div className="flex flex-col gap-5">
       {visibleGroups.map((group) => (
-        <section className={styles.group} key={group.id}>
-          <h4>
-            {group.label} <span>({group.entries.length})</span>
-          </h4>
-          <ul className={styles.list}>
-            {group.entries.map((entry) => (
-              <li key={entry.id}>
-                <details className={styles.item}>
-                  <summary>
-                    <span className={styles.name}>{entry.name}</span>
-                    {entry.badge && (
-                      <span className={styles.badge}>{entry.badge}</span>
-                    )}
-                  </summary>
-                  <div className={styles.content}>
-                    {(entry.details || []).length > 0 && (
-                      <p className={styles.details}>
-                        {entry.details!.join(" · ")}
+        <section key={group.id} aria-label={group.label}>
+          <p className="mb-2 text-sm font-semibold">
+            {group.label}{" "}
+            <span className="font-normal text-muted-foreground">
+              ({group.entries.length})
+            </span>
+          </p>
+          <Accordion multiple className="rounded-lg border">
+            {group.entries.map(
+              ({ id, name, badge, details = [], description }) => (
+                <AccordionItem key={id} value={id} className="px-3">
+                  <AccordionTrigger className="items-center gap-2 py-2.5">
+                    <span className="min-w-0 wrap-anywhere">{name}</span>
+                    {badge && <Badge variant="secondary">{badge}</Badge>}
+                  </AccordionTrigger>
+                  <AccordionContent className="flex flex-col gap-1.5 leading-relaxed text-muted-foreground">
+                    {details.length > 0 && (
+                      <p className="font-medium text-foreground">
+                        {details.join(" · ")}
                       </p>
                     )}
-                    {entry.description ? (
-                      <p>{entry.description}</p>
-                    ) : (
-                      (entry.details || []).length === 0 && (
-                        <p className={styles.muted}>
-                          Sem descrição cadastrada.
-                        </p>
-                      )
+                    {description && <p>{description}</p>}
+                    {!description && details.length === 0 && (
+                      <p>Sem descrição cadastrada.</p>
                     )}
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
+                  </AccordionContent>
+                </AccordionItem>
+              ),
+            )}
+          </Accordion>
         </section>
       ))}
     </div>

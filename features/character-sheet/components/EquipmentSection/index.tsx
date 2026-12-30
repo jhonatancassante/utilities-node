@@ -1,3 +1,5 @@
+import { DicesIcon } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import NumberField from "@/components/NumberField";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
@@ -8,7 +10,6 @@ import SheetSection, {
   SheetHelper,
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
-import styles from "./index.module.css";
 
 type EquipmentSectionProps = {
   character: CharacterCreation;
@@ -79,15 +80,18 @@ function EquipmentSection({
             : "No 1º nível, role 4d6 e some os resultados para determinar o dinheiro inicial."}
         </SheetHelper>
         {characterLevel === 1 ? (
-          <div className={styles.actions}>
-            <Button onClick={actions.rollInitialMoney}>Rolar 4d6 T$</Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="outline" onClick={actions.rollInitialMoney}>
+              <DicesIcon />
+              Rolar 4d6 T$
+            </Button>
             {initialMoney !== null && (
-              <div className={styles.moneyResult}>
+              <div className="grid">
                 <strong>
                   Saldo inicial: T$ {initialMoney + originMoneyBonus}
                 </strong>
                 {initialMoneyDice && (
-                  <small>
+                  <small className="text-muted-foreground">
                     ({initialMoneyDice.join(" + ")})
                     {originMoneyBonus > 0 &&
                       ` + T$ ${originMoneyBonus} da origem`}

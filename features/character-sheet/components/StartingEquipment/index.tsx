@@ -10,10 +10,11 @@ import {
   toWeaponOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 
-import InventorySection, {
-  InventoryGrid,
-  InventoryNote,
-} from "@/features/character-sheet/components/InventorySection";
+import {
+  SheetFieldGrid,
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 
 type StartingEquipmentProps = {
   classId: string;
@@ -42,13 +43,14 @@ function StartingEquipment({
   wearsStartingArmor,
 }: StartingEquipmentProps) {
   return (
-    <InventorySection title="Equipamento inicial da classe">
-      <InventoryNote>
+    <SheetSubSection as="section">
+      <h3>Equipamento inicial da classe</h3>
+      <SheetHelper>
         Mochila, saco de dormir e traje de viajante são adicionados
         automaticamente. As armas e a armadura seguem as proficiências da
         classe.
-      </InventoryNote>
-      <InventoryGrid>
+      </SheetHelper>
+      <SheetFieldGrid>
         <PowerChoiceList
           label="Arma simples"
           name="Arma simples"
@@ -98,22 +100,22 @@ function StartingEquipment({
             }
           />
         )}
-      </InventoryGrid>
+      </SheetFieldGrid>
       {selectedClass?.proficiencies.includes("shields") && (
-        <InventoryNote>
+        <SheetHelper>
           Escudo leve adicionado automaticamente por sua proficiência.
-        </InventoryNote>
+        </SheetHelper>
       )}
       {classId !== "arcanist" && !wearsStartingArmor && (
-        <InventoryNote>
+        <SheetHelper>
           Sua classe não usa armaduras leves: a armadura inicial fica guardada
           na mochila.
-        </InventoryNote>
+        </SheetHelper>
       )}
       {classId === "arcanist" && (
-        <InventoryNote>Arcanistas começam sem armadura.</InventoryNote>
+        <SheetHelper>Arcanistas começam sem armadura.</SheetHelper>
       )}
-    </InventorySection>
+    </SheetSubSection>
   );
 }
 

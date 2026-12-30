@@ -1,20 +1,28 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
-import CheckboxField from "@/components/CheckboxField";
-import FieldError from "@/components/FieldError";
+import Hint from "@/components/Hint";
 import SelectField from "@/components/SelectField";
-import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
+import InlineCheckbox from "@/features/character-sheet/components/InlineCheckbox";
+import PartnerAddModal, {
+  PartnerBadges,
+  PartnerLevels,
+} from "@/features/character-sheet/components/PartnerAddModal";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import {
   getAddablePartners,
   newPartnerEntry,
 } from "@/features/character-sheet/lib/partner-options.ts";
-import SourceBadge from "@/features/character-sheet/components/SourceBadge";
+import {
+  SheetFieldGrid,
+  SheetHelper,
+} from "@/features/character-sheet/components/SheetSection";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import type {
   CharacterDraft,
@@ -22,9 +30,7 @@ import type {
   PartnerSelection,
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import {
-  PARTNER_KIND_LABELS,
   PARTNER_LEVEL_LABELS,
-  PARTNER_LEVELS,
   partners as partnerCatalog,
   type PartnerEffects,
 } from "@/features/character-sheet/lib/rules/data/partners.ts";
@@ -42,8 +48,6 @@ import {
   validatePartners,
   type ResolvedPartner,
 } from "@/features/character-sheet/lib/rules/partners.ts";
-
-import styles from "./index.module.css";
 
 const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
@@ -108,6 +112,7 @@ function PartnerPicker({
   const [showHelp, setShowHelp] = useState(false);
   const helpId = useId();
   const isMount = kind === "mount";
+  const addLabel = isMount ? "Adicionar montaria" : "Adicionar parceiro";
   const entries = useMemo(() => draft.partners || [], [draft.partners]);
   const originPartners = useMemo(
     () => draft.originPartners || {},
@@ -240,31 +245,37 @@ function PartnerPicker({
     return (
       <div
         key={`${entry.id}-${entry.fromGrant || entry.fromOrigin || "escolha"}`}
-        className={styles.item}
+        className="flex flex-col gap-3 rounded-lg border p-3"
         {...(entryError && {
           role: "group",
           "aria-label": partner.name,
           "aria-describedby": errorId,
         })}
       >
-        <div className={styles.header}>
-          <strong>{partner.name}</strong>
-          <span className={styles.kind}>
-            {PARTNER_KIND_LABELS[partner.kind]}
-            {partner.size ? ` · ${partner.size}` : ""} ·{" "}
-            {PARTNER_LEVEL_LABELS[entry.level]}
-            {fromOrigin ? " · concedido pela origem" : ""}
-            {fromGrant ? " · concedido por um poder" : ""}
-          </span>
-          <SourceBadge source={partner.source} />
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-h-9 min-w-0 flex-wrap items-center gap-1.5">
+            <strong className="mr-1">{partner.name}</strong>
+            <Badge>{PARTNER_LEVEL_LABELS[entry.level]}</Badge>
+            <PartnerBadges partner={partner} />
+            {fixed && (
+              <Badge variant="outline">
+                {fromOrigin
+                  ? "Concedido pela origem"
+                  : "Concedido por um poder"}
+              </Badge>
+            )}
+          </div>
           {!fixed && (
-            <Button
-              variant="outline"
-              onClick={() => remove(index)}
-              aria-label={`Remover ${partner.name}`}
-            >
-              Remover
-            </Button>
+            <Hint label="Remover">
+              <Button
+                variant="destructive"
+                size="icon"
+                onClick={() => remove(index)}
+                aria-label={`Remover ${partner.name}`}
+              >
+                <Trash2Icon />
+              </Button>
+            </Hint>
           )}
         </div>
         {entry.alternatives && (
@@ -286,90 +297,80 @@ function PartnerPicker({
           </SelectField>
         )}
         {partner.description && (
-          <p className={styles.description}>{partner.description}</p>
+          <p className="text-sm">{partner.description}</p>
         )}
-        <ul className={styles.levels}>
-          {PARTNER_LEVELS.map((value) => (
-            <li
-              key={value}
-              className={value === entry.level ? styles.current : ""}
-            >
-              <strong>{PARTNER_LEVEL_LABELS[value]}:</strong>{" "}
-              {partner.levels[value]}
-            </li>
-          ))}
-        </ul>
+        <PartnerLevels partner={partner} current={entry.level} />
         {choice && (
-          <div className={styles.skills}>
+          <div className="flex flex-col gap-3 text-sm">
             <span>
               Escolha {choice.count} perícia(s) (+{choice.bonus} cada):
             </span>
-            {Array.from({ length: choice.count }, (_, slot) => (
-              <SelectField
-                key={slot}
-                label={`Perícia ${slot + 1} de ${partner.name}`}
-                value={skillsChosen[slot] || ""}
-                onChange={(event) => {
-                  const next = [...skillsChosen];
+            <SheetFieldGrid>
+              {Array.from({ length: choice.count }, (_, slot) => (
+                <SelectField
+                  key={slot}
+                  label={`Perícia ${slot + 1} de ${partner.name}`}
+                  value={skillsChosen[slot] || ""}
+                  onChange={(event) => {
+                    const next = [...skillsChosen];
 
-                  next[slot] = event.target.value;
-                  patch({ skills: next.filter(Boolean) });
-                }}
-              >
-                <option value="">Selecione</option>
-                {skillOptions
-                  .filter(
-                    (skill) =>
-                      !choice.excludedSkills.includes(skill.id) &&
-                      (skill.id === skillsChosen[slot] ||
-                        !skillsChosen.includes(skill.id)),
-                  )
-                  .map((skill) => (
-                    <option key={skill.id} value={skill.id}>
-                      {skill.name}
-                    </option>
-                  ))}
-              </SelectField>
-            ))}
+                    next[slot] = event.target.value;
+                    patch({ skills: next.filter(Boolean) });
+                  }}
+                >
+                  <option value="">Selecione</option>
+                  {skillOptions
+                    .filter(
+                      (skill) =>
+                        !choice.excludedSkills.includes(skill.id) &&
+                        (skill.id === skillsChosen[slot] ||
+                          !skillsChosen.includes(skill.id)),
+                    )
+                    .map((skill) => (
+                      <option key={skill.id} value={skill.id}>
+                        {skill.name}
+                      </option>
+                    ))}
+                </SelectField>
+              ))}
+            </SheetFieldGrid>
           </div>
         )}
         {applied && (
-          <p className={styles.applied}>
+          <p className="text-sm font-semibold">
             Na ficha{partner.kind === "mount" ? " (montado)" : ""}: {applied}.
           </p>
         )}
         {partner.kind === "mount" && (
-          <CheckboxField
+          <InlineCheckbox
             checked={Boolean(entry.mounted)}
             onChange={() => patch({ mounted: !entry.mounted })}
           >
             Montado (aplica os bônus na ficha)
-          </CheckboxField>
+          </InlineCheckbox>
         )}
         {partner.kind === "mount" &&
           !fixed &&
           paladinLevel >= SACRED_MOUNT_MINIMUM_LEVEL && (
-            <CheckboxField
+            <InlineCheckbox
               checked={Boolean(entry.sacred)}
               onChange={() => update(index, { sacred: !entry.sacred })}
             >
               É a montaria sagrada do paladino (veterano; mestre no 11º nível)
-            </CheckboxField>
+            </InlineCheckbox>
           )}
         {!fixed && (
-          <CheckboxField
+          <InlineCheckbox
             checked={Boolean(entry.outsideLimit)}
             onChange={() =>
               update(index, { outsideLimit: !entry.outsideLimit })
             }
           >
             Não conta no limite de parceiros
-          </CheckboxField>
+          </InlineCheckbox>
         )}
         {fromOrigin && entry.outsideLimit && (
-          <p className={styles.description}>
-            Não conta no limite de parceiros.
-          </p>
+          <SheetHelper>Não conta no limite de parceiros.</SheetHelper>
         )}
         <FieldError id={errorId}>{entryError}</FieldError>
       </div>
@@ -377,9 +378,11 @@ function PartnerPicker({
   }
 
   return (
-    <div className={styles.picker}>
-      <div className={styles.pickerHeading}>
-        <strong>{isMount ? "Montarias" : "Parceiros"}</strong>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-1">
+        <h4 className="text-sm font-semibold">
+          {isMount ? "Montarias" : "Parceiros"}
+        </h4>
         <HelpIconButton
           expanded={showHelp}
           controls={helpId}
@@ -438,34 +441,31 @@ function PartnerPicker({
       )}
 
       {shown.length === 0 && !showOriginEntry && grantedShown.length === 0 && (
-        <p className={styles.empty}>
+        <SheetHelper>
           {isMount
             ? "Nenhuma montaria escolhida."
             : "Nenhum parceiro escolhido."}
-        </p>
+        </SheetHelper>
       )}
 
-      <div className={styles.list}>
-        {showOriginEntry && renderCard({ entry: originEntry!, index: -1 })}
-        {grantedShown.map((entry) => renderCard({ entry, index: -1 }))}
-        {shown.map(renderCard)}
-      </div>
+      {showOriginEntry && renderCard({ entry: originEntry!, index: -1 })}
+      {grantedShown.map((entry) => renderCard({ entry, index: -1 }))}
+      {shown.map(renderCard)}
       <FieldError>{listErrors.join(" ")}</FieldError>
 
       {options.length > 0 && (
         <Button
-          className={styles.addButton}
+          className="self-start"
           variant="outline"
           onClick={() => setAdding(true)}
-          aria-label={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
-          title={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
         >
-          <Plus />
+          <PlusIcon />
+          {addLabel}
         </Button>
       )}
       {adding && (
         <PartnerAddModal
-          title={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+          title={addLabel}
           options={options}
           onSelect={add}
           onClose={() => setAdding(false)}
