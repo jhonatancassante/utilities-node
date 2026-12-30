@@ -10,8 +10,8 @@ const RECORD_ID = "4b7f3a52-1c1e-4f0a-9a53-0d6f2f1c8e11";
 const routes = fs
   .readdirSync(PAGES_DIRECTORY, { encoding: "utf8", recursive: true })
   .map((file) => file.split(path.sep).join("/"))
-  .filter((file) => /\/page\.(js|tsx)$/.test(file))
-  .map((file) => `/${file.replace(/\/page\.(js|tsx)$/, "")}`);
+  .filter((file) => file.endsWith("/page.tsx"))
+  .map((file) => `/${file.replace("/page.tsx", "")}`);
 
 describe("lib/client/breadcrumb.ts", () => {
   describe(".buildBreadcrumb()", () => {

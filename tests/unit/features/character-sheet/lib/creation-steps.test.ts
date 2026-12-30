@@ -16,6 +16,7 @@ import {
   canAdvanceFrom,
   getCreationSteps,
   groupErrorsByStep,
+  mergeErrors,
 } from "@/features/character-sheet/lib/creation-steps.ts";
 import type { Issue } from "@/features/character-sheet/lib/rules/issues.ts";
 
@@ -268,6 +269,33 @@ describe("features/character-sheet/lib/creation-steps.ts", () => {
           { field: "craft-intelligenceSkills", message },
         ]).skills,
       ).toEqual([message]);
+    });
+  });
+
+  describe(".mergeErrors()", () => {
+    test("Com a evolução cobrando a classe inicial, deixa só a conta dela", () => {
+      expect(
+        mergeErrors({
+          className: "Arcanista",
+          errors: ["Escolha uma origem."],
+          spellErrors: ["Escolha 3 magias."],
+          progressionErrors: [
+            "Arcanista: Escolha 4 magias.",
+            "Escolha uma origem.",
+          ],
+        }),
+      ).toEqual(["Escolha uma origem.", "Arcanista: Escolha 4 magias."]);
+    });
+
+    test("Com a evolução cobrando só outra classe, mantém as magias iniciais", () => {
+      expect(
+        mergeErrors({
+          className: "Clérigo",
+          errors: [],
+          spellErrors: ["Escolha 3 magias."],
+          progressionErrors: ["Bardo: Escolha 3 escolas."],
+        }),
+      ).toEqual(["Escolha 3 magias.", "Bardo: Escolha 3 escolas."]);
     });
   });
 

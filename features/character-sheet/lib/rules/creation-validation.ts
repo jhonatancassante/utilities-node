@@ -113,7 +113,12 @@ export type CreationDraftInput = Partial<
     equipment?: Partial<DraftEquipment>;
   };
 
-export function validateCharacterCreation(draft: CreationDraftInput) {
+// `classIds` são todas as classes da ficha: a devoção vale para todas, como na
+// evolução. Sem ele, só a classe inicial.
+export function validateCharacterCreation(
+  draft: CreationDraftInput,
+  classIds: string[] = [draft.classId],
+) {
   const { issues, report, getErrors } = createIssues();
   // Criança não recebe origem (idades variadas); raças como o golem também não.
   const allowsOrigin = (raceId: string) =>
@@ -415,6 +420,9 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
   }
 
   const devotionClassId = getDevotionClassId(draft.classId, classes);
+  const devotionClassIds = classIds
+    .map((classId) => getDevotionClassId(classId, classes))
+    .filter(Boolean) as string[];
 
   if (
     devotionClassId === null &&
@@ -450,12 +458,14 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
   if (devotionClassId === "druid" && !draft.deityId && !draft.worshipArton) {
     report("deity", "O Druida deve escolher uma divindade ou cultuar Arton.");
   }
-  if (draft.worshipGood && devotionClassId !== "paladin") {
+  if (draft.worshipGood && !devotionClassIds.includes("paladin")) {
     report("deity", "A opção de cultuar o bem é exclusiva do Paladino.");
   }
   if (
     draft.worshipPantheon &&
-    !BROAD_DEVOTION_CLASS_IDS.pantheon.includes(devotionClassId as string)
+    !BROAD_DEVOTION_CLASS_IDS.pantheon.some((id) =>
+      devotionClassIds.includes(id),
+    )
   ) {
     report(
       "deity",
@@ -468,7 +478,7 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
   ) {
     report(
       "pantheonEnergy",
-      `Escolha a energia que o ${devotionClassId === "friar" ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
+      `Escolha a energia que o ${!devotionClassIds.includes("cleric") && devotionClassIds.includes("friar") ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
     );
   }
   if (!draft.worshipPantheon && draft.pantheonEnergy) {
@@ -483,7 +493,7 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
   report(
     draft.fundamentalist ? "fundamentalist" : "deity",
     ...validateDevotionExtras({
-      classIds: [devotionClassId].filter(Boolean) as string[],
+      classIds: devotionClassIds,
       deityId: draft.deityId,
       worshipPantheon: draft.worshipPantheon,
       worshipGood: draft.worshipGood,
@@ -705,7 +715,7 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
         deityId: draft.deityId,
         raceId: draft.raceId,
         lineage: draft.raceSelections?.lineage,
-        classIds: [devotionClassId].filter(Boolean) as string[],
+        classIds: devotionClassIds,
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
@@ -718,7 +728,7 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
 
       const requiredGrantedPowers = getRequiredGrantedPowerCount({
         deity,
-        hasTwoPowers: hasTwoGrantedPowers([devotionClassId]),
+        hasTwoPowers: hasTwoGrantedPowers(devotionClassIds),
         fundamentalist: draft.fundamentalist,
       });
       const selectedGrantedPowers = draft.deityPowers || [];
@@ -1133,5 +1143,6 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
     ],
     originBenefits: originResult.selected,
     raceChoices: raceChoiceResult,
+    devotionClassIds,
   };
 }

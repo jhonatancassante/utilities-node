@@ -28,11 +28,7 @@ describe("app", () => {
         .filter((file) => !ALLOWED_FILES.includes(path.basename(file)))
         .sort();
 
-      // A ficha de personagem ainda está em JavaScript.
-      expect(outOfPattern).toEqual([
-        path.join("entertainment", "character-sheet", "client.js"),
-        path.join("entertainment", "character-sheet", "page.js"),
-      ]);
+      expect(outOfPattern).toEqual([]);
     });
   });
 

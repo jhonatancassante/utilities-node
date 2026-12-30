@@ -149,6 +149,33 @@ export function groupErrorsByStep(
   );
 }
 
+// Junta as pendências sem repetir. A evolução confere as magias de novo, com a
+// classe na frente ("Bardo: ...") e a conta do nível atual: quando ela já cobra
+// a classe inicial, as magias iniciais não entram.
+export function mergeErrors({
+  className,
+  errors,
+  spellErrors,
+  progressionErrors,
+}: {
+  className: string | undefined;
+  errors: readonly string[];
+  spellErrors: readonly string[];
+  progressionErrors: readonly string[];
+}) {
+  const checkedByProgression = progressionErrors.some((error) =>
+    error.startsWith(`${className}: `),
+  );
+
+  return [
+    ...new Set([
+      ...errors,
+      ...(checkedByProgression ? [] : spellErrors),
+      ...progressionErrors,
+    ]),
+  ];
+}
+
 // A etapa de índice `index` só pode avançar quando nela não há pendências.
 // Na revisão, qualquer pendência (inclusive da evolução) bloqueia.
 export function canAdvanceFrom(

@@ -14,12 +14,10 @@ describe("configs/entertainment.ts", () => {
     test.each(entertainmentApps)(
       "A página $slug registra o uso no painel",
       ({ slug, href }) => {
-        const folder = path.join(process.cwd(), "app", href);
-        // A ficha de personagem ainda é `client.js`.
-        const file = fs
-          .readdirSync(folder)
-          .find((name) => /^client\.(js|tsx)$/.test(name))!;
-        const content = fs.readFileSync(path.join(folder, file), "utf8");
+        const content = fs.readFileSync(
+          path.join(process.cwd(), "app", href, "client.tsx"),
+          "utf8",
+        );
 
         expect(content).toContain(
           `useUsageTracking("entertainment", "${slug}"`,

@@ -6,6 +6,7 @@ import {
   type OriginSelections,
   type PrototypeChoice,
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.ts";
 import { KHALMYR_EXAMPLE_ASSIGNMENT } from "@/features/character-sheet/lib/rules/attributes.ts";
 import {
@@ -159,6 +160,50 @@ const devoteeDraft = (deityId: string, deityPowers: string[]) =>
 
 describe("features/character-sheet/lib/rules/creation-validation.ts", () => {
   describe(".validateCharacterCreation()", () => {
+    describe("Com multiclasse", () => {
+      const devotionErrors = (
+        classIds: string[] | undefined,
+        overrides: DraftOverrides,
+      ) =>
+        validateCharacterCreation(
+          {
+            ...validHumanDraft,
+            classId: "barbarian",
+            ...overrides,
+          },
+          classIds,
+        )
+          .issues.filter(({ field }) =>
+            ["deity", "deityPowers"].includes(field!),
+          )
+          .map(({ message }) => message);
+
+      test("Confere a divindade e os poderes concedidos com todas as classes", () => {
+        const lena = {
+          gender: "male",
+          deityId: "lena",
+          deityPowers: deities.lena!.grantedPowers.slice(0, 2),
+        };
+
+        expect(devotionErrors(["barbarian", "paladin"], lena)).toEqual([]);
+        expect(devotionErrors(undefined, lena)).toEqual([
+          "Esta divindade não permite devotos homens, exceto paladinos.",
+          "Escolha 1 poder(es) concedido(s) pela divindade.",
+        ]);
+      });
+
+      test("Aceita a forma de culto de uma classe que não é a inicial", () => {
+        for (const [classId, worship] of [
+          ["paladin", { worshipGood: true }],
+          ["cleric", { worshipPantheon: true, pantheonEnergy: "positive" }],
+          ["hermit", { worshipArton: true }],
+        ] as const) {
+          expect(devotionErrors(["barbarian", classId], worship)).toEqual([]);
+          expect(devotionErrors(undefined, worship)).toHaveLength(1);
+        }
+      });
+    });
+
     const freeDraft = {
       ...validHumanDraft,
       raceId: "dwarf",

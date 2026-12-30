@@ -653,7 +653,7 @@ function validatePowerChoice({
 
 type CharacterProgressionInput = {
   levels?: ProgressionLevel[];
-  attributes?: AttributeModifiers;
+  attributes?: AttributeModifiers | null;
   raceId?: string | null;
   raceChoices?: RaceSelections;
   gender?: string;
