@@ -91,10 +91,3 @@ export const magicPowers: Readonly<Record<string, MagicPowerRules>> =
         "Permite fabricar poções com magias conhecidas de 1º ou 2º círculo usando Ofício (alquimista).",
     },
   });
-
-export const bardMusicRules = Object.freeze({
-  requiresTrainedPerformance: true,
-  requiresMusicalInstrument: true,
-  activation: { action: "standard", manaCost: 1 },
-  range: "short",
-});

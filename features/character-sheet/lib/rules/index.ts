@@ -32,7 +32,6 @@ export {
   getMaximumSpellMana,
   calculateSpellManaCost,
   validateSpellEnhancements,
-  getMagicPowerRules,
   validateSpellCasting,
   resolveSpellcastingLoadout,
 } from "./spellcasting.ts";
@@ -41,16 +40,12 @@ export {
   getAvailableClassPowers,
   getClassPowerById,
   getArcanistFamiliarOption,
-  getBarbarianTotem,
-  getDruidAnimalCompanionType,
   getDruidWildShapeForm,
-  getHunterTrapRules,
   validateClassPowerSelection,
 } from "./class-powers.ts";
 export {
   calculateSuperiorItemCrafting,
   calculateSuperiorItemPrice,
-  getEquipmentCatalogItem,
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
   calculateEquipmentLoad,

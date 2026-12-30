@@ -11,9 +11,8 @@ export {
   barbarianTotems,
   druidAnimalCompanionTypes,
   druidWildShapeForms,
-  hunterTrapRules,
 } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
-export { magicPowers, bardMusicRules } from "./magic-powers.ts";
+export { magicPowers } from "./magic-powers.ts";
 export { deities } from "./deities.ts";
 export { generalPowers } from "./general-powers.ts";
 export { grantedPowers } from "./granted-powers.ts";

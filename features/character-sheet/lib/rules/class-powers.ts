@@ -1,9 +1,6 @@
 import {
   arcanistFamiliarOptions,
-  barbarianTotems,
-  druidAnimalCompanionTypes,
   druidWildShapeForms,
-  hunterTrapRules,
   classPowers,
   getClassPowers,
   type ClassPower,
@@ -281,28 +278,6 @@ export function getArcanistFamiliarOption(optionId: string) {
     throw new Error(`Opção de familiar inválida: ${optionId}.`);
   }
   return option;
-}
-
-export function getBarbarianTotem(totemId: string) {
-  const totem = barbarianTotems[totemId];
-
-  if (!totem) {
-    throw new Error(`Totem bárbaro inválido: ${totemId}.`);
-  }
-  return totem;
-}
-
-export function getDruidAnimalCompanionType(typeId: string) {
-  const type = druidAnimalCompanionTypes[typeId];
-
-  if (!type) {
-    throw new Error(`Tipo de companheiro animal inválido: ${typeId}.`);
-  }
-  return type;
-}
-
-export function getHunterTrapRules() {
-  return hunterTrapRules;
 }
 
 type DruidWildShapeFormInput = {

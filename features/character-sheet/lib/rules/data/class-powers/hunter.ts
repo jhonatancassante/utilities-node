@@ -254,18 +254,3 @@ export const hunterPowers: ClassPowerEntry[] = [
       "Soma Sabedoria aos PM e aprende Caminhos da Natureza como magia divina.",
   },
 ];
-
-export const hunterTrapRules = Object.freeze({
-  preparationAction: "full",
-  manaCost: 3,
-  area: "3m-square-adjacent",
-  trigger: "first-creature-entering-area",
-  visiblePreparationRevealsTrap: true,
-  hiddenTrapSearch: {
-    action: "standard",
-    skill: "investigation",
-    difficulty: "wisdom",
-  },
-  canApplyPoison: true,
-  requiresSuitableEnvironment: true,
-});

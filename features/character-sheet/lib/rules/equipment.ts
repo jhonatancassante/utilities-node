@@ -310,14 +310,6 @@ export function getCompatibleMaterials({
   );
 }
 
-export function getEquipmentCatalogItem(itemId: string) {
-  return (
-    weapons.find((item) => item.id === itemId) ||
-    armors.find((item) => item.id === itemId) ||
-    null
-  );
-}
-
 const equipmentCatalogs: Record<
   string,
   readonly { id: string; spaces: number | null }[]

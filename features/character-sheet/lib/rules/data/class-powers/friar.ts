@@ -5,8 +5,6 @@ const SANCTUARY =
   "Sacrário: criá-lo gasta uma ação padrão e 3 PM; ocupa uma esfera de 3m de raio em alcance curto e dura até o fim da cena (salvo indicação contrária). Você pode ter ativos ao mesmo tempo tantos sacrários quanto sua Sabedoria; não é possível criar um em área de outro sacrário ou com símbolo visível de outra divindade, e a criatura precisa estar inteiramente dentro da área para ser afetada. ";
 
 // Poderes de frade (Deuses de Arton, pp. 39–42).
-export const friarSanctuaryRules = SANCTUARY.trim();
-
 const power = (
   id: string,
   name: string,
