@@ -197,6 +197,7 @@ Migrations existentes na branch principal:
 | `1798385074678_add-foreign-keys.js`                              | Cria as chaves estrangeiras e os índices que faltavam e limpa o que ficou sem dono               |
 | `1798400360000_add-unique-name-to-positions.js`                  | Impede dois cargos ativos com o mesmo nome; dos repetidos, fica o mais antigo                    |
 | `1798542149216_add-level-to-roles.js`                            | Adiciona aos perfis de acesso o nível e a edição de contas do mesmo nível                        |
+| `1798602717990_grant-default-role-to-active-users.ts`            | Dá o perfil Usuário às contas ativadas que estavam sem perfil e tira das avulsas o que ele já dá |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 

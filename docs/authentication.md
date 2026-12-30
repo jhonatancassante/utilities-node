@@ -251,7 +251,7 @@ O perfil **Usuário** é criado pela migration `create-default-roles` e dado na 
 
 - As três de `ESSENTIAL_FEATURES` (`create:session`, `read:session` e `update:user`) ficam também avulsas em cada conta. Sem elas a pessoa não entra, então trocar ou retirar o perfil não pode levá-las embora.
 - Quem troca o perfil Usuário por outro deixa de ter as demais. Inclua-as no outro perfil se a pessoa ainda precisar da coleção do Pokémon e dos personagens.
-- Contas ativadas antes desse perfil continuam com as features avulsas, sem perfil.
+- Contas ativadas antes desse perfil o receberam pela migration `grant-default-role-to-active-users`, que tirou das avulsas o que ele já dá, menos as três essenciais.
 - Ao incluir uma feature em `ACTIVE_USER_FEATURES`, crie uma migration que a inclua no perfil Usuário e nas contas ativadas sem perfil.
 
 Uma conta que recebeu outro perfil antes de ser ativada continua com ele.
