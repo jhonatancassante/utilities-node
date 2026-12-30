@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type MouseEvent, type ReactNode } from "react";
 import {
   useTable,
   type RowData,
@@ -43,6 +43,12 @@ type DataTableProps<Item extends RowData> = {
   // Liga a coluna de seleção. Recebe os ids marcados, de todas as páginas, e devolve os
   // botões do que fazer com eles.
   renderSelection?: (ids: string[], clear: () => void) => ReactNode;
+  // O nome da linha para o leitor de tela, na caixa de seleção.
+  getRowLabel?: (record: Item) => string;
+  // Atalho do mouse para o que um botão da linha também faz.
+  onRowClick?: (record: Item) => void;
+  // Para os registros editados na própria tabela: a mudança não volta à primeira página.
+  keepPage?: boolean;
   // Um dos dois: a listagem do servidor ou os registros já carregados.
   server?: ReturnType<typeof usePagedRecords<Item>>;
   records?: Item[];
@@ -66,6 +72,9 @@ function DataTable<Item extends RowData>({
   emptyMessage = "Nenhum registro encontrado.",
   filters,
   renderSelection,
+  getRowLabel,
+  onRowClick,
+  keepPage = false,
   server,
   records = server?.records ?? NO_RECORDS,
   isLoading = server?.isLoading ?? false,
@@ -75,6 +84,8 @@ function DataTable<Item extends RowData>({
   const [pagination, setPagination] = useState(FIRST_PAGE);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
+  const headingId = useId();
+
   const selectedIds = Object.keys(rowSelection);
 
   const table = useTable({
@@ -83,6 +94,7 @@ function DataTable<Item extends RowData>({
     columns,
     getRowId,
     defaultColumn: {
+      cell: ({ getValue }) => (getValue() ?? "—") as ReactNode,
       sortDescFirst: false,
       sortFn: (first, second, id) =>
         compareValues(first.getValue(id), second.getValue(id)),
@@ -98,6 +110,8 @@ function DataTable<Item extends RowData>({
     manualSorting: Boolean(server),
     manualPagination: Boolean(server),
     rowCount: server?.total,
+    // O padrão da biblioteca: volta à primeira página só no que ela mesma pagina.
+    autoResetPageIndex: !server && !keepPage,
   });
 
   // Depois de um erro, as linhas que ficaram são da consulta anterior.
@@ -106,23 +120,40 @@ function DataTable<Item extends RowData>({
   const [sort] = table.state.sorting;
   const sortedColumn = sort && table.getColumn(sort.id);
 
+  function clearSelection() {
+    setRowSelection({});
+    // Os botões somem com a seleção: sem isto, o foco voltaria ao começo da página.
+    document.getElementById(headingId)?.focus({ preventScroll: true });
+  }
+
+  function handleRowClick(event: MouseEvent, record: Item) {
+    // Nem perto de um botão ou da caixa de seleção: o clique que erra por pouco não abre.
+    if (
+      !(event.target as Element).closest("td:has(a, button, [role=checkbox])")
+    ) {
+      onRowClick!(record);
+    }
+  }
+
   return (
-    <section aria-label={title}>
+    <section aria-labelledby={headingId}>
       {filters && (
         <div className="mb-5 flex gap-4 max-md:flex-col">{filters}</div>
       )}
       <div className="mb-3 flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-lg">{title}</h2>
+        <h2 id={headingId} tabIndex={-1} className="text-lg">
+          {title}
+        </h2>
         <span className="text-sm text-muted-foreground" role="status">
           {selectedIds.length > 0
-            ? `${selectedIds.length} de ${total} selecionado(s)`
+            ? `${selectedIds.length} selecionado(s), ${total} registro(s)`
             : isLoading
               ? "Carregando..."
               : !hasError && `${total} registro(s)`}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {selectedIds.length > 0 &&
-            renderSelection?.(selectedIds, () => setRowSelection({}))}
+            renderSelection?.(selectedIds, clearSelection)}
           <ColumnsMenu table={table} />
         </div>
       </div>
@@ -187,11 +218,15 @@ function DataTable<Item extends RowData>({
               <TableRow
                 key={row.id}
                 data-state={row.getIsSelected() ? "selected" : undefined}
+                className={onRowClick && "cursor-pointer"}
+                onClick={
+                  onRowClick && ((event) => handleRowClick(event, row.original))
+                }
               >
                 {renderSelection && (
                   <TableCell className="pl-4">
                     <Checkbox
-                      aria-label={`Selecionar a linha ${row.index + 1}`}
+                      aria-label={`Selecionar ${getRowLabel?.(row.original) ?? `a linha ${row.index + 1}`}`}
                       checked={row.getIsSelected()}
                       onCheckedChange={(checked) => row.toggleSelected(checked)}
                     />
@@ -203,7 +238,7 @@ function DataTable<Item extends RowData>({
                     className={cn(
                       "first:pl-4",
                       cell.column.id === "actions" &&
-                        "sticky right-0 w-0 bg-card",
+                        "sticky right-0 w-0 bg-card in-data-[state=selected]:bg-muted",
                       cell.column.columnDef.meta?.className,
                     )}
                   >
@@ -229,7 +264,7 @@ function DataTable<Item extends RowData>({
           `Ordenado por ${String(sortedColumn?.columnDef.header)}, ordem ${sort.desc ? "decrescente" : "crescente"}.`}
       </span>
       {/* Com erro, é por aqui que se tenta de novo. */}
-      {records.length > 0 && <TablePagination table={table} />}
+      {records.length > 0 && <TablePagination title={title} table={table} />}
     </section>
   );
 }

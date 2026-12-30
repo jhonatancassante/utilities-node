@@ -1,192 +1,149 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Download, Eye, FileInput, FileSpreadsheet } from "lucide-react";
+import { useRef, useState } from "react";
+import { Download, Eye, FileInput } from "lucide-react";
 
+import BusyButton from "@/components/BusyButton";
+import CsvFileFields, { NO_CSV_FILE } from "@/components/CsvFileFields";
+import DataTable from "@/components/DataTable";
+import ErrorAlert from "@/components/ErrorAlert";
 import { Button } from "@/components/ui/button";
-import DataTable from "@/components/legacy/DataTable";
-import FileDropzone from "@/components/FileDropzone";
-import useSortableData from "@/hooks/use-sortable-data.ts";
-import requestAPI, { type AssessedValueItem } from "@/lib/client/api.ts";
-import { ASSESSED_VALUE_COLUMNS } from "@/lib/client/assessed-value-columns.ts";
+import requestAPI from "@/lib/client/api.ts";
+import {
+  getAssessedValueColumns,
+  type AssessedValueRow,
+} from "@/lib/client/assessed-value-columns.ts";
 import {
   CSV_FIELDS,
   parseAssessedValuesCsv,
 } from "@/lib/client/assessed-value-csv.ts";
 import { readCsvFile } from "@/lib/client/csv-import.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { showError, showSuccess } from "@/lib/client/feedback.ts";
 import { downloadBlob } from "@/lib/client/files.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
 
-const PREVIEW_COLUMNS = ASSESSED_VALUE_COLUMNS.filter(({ key }) =>
-  ["year", "decree", "cleaning", "garbage", "rural"].includes(key),
-);
+const PREVIEW_SIZE = 5;
+const previewColumns = getAssessedValueColumns([
+  "cleaning",
+  "garbage",
+  "rural",
+]);
 
-type AssessedValueImportProps = {
-  onFeedback: (feedback: Feedback | null) => void;
-  onImported: () => Promise<void>;
-};
+function downloadTemplate() {
+  downloadBlob(
+    new Blob(["\uFEFF" + CSV_FIELDS.join(";") + "\r\n"], {
+      type: "text/csv;charset=utf-8",
+    }),
+    "modelo-valores-venais.csv",
+  );
+}
 
 // Leitura, conferência e gravação de uma planilha CSV de valores venais.
-function AssessedValueImport({
-  onFeedback,
-  onImported,
-}: AssessedValueImportProps) {
-  const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [encoding, setEncoding] = useState("UTF-8");
-  const [delimiter, setDelimiter] = useState(";");
+function AssessedValueImport({ onImported }: { onImported: () => void }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [csvFile, setCsvFile] = useState(NO_CSV_FILE);
   const [preview, setPreview] = useState<{
     records: ReturnType<typeof parseAssessedValuesCsv>;
-    fileName: string;
+    sample: AssessedValueRow[];
   } | null>(null);
+  const [error, setError] = useState("");
   const [isImporting, setIsImporting] = useState(false);
-  const previewSample = useMemo(
-    () => preview?.records.slice(0, 5) ?? [],
-    [preview],
-  );
-  const previewSort = useSortableData(previewSample);
 
-  function handleDownloadTemplate() {
-    downloadBlob(
-      new Blob(["\uFEFF" + CSV_FIELDS.join(";") + "\r\n"], {
-        type: "text/csv;charset=utf-8",
-      }),
-      "modelo-valores-venais.csv",
-    );
-  }
-
-  async function handleReadCsv() {
+  async function handleRead() {
+    setError("");
     try {
       const records = parseAssessedValuesCsv(
-        await readCsvFile(csvFile!, encoding),
-        delimiter,
+        await readCsvFile(csvFile.file!, csvFile.encoding),
+        csvFile.delimiter,
       );
-      setPreview({ records, fileName: csvFile!.name });
-      onFeedback({
-        type: "success",
-        message:
-          records.length +
-          " registro(s) lido(s) e validados. Confira a prévia antes de importar.",
+      setPreview({
+        records,
+        // A leitura garante todas as colunas da planilha.
+        sample: records.slice(0, PREVIEW_SIZE) as AssessedValueRow[],
       });
+      showSuccess(
+        `${records.length} registro(s) lido(s) e validados. Confira a prévia antes de importar.`,
+      );
     } catch (parseError) {
       setPreview(null);
-      onFeedback({ type: "error", message: (parseError as Error).message });
+      setError((parseError as Error).message);
     }
   }
 
   async function handleImport() {
-    if (!preview || !preview.records.length) {
-      return;
-    }
+    const { records } = preview!;
     setIsImporting(true);
-    onFeedback(null);
     try {
-      const importedCount = preview.records.length;
       await requestAPI("/api/v1/admin/assessed-values/bulk", {
         method: "POST",
-        body: JSON.stringify({ records: preview.records }),
+        body: JSON.stringify({ records }),
       });
+      showSuccess(`${records.length} registro(s) importado(s) com sucesso.`);
       setPreview(null);
-      setCsvFile(null);
-      await onImported();
-      onFeedback({
-        type: "success",
-        message: importedCount + " registro(s) importado(s) com sucesso.",
-      });
+      setCsvFile({ ...csvFile, file: null });
+      // O botão some com a prévia: sem isto, o foco voltaria ao começo da página.
+      headingRef.current?.focus({ preventScroll: true });
+      onImported();
     } catch (requestError) {
-      onFeedback(feedbackFromError(requestError));
+      showError(requestError);
     } finally {
       setIsImporting(false);
     }
   }
 
   return (
-    <section className={styles.importSection}>
-      <div className={styles.sectionTitle}>
+    <section
+      className="mb-8 grid grid-cols-1 gap-5 border-b pb-8"
+      aria-labelledby="assessed-import-heading"
+    >
+      <div>
+        <h2
+          ref={headingRef}
+          id="assessed-import-heading"
+          tabIndex={-1}
+          className="text-lg"
+        >
+          Importar arquivo CSV
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Leia, valide e confira os registros antes de gravá-los no banco.
+        </p>
+      </div>
+
+      <CsvFileFields
+        value={csvFile}
+        onChange={(value) => {
+          setCsvFile(value);
+          setPreview(null);
+          setError("");
+        }}
+        onError={setError}
+        disabled={isImporting}
+      />
+
+      {error && <ErrorAlert>{error}</ErrorAlert>}
+
+      {preview && (
         <div>
-          <h2>Importar arquivo CSV</h2>
-          <p>
-            Leia, valide e confira os registros antes de gravá-los no banco.
+          <DataTable
+            title="Prévia dos valores venais"
+            columns={previewColumns}
+            records={preview.sample}
+            // O mesmo ano pode se repetir: quem recusa é a API.
+            getRowId={(record) => String(preview.sample.indexOf(record))}
+          />
+          <p className="mt-3 text-sm text-muted-foreground">
+            {preview.records.length > PREVIEW_SIZE
+              ? `Exibindo os primeiros ${PREVIEW_SIZE} registros de ${preview.records.length}. `
+              : ""}
+            Todos os registros foram validados antes da importação.
           </p>
         </div>
-        <FileSpreadsheet />
-      </div>
-      <div className={styles.importControls}>
-        <div className={styles.fileField}>
-          <span className={shared.label}>Arquivo CSV</span>
-          <FileDropzone
-            label="Arraste um arquivo CSV ou clique para selecionar"
-            accept=".csv,text/csv"
-            onFiles={(files) => {
-              const file = files[0];
-              if (!file) {
-                return;
-              }
-              if (!file.name.toLowerCase().endsWith(".csv")) {
-                onFeedback({
-                  type: "error",
-                  message: "Selecione um arquivo com extensão .csv.",
-                });
-                return;
-              }
-              setCsvFile(file);
-              setPreview(null);
-              onFeedback(null);
-            }}
-          />
-          {csvFile && (
-            <div className={styles.selectedFile}>
-              <span>{csvFile.name}</span>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setCsvFile(null);
-                  setPreview(null);
-                  onFeedback(null);
-                }}
-              >
-                Limpar arquivo
-              </Button>
-            </div>
-          )}
-        </div>
-        <label>
-          <span className={shared.label}>Codificação</span>
-          <select
-            className={shared.input}
-            value={encoding}
-            onChange={(event) => {
-              setEncoding(event.target.value);
-              setPreview(null);
-            }}
-          >
-            <option value="UTF-8">UTF-8</option>
-            <option value="windows-1252">Windows-1252</option>
-            <option value="ISO-8859-1">ISO-8859-1</option>
-          </select>
-        </label>
-        <label>
-          <span className={shared.label}>Delimitador</span>
-          <select
-            className={shared.input}
-            value={delimiter}
-            onChange={(event) => {
-              setDelimiter(event.target.value);
-              setPreview(null);
-            }}
-          >
-            <option value=";">Ponto e vírgula (;)</option>
-            <option value=",">Vírgula (,)</option>
-            <option value={"\t"}>Tabulação</option>
-            <option value="|">Barra vertical (|)</option>
-          </select>
-        </label>
-      </div>
-      <div className={styles.importActions}>
+      )}
+
+      <div className="flex flex-wrap gap-3 max-sm:flex-col">
         <Button
           variant="outline"
-          onClick={handleDownloadTemplate}
+          onClick={downloadTemplate}
           disabled={isImporting}
         >
           <Download />
@@ -194,46 +151,23 @@ function AssessedValueImport({
         </Button>
         <Button
           variant="outline"
-          onClick={handleReadCsv}
-          disabled={!csvFile || isImporting}
+          onClick={handleRead}
+          disabled={!csvFile.file || isImporting}
         >
           <Eye />
           Ler e validar CSV
         </Button>
         {preview && (
-          <Button onClick={handleImport} disabled={isImporting}>
-            <FileInput />
-            {isImporting
-              ? "Importando..."
-              : "Importar " + preview.records.length + " registro(s)"}
-          </Button>
+          <BusyButton
+            icon={FileInput}
+            isBusy={isImporting}
+            busyLabel="Importando..."
+            onClick={handleImport}
+          >
+            Importar {preview.records.length} registro(s)
+          </BusyButton>
         )}
       </div>
-      {preview && (
-        <div className={styles.preview}>
-          <div className={styles.previewHeading}>
-            <strong>Prévia: {preview.fileName}</strong>
-            <span>{preview.records.length} registro(s) validados</span>
-          </div>
-          <p>
-            Os dados abaixo são uma amostra. Todos os registros foram validados
-            antes da importação.
-          </p>
-          <DataTable
-            // Linhas do CSV, ainda sem `id` nem datas: a prévia só mostra os valores.
-            records={previewSort.sortedRecords as AssessedValueItem[]}
-            columns={PREVIEW_COLUMNS}
-            getRowKey={(record, index) => String(record.id ?? index)}
-            sort={previewSort}
-            caption="Prévia dos valores venais do arquivo CSV"
-          />
-          {preview.records.length > 5 && (
-            <small>
-              Exibindo os primeiros 5 registros de {preview.records.length}.
-            </small>
-          )}
-        </div>
-      )}
     </section>
   );
 }

@@ -1,371 +1,180 @@
 "use client";
 
-import { useState } from "react";
-import ConfirmDialog from "@/components/ConfirmDialog";
-import Switch from "@/components/Switch";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { House, Plus, Trash2 } from "lucide-react";
+import { House, Plus } from "lucide-react";
+
 import AccessFallback from "@/components/AccessFallback";
-import AdminBackButton from "@/components/AdminBackButton";
-import { Button } from "@/components/ui/button";
-import DataTable from "@/components/legacy/DataTable";
-import usePagedRecords from "@/hooks/legacy/use-paged-records.ts";
-import useRowSelection from "@/hooks/use-row-selection.ts";
-import Layout from "@/components/Layout";
+import AdminShell from "@/components/AdminShell";
+import DataTable from "@/components/DataTable";
+import DeleteSelected from "@/components/DeleteSelected";
+import FilterSelect from "@/components/FilterSelect";
 import RealEstatePropertyImport from "@/components/RealEstatePropertyImport";
-import StatusMessage from "@/components/StatusMessage";
-import TableSection from "@/components/legacy/TableSection";
+import RowLink from "@/components/RowLink";
+import SearchField from "@/components/SearchField";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Switch } from "@/components/ui/switch";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
-import requestAPI, {
-  type RealEstatePropertyItem,
-  type RecordsPage,
-} from "@/lib/client/api.ts";
-import type { PropertyImportRecord } from "@/lib/client/real-estate-property-csv.ts";
-import {
-  importProperties,
-  type ImportProgress,
-} from "@/lib/client/real-estate-property-import.ts";
-import { hasAdminSectionAccess } from "@/models/authorization.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
+import usePagedRecords from "@/hooks/use-paged-records.ts";
+import type { RealEstatePropertyItem, RecordsPage } from "@/lib/client/api.ts";
+import { createColumns } from "@/lib/client/data-table.ts";
 
-const TABLE_FIELDS: [string, string][] = [
-  ["physical_property_id", "IdFisico"],
-  ["physical_registration", "InscrFisico"],
-  ["ctm", "Ctm"],
-  ["ctm_count", "CtmCount"],
-  ["grouping", "Englobamento"],
-  ["property_block", "ImovelQuadra"],
-  ["property_lots", "ImovelLotes"],
-  ["land_area", "AreaTerreno"],
-  ["built_area", "AreaEdificada"],
-  ["property_neighborhood", "ImovelBairro"],
-  ["owner_name", "Proprietario"],
-  ["promissory_buyer", "Compromissario"],
-  ["land_sector", "SetorTerreno"],
-  ["property_street", "ImovelLogradouro"],
-  ["property_number", "ImovelNumero"],
-  ["property_complement", "ImovelComplemento"],
-  ["construction_type", "TipoConstr"],
-  ["ideal_fraction", "FracaoIdeal"],
-  ["points", "Pontos"],
-];
+const column = createColumns<RealEstatePropertyItem>();
 
-type PageDialog = { message: string } & (
-  | {
-      type: "bulk-import";
-      resolve: (confirmed: boolean) => void;
-      ids?: undefined;
-    }
-  | { type: "delete"; ids: string[]; resolve?: undefined }
-);
+function getColumns(canUpdate: boolean) {
+  // Os títulos são os do arquivo CSV da importação.
+  return column.columns([
+    column.accessor("physical_property_id", { header: "IdFisico" }),
+    column.accessor("physical_registration", { header: "InscrFisico" }),
+    column.accessor("ctm", { header: "Ctm" }),
+    column.accessor("ctm_count", { header: "CtmCount" }),
+    column.accessor("grouping", { header: "Englobamento" }),
+    column.accessor("property_block", { header: "ImovelQuadra" }),
+    column.accessor("property_lots", { header: "ImovelLotes" }),
+    column.accessor("land_area", { header: "AreaTerreno" }),
+    column.accessor("built_area", { header: "AreaEdificada" }),
+    column.accessor("property_neighborhood", { header: "ImovelBairro" }),
+    column.accessor("owner_name", { header: "Proprietario" }),
+    column.accessor("promissory_buyer", { header: "Compromissario" }),
+    column.accessor("land_sector", { header: "SetorTerreno" }),
+    column.accessor("property_street", { header: "ImovelLogradouro" }),
+    column.accessor("property_number", { header: "ImovelNumero" }),
+    column.accessor("property_complement", { header: "ImovelComplemento" }),
+    column.accessor("construction_type", { header: "TipoConstr" }),
+    column.accessor("ideal_fraction", { header: "FracaoIdeal" }),
+    column.accessor("points", { header: "Pontos" }),
+    column.display({
+      id: "actions",
+      cell: ({ row: { original: record } }) => (
+        <RowLink
+          href={`/admin/real-estate-properties/${record.id}`}
+          name={`o imóvel ${record.physical_registration}`}
+          editable={canUpdate}
+        />
+      ),
+    }),
+  ]);
+}
 
 function RealEstatePropertiesPage() {
   const router = useRouter();
   const access = useAccessGate({
     checks: [adminSectionCheck("real-estate-properties")],
   });
-  const { user } = access;
-  const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const selection = useRowSelection();
-  const [search, setSearch] = useState("");
-  const [yearFilter, setYearFilter] = useState(
-    String(new Date().getFullYear()),
-  );
-  const [updatedFilter, setUpdatedFilter] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [dialog, setDialog] = useState<PageDialog | null>(null);
-  const canCreate = user?.features?.includes("create:real_estate_property");
-  const canUpdate = user?.features?.includes("update:real_estate_property");
-  const canDelete = user?.features?.includes("delete:real_estate_property");
+  const [importCount, setImportCount] = useState(0);
 
   const table = usePagedRecords<
     RealEstatePropertyItem,
     RecordsPage<RealEstatePropertyItem> & { years: number[] }
   >(
     "/api/v1/admin/real-estate-properties",
-    { search, year: yearFilter, annual: !updatedFilter },
-    {
-      enabled:
-        Boolean(user) && hasAdminSectionAccess(user, "real-estate-properties"),
-    },
+    { search: "", year: String(new Date().getFullYear()), annual: "true" },
+    { enabled: access.state === "allowed" },
   );
-  const { pagination, years = [] } = table;
-  const shownFeedback =
-    feedback ?? (table.error ? feedbackFromError(table.error) : null);
+  const { filters, setFilter } = table;
 
-  async function reloadRecords() {
-    selection.clear();
-    await table.reload();
-  }
-
-  async function handleBulkImport(
-    records: PropertyImportRecord[],
-    onProgress: (progress: ImportProgress) => void,
-  ) {
-    setIsSaving(true);
-    setFeedback(null);
-    try {
-      const imported = await importProperties(records, {
-        onProgress,
-        confirmOverwrite: (message) =>
-          new Promise((resolve) => {
-            setDialog({
-              type: "bulk-import",
-              resolve,
-              message: message + "\n\nDeseja continuar?",
-            });
-          }),
-      });
-      if (imported) {
-        await reloadRecords();
-        setFeedback({
-          type: "success",
-          message: records.length + " imóvel(is) importado(s) com sucesso.",
-        });
-      }
-      return imported;
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-      return false;
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  async function handleDelete(ids: string[]) {
-    if (!ids.length) {
-      return;
-    }
-    setDialog({
-      type: "delete",
-      ids,
-      message:
-        "Excluir os imóveis selecionados (" +
-        ids.length +
-        ")? Essa ação não pode ser desfeita.",
-    });
-  }
-
-  async function confirmDialog() {
-    const currentDialog = dialog;
-    if (!currentDialog) {
-      return;
-    }
-    setDialog(null);
-
-    if (currentDialog.type === "bulk-import") {
-      currentDialog.resolve(true);
-      return;
-    }
-
-    const ids = currentDialog.ids;
-    setIsDeleting(true);
-    setFeedback(null);
-    try {
-      if (ids.length === 1) {
-        await requestAPI(
-          "/api/v1/admin/real-estate-properties/" + encodeURIComponent(ids[0]!),
-          { method: "DELETE" },
-        );
-      } else {
-        await requestAPI("/api/v1/admin/real-estate-properties/bulk", {
-          method: "DELETE",
-          body: JSON.stringify({ ids }),
-        });
-      }
-      await reloadRecords();
-      setFeedback({
-        type: "success",
-        message: ids.length + " imóvel(is) excluído(s) com sucesso.",
-      });
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-    } finally {
-      setIsDeleting(false);
-    }
-  }
+  const canUpdate = Boolean(
+    access.user?.features.includes("update:real_estate_property"),
+  );
+  const columns = useMemo(() => getColumns(canUpdate), [canUpdate]);
 
   if (access.state !== "allowed") {
     return <AccessFallback access={access} />;
   }
 
+  const { features } = access.user;
+  const canCreate = features.includes("create:real_estate_property");
+  // O ano escolhido fica na lista mesmo sem imóveis.
+  const years = new Set([Number(filters.year), ...(table.data?.years ?? [])]);
+
   return (
-    <>
-      <Layout>
-        <main
-          id="content"
-          tabIndex={-1}
-          className={shared.container + " " + shared.containerUltraWide}
-        >
-          <section
-            className={
-              shared.card + " " + shared.cardUltraWide + " " + styles.card
-            }
-          >
-            <AdminBackButton />
-            <header className={styles.header}>
-              <div className={shared.icon} aria-hidden="true">
-                <House />
-              </div>
-              <span className={shared.badge}>ADMINISTRAÇÃO</span>
-              <h1>Imóveis</h1>
-              <p>
-                Consulte, cadastre e mantenha os dados cadastrais dos imóveis
-                utilizados na emissão das certidões de valor venal.
-              </p>
-            </header>
-            {shownFeedback && (
-              <div className={styles.feedback}>
-                <StatusMessage
-                  type={
-                    shownFeedback.type === "success"
-                      ? "success"
-                      : "inline-error"
-                  }
-                  name={shownFeedback.name}
-                  action={shownFeedback.action}
-                >
-                  {shownFeedback.message}
-                </StatusMessage>
-              </div>
-            )}
-            {canCreate && (
-              <RealEstatePropertyImport
-                isSaving={isSaving}
-                onSubmit={handleBulkImport}
-              />
-            )}
-            <div className={styles.toolbar}>
-              <div className={styles.toolbarFilters}>
-                <label className={styles.searchField}>
-                  <span className={shared.label}>
-                    Pesquisar por ID ou cadastro
-                  </span>
-                  <input
-                    className={shared.input}
-                    type="search"
-                    value={search}
-                    onChange={(event) => {
-                      setSearch(event.target.value);
-                      pagination.resetPage();
-                    }}
-                    placeholder="ID, inscrição física ou CTM..."
-                  />
-                </label>
-                <label className={styles.filterField}>
-                  <span className={shared.label}>Ano</span>
-                  <select
-                    className={shared.input}
-                    value={yearFilter}
-                    onChange={(event) => {
-                      setYearFilter(event.target.value);
-                      pagination.resetPage();
-                    }}
-                  >
-                    {!years.includes(Number(yearFilter)) && (
-                      <option value={yearFilter}>{yearFilter}</option>
-                    )}
-                    {years.map((year) => (
-                      <option key={year} value={year}>
-                        {year}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className={styles.switchField}>
-                  <span className={shared.label}>Atualizado</span>
-                  <Switch
-                    checked={updatedFilter}
-                    onChange={(event) => {
-                      setUpdatedFilter(event.target.checked);
-                      pagination.resetPage();
-                    }}
-                  />
-                </label>
-              </div>
-              {canCreate && (
-                <div className={styles.toolbarActions}>
-                  <button
-                    type="button"
-                    className={styles.linkButton}
-                    onClick={() =>
-                      router.push("/admin/real-estate-properties/new")
-                    }
-                  >
-                    <Plus /> Novo imóvel
-                  </button>
-                </div>
-              )}
-            </div>
-            <TableSection
-              title="Imóveis cadastrados"
-              countLabel={table.total + " registro(s)"}
-              actions={
-                canDelete &&
-                selection.selectedIds.length > 0 && (
-                  <Button
-                    variant="destructive"
-                    onClick={() => handleDelete(selection.selectedIds)}
-                    disabled={isDeleting}
-                  >
-                    <Trash2 />
-                    {isDeleting
-                      ? "Excluindo..."
-                      : "Excluir selecionados (" +
-                        selection.selectedIds.length +
-                        ")"}
-                  </Button>
-                )
-              }
-            >
-              <DataTable
-                records={table.records}
-                loading={table.isLoading}
-                loadingMessage="Carregando imóveis..."
-                emptyMessage="Nenhum imóvel encontrado."
-                columns={TABLE_FIELDS.map(([key, label]) => ({ key, label }))}
-                sort={table.sort}
-                pagination={pagination}
-                caption="Cadastros de imóveis"
-                selection={canDelete ? selection : null}
-                getSelectionLabel={(record) =>
-                  "Selecionar imóvel " + record.physical_registration
-                }
-                renderActions={(record) => (
-                  <DataTable.RowAction
-                    href={
-                      "/admin/real-estate-properties/" +
-                      encodeURIComponent(record.id)
-                    }
-                    editable={canUpdate}
-                  />
-                )}
-              />
-            </TableSection>
-          </section>
-        </main>
-      </Layout>
-      {dialog && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => {
-            dialog.resolve?.(false);
-            setDialog(null);
+    <AdminShell
+      icon={House}
+      title="Imóveis"
+      intro="Consulte, cadastre e mantenha os dados cadastrais dos imóveis utilizados na emissão das certidões de valor venal."
+    >
+      {canCreate && (
+        <RealEstatePropertyImport
+          onImported={() => {
+            setImportCount((count) => count + 1);
+            table.reload();
           }}
-          title={
-            dialog.type === "delete" ? "Excluir imóveis?" : "Importar imóveis?"
-          }
-          confirmLabel={dialog.type === "delete" ? "Excluir" : "Importar"}
-          onConfirm={confirmDialog}
-          destructive={dialog.type === "delete"}
-        >
-          {dialog.message}
-        </ConfirmDialog>
+        />
       )}
-    </>
+
+      <DataTable
+        // A importação troca os imóveis: os marcados podem não existir mais.
+        key={importCount}
+        title="Imóveis cadastrados"
+        columns={columns}
+        server={table}
+        emptyMessage="Nenhum imóvel encontrado."
+        getRowLabel={(record) => `o imóvel ${record.physical_registration}`}
+        filters={
+          <>
+            <SearchField
+              label="Pesquisar por ID ou cadastro"
+              placeholder="ID, inscrição física ou CTM"
+              value={filters.search!}
+              onChange={(value) => setFilter("search", value)}
+            />
+            <div className="w-32 shrink-0 max-md:w-full">
+              <FilterSelect
+                label="Ano"
+                options={[...years]
+                  .sort((first, second) => second - first)
+                  .map((year) => ({
+                    value: String(year),
+                    label: String(year),
+                  }))}
+                value={filters.year!}
+                onChange={(value) => setFilter("year", value)}
+              />
+            </div>
+            <Field
+              orientation="horizontal"
+              className="h-9 w-auto shrink-0 self-end max-md:self-start"
+            >
+              <Switch
+                id="only-updated"
+                checked={filters.annual === "false"}
+                onCheckedChange={(checked) =>
+                  setFilter("annual", String(!checked))
+                }
+              />
+              <FieldLabel htmlFor="only-updated">Só atualizados</FieldLabel>
+            </Field>
+            {canCreate && (
+              <Button
+                className="self-end max-md:w-full"
+                onClick={() => router.push("/admin/real-estate-properties/new")}
+              >
+                <Plus />
+                Novo imóvel
+              </Button>
+            )}
+          </>
+        }
+        renderSelection={
+          features.includes("delete:real_estate_property")
+            ? (ids, clear) => (
+                <DeleteSelected
+                  ids={ids}
+                  endpoint="/api/v1/admin/real-estate-properties/bulk"
+                  title="Excluir imóveis?"
+                  selection="os imóveis selecionados"
+                  result="imóvel(is) excluído(s)"
+                  onDeleted={() => {
+                    clear();
+                    table.reload();
+                  }}
+                />
+              )
+            : undefined
+        }
+      />
+    </AdminShell>
   );
 }
 

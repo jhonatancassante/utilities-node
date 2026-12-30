@@ -1,68 +1,83 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Switch from "@/components/Switch";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, FileInput, TriangleAlert } from "lucide-react";
 import useSWR from "swr";
-import {
-  Eye,
-  FileInput,
-  FileSpreadsheet,
-  LoaderCircle,
-  TriangleAlert,
-} from "lucide-react";
+
+import BusyButton from "@/components/BusyButton";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import CsvFileFields, { NO_CSV_FILE } from "@/components/CsvFileFields";
+import ErrorAlert from "@/components/ErrorAlert";
+import StatCard from "@/components/StatCard";
+import SwitchField from "@/components/SwitchField";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import FileDropzone from "@/components/FileDropzone";
-import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Progress, ProgressLabel } from "@/components/ui/progress";
 import requestAPI, {
   type APIError,
   type RealEstatePropertyItem,
   type RecordsPage,
 } from "@/lib/client/api.ts";
 import { readCsvFile } from "@/lib/client/csv-import.ts";
+import { showError, showSuccess } from "@/lib/client/feedback.ts";
 import {
   parsePropertiesCsv,
   type PropertyImportRecord,
 } from "@/lib/client/real-estate-property-csv.ts";
 import getGroupingIssues from "@/lib/client/real-estate-property-grouping.ts";
-import type { ImportProgress } from "@/lib/client/real-estate-property-import.ts";
 import {
   deleteRealEstatePropertyImportDraft,
   getRealEstatePropertyImportDraft,
   saveRealEstatePropertyImportDraft,
 } from "@/lib/client/real-estate-property-import-draft.ts";
+import {
+  importProperties,
+  type ImportProgress,
+} from "@/lib/client/real-estate-property-import.ts";
 
-type RealEstatePropertyImportProps = {
-  onSubmit: (
-    records: PropertyImportRecord[],
-    onProgress: (progress: ImportProgress) => void,
-  ) => Promise<boolean>;
-  isSaving: boolean;
-};
-
-// `ctm` entre as propriedades conhecidas: é por ele que getGroupingIssues agrupa.
 type Registry = RecordsPage<RealEstatePropertyItem> & {
   latest_exercise: number | null;
 };
 
-function RealEstatePropertyImport({
-  onSubmit,
-  isSaving,
-}: RealEstatePropertyImportProps) {
+function describeProgress(progress: ImportProgress | null) {
+  if (!progress) {
+    return { value: 0, text: "Preparando a importação..." };
+  }
+  if (progress.stage === "finalizing") {
+    return {
+      value: 100,
+      text: "Finalizando a importação e gravando os imóveis...",
+    };
+  }
+  const { current, total } = progress;
+  return {
+    value: ((current - 1) / total) * 100,
+    text: `Enviando lote ${current} de ${total}...`,
+  };
+}
+
+// Leitura, conferência e gravação da planilha CSV do cadastro imobiliário.
+function RealEstatePropertyImport({ onImported }: { onImported: () => void }) {
   const router = useRouter();
-  const [file, setFile] = useState<File | null>(null);
+  const yearId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [csvFile, setCsvFile] = useState(NO_CSV_FILE);
   const [year, setYear] = useState(String(new Date().getFullYear()));
-  const [encoding, setEncoding] = useState("UTF-8");
-  const [delimiter, setDelimiter] = useState(";");
   // `null` enquanto a pessoa não escolhe: vale o padrão do ano informado.
   const [updatedChoice, setUpdatedChoice] = useState<boolean | null>(null);
   const [records, setRecords] = useState<PropertyImportRecord[] | null>(null);
-  const [groupingIssues, setGroupingIssues] = useState<
-    ReturnType<typeof getGroupingIssues<PropertyImportRecord>>
-  >([]);
+  const [issueCount, setIssueCount] = useState(0);
   const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
+  // A pergunta antes de sobrescrever; `resolve` leva a resposta à importação.
+  const [question, setQuestion] = useState<{
+    message: string;
+    resolve: (confirmed: boolean) => void;
+  } | null>(null);
 
   const {
     data: registry,
@@ -75,11 +90,15 @@ function RealEstatePropertyImport({
     requestAPI,
     { revalidateOnFocus: false, shouldRetryOnError: false },
   );
-  // Sem o cadastro carregado, `undefined > 0` é falso.
-  const isUpdated = updatedChoice ?? (registry?.total as number) > 0;
+  const isUpdated = updatedChoice ?? Boolean(registry && registry.total > 0);
   // Mesma regra do servidor, que decide de fato (models/real-estate-property.ts).
   const isNewExercise =
     Boolean(registry) && Number(year) > (registry!.latest_exercise ?? 0);
+
+  function showRecords(nextRecords: PropertyImportRecord[]) {
+    setRecords(nextRecords);
+    setIssueCount(getGroupingIssues(nextRecords).length);
+  }
 
   useEffect(() => {
     let active = true;
@@ -88,10 +107,9 @@ function RealEstatePropertyImport({
         if (!active || !draft) {
           return;
         }
-        setRecords(draft);
+        showRecords(draft);
         setYear(String(draft[0]?.year ?? new Date().getFullYear()));
         setUpdatedChoice(!draft[0]?.annual);
-        setGroupingIssues(getGroupingIssues(draft));
       })
       .catch(() => {
         if (active) {
@@ -108,12 +126,11 @@ function RealEstatePropertyImport({
   // Qualquer mudança no arquivo ou nas opções invalida a prévia lida.
   function resetPreview() {
     setRecords(null);
-    setGroupingIssues([]);
     setError("");
     deleteRealEstatePropertyImportDraft().catch(() => {});
   }
 
-  async function handleOpenGroupingReview() {
+  async function handleReview() {
     try {
       await saveRealEstatePropertyImportDraft(records!);
       router.push("/admin/real-estate-properties/import-review");
@@ -124,55 +141,87 @@ function RealEstatePropertyImport({
     }
   }
 
-  async function handleReadFile() {
-    if (
-      !year.trim() ||
-      !Number.isInteger(Number(year)) ||
-      Number(year) < 1 ||
-      Number(year) > 9999
-    ) {
+  async function handleRead() {
+    const exercise = Number(year);
+    if (!Number.isInteger(exercise) || exercise < 1 || exercise > 9999) {
       setError("Informe um ano válido antes de ler o arquivo.");
       return;
     }
-    if (!file) {
-      setError("Selecione um arquivo CSV.");
-      return;
-    }
     try {
-      const parsed = parsePropertiesCsv(await readCsvFile(file, encoding), {
-        delimiter,
-        year: Number(year),
-        annual: !isUpdated,
-      });
-      setRecords(parsed);
+      showRecords(
+        parsePropertiesCsv(await readCsvFile(csvFile.file!, csvFile.encoding), {
+          delimiter: csvFile.delimiter,
+          year: exercise,
+          annual: !isUpdated,
+        }),
+      );
       setUpdatedChoice(isUpdated);
-      setGroupingIssues(getGroupingIssues(parsed));
-      setProgress(null);
       setError("");
     } catch (parseError) {
       setRecords(null);
-      setGroupingIssues([]);
       setError((parseError as Error).message);
     }
   }
 
+  async function handleImport() {
+    setIsSaving(true);
+    setProgress(null);
+    try {
+      const imported = await importProperties(records!, {
+        onProgress: setProgress,
+        confirmOverwrite: (message) =>
+          new Promise((resolve) => setQuestion({ message, resolve })),
+      });
+      if (imported) {
+        showSuccess(`${records!.length} imóvel(is) importado(s) com sucesso.`);
+        setCsvFile({ ...csvFile, file: null });
+        setUpdatedChoice(null);
+        resetPreview();
+        // O botão some com a prévia: sem isto, o foco voltaria ao começo da página.
+        headingRef.current?.focus({ preventScroll: true });
+        reloadRegistry();
+        onImported();
+      }
+    } catch (requestError) {
+      showError(requestError);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  function answer(confirmed: boolean) {
+    question!.resolve(confirmed);
+    setQuestion(null);
+  }
+
+  const { value: progressValue, text: progressText } =
+    describeProgress(progress);
+
   return (
-    <section className={styles.importSection}>
-      <div className={styles.sectionTitle}>
-        <div>
-          <h2>Importar imóveis por arquivo CSV</h2>
-          <p>
-            Informe o exercício e a situação de atualização. O arquivo deve
-            conter os 19 campos do cadastro e pode importar até 100.000 imóveis.
-          </p>
-        </div>
-        <FileSpreadsheet />
+    <section
+      className="mb-8 grid grid-cols-1 gap-5 border-b pb-8"
+      aria-labelledby="property-import-heading"
+    >
+      <div>
+        <h2
+          ref={headingRef}
+          id="property-import-heading"
+          tabIndex={-1}
+          className="text-lg"
+        >
+          Importar imóveis por arquivo CSV
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Informe o exercício e a situação de atualização. O arquivo deve conter
+          os 19 campos do cadastro e pode importar até 100.000 imóveis.
+        </p>
       </div>
-      <div className={styles.importSettings}>
-        <label>
-          <span className={shared.label}>Ano *</span>
-          <input
-            className={shared.input}
+
+      <div className="flex items-end gap-6 max-sm:flex-col max-sm:items-start">
+        <Field className="w-40">
+          <FieldLabel htmlFor={yearId}>Ano *</FieldLabel>
+          <Input
+            id={yearId}
             type="number"
             min="1"
             max="9999"
@@ -183,186 +232,133 @@ function RealEstatePropertyImport({
               setUpdatedChoice(null);
               resetPreview();
             }}
+            readOnly={isSaving}
             required
           />
-        </label>
-        <label className={styles.switchField}>
-          <span className={shared.label}>Atualizado</span>
-          <Switch
+        </Field>
+        <div className="flex h-9 items-center">
+          <SwitchField
+            label="Atualizado"
             checked={isUpdated}
-            onChange={(event) => {
-              setUpdatedChoice(event.target.checked);
+            onChange={(checked) => {
+              setUpdatedChoice(checked);
               resetPreview();
             }}
+            disabled={isSaving}
           />
-        </label>
-        {isNewExercise && (
-          <p className={styles.newExercise} role="status">
-            O exercício {year} ainda não foi lançado. O arquivo será lançado no
-            anual e no atualizado de uma só vez.
-          </p>
-        )}
-      </div>
-      <div className={styles.fileField}>
-        <span className={shared.label}>Arquivo CSV *</span>
-        <FileDropzone
-          label="Arraste um arquivo CSV ou clique para selecionar"
-          accept=".csv,text/csv"
-          onFiles={(files) => {
-            const selectedFile = files[0];
-            if (!selectedFile) {
-              return;
-            }
-            if (!selectedFile.name.toLowerCase().endsWith(".csv")) {
-              setFile(null);
-              resetPreview();
-              setError("Selecione um arquivo com extensão .csv.");
-              return;
-            }
-            setFile(selectedFile);
-            resetPreview();
-          }}
-        />
-        {file && (
-          <div className={styles.selectedFile}>
-            <span>{file.name}</span>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setFile(null);
-                resetPreview();
-              }}
-              disabled={isSaving}
-            >
-              Limpar arquivo
-            </Button>
-          </div>
-        )}
-      </div>
-      <div className={styles.formatSettings}>
-        <label>
-          <span className={shared.label}>Codificação *</span>
-          <select
-            className={shared.input}
-            value={encoding}
-            onChange={(event) => {
-              setEncoding(event.target.value);
-              resetPreview();
-            }}
-          >
-            <option value="UTF-8">UTF-8</option>
-            <option value="windows-1252">Windows-1252 (ANSI)</option>
-            <option value="ISO-8859-1">ISO-8859-1</option>
-          </select>
-        </label>
-        <label>
-          <span className={shared.label}>Delimitador *</span>
-          <select
-            className={shared.input}
-            value={delimiter}
-            onChange={(event) => {
-              setDelimiter(event.target.value);
-              resetPreview();
-            }}
-          >
-            <option value=";">Ponto e vírgula (;)</option>
-            <option value=",">Vírgula (,)</option>
-            <option value={"\t"}>Tabulação</option>
-          </select>
-        </label>
-      </div>
-      <div className={styles.importActions}>
-        <Button
-          variant="outline"
-          onClick={handleReadFile}
-          disabled={!file || isSaving || !year.trim() || isLoadingRegistry}
-        >
-          <Eye />
-          Ler e validar CSV
-        </Button>
-        {records && groupingIssues.length > 0 && (
-          <Button
-            variant="outline"
-            onClick={handleOpenGroupingReview}
-            disabled={isSaving}
-          >
-            <TriangleAlert />
-            Revisar englobamento ({groupingIssues.length} CTM)
-          </Button>
-        )}
-        {records && (
-          <Button
-            onClick={async () => {
-              const succeeded = await onSubmit(records, setProgress);
-              if (succeeded) {
-                setFile(null);
-                resetPreview();
-                setUpdatedChoice(null);
-                await reloadRegistry();
-              }
-            }}
-            disabled={isSaving}
-          >
-            <FileInput />
-            {isSaving
-              ? "Importando..."
-              : "Importar " + records.length + " imóvel(is)"}
-          </Button>
-        )}
-      </div>
-      {isSaving && (
-        <div className={styles.importProgress} role="status" aria-live="polite">
-          <LoaderCircle className="animate-spin" />
-          <span>
-            {progress?.stage === "uploading"
-              ? "Enviando lote " +
-                progress.current +
-                " de " +
-                progress.total +
-                "..."
-              : progress?.stage === "finalizing"
-                ? "Finalizando a importação e gravando os imóveis..."
-                : "Preparando a importação..."}{" "}
-            Não feche esta página.
-          </span>
         </div>
-      )}
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
+      </div>
+      {isNewExercise && (
+        <p className="text-sm text-muted-foreground" role="status">
+          O exercício {year} ainda não foi lançado. O arquivo será lançado no
+          anual e no atualizado de uma só vez.
         </p>
       )}
+
+      <CsvFileFields
+        value={csvFile}
+        onChange={(value) => {
+          setCsvFile(value);
+          resetPreview();
+        }}
+        onError={setError}
+        disabled={isSaving}
+      />
+
+      {error && <ErrorAlert>{error}</ErrorAlert>}
+
       {records && (
-        <div className={styles.preview}>
-          <div className={styles.previewHeading}>
-            <strong>{records.length} imóvel(is) lidos.</strong>
-            <span>
-              Ano: {year} · Cadastro:{" "}
-              {isNewExercise
-                ? "anual e atualizado"
-                : isUpdated
-                  ? "atualizado"
-                  : "anual"}
-            </span>
+        <div className="grid gap-4">
+          <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+            <StatCard
+              label="Imóveis lidos"
+              value={records.length.toLocaleString("pt-BR")}
+            />
+            <StatCard
+              label="Ano"
+              value={year}
+              hint={`Cadastro ${
+                isNewExercise
+                  ? "anual e atualizado"
+                  : isUpdated
+                    ? "atualizado"
+                    : "anual"
+              }`}
+            />
+            <StatCard
+              label="CTMs com inconsistência"
+              value={issueCount.toLocaleString("pt-BR")}
+              hint="No englobamento dos cadastros"
+            />
           </div>
-          {groupingIssues.length > 0 ? (
-            <div className={styles.groupingWarning} role="alert">
-              <strong>
+          {issueCount > 0 ? (
+            <Alert variant="warning">
+              <TriangleAlert />
+              <AlertTitle>
                 Foram encontradas inconsistências de englobamento em{" "}
-                {groupingIssues.length} CTM(s).
-              </strong>
-              <p>
+                {issueCount} CTM(s).
+              </AlertTitle>
+              <AlertDescription>
                 Revise os cadastros antes de importar. Este aviso não impede a
                 gravação no banco de dados.
-              </p>
-            </div>
+              </AlertDescription>
+            </Alert>
           ) : (
-            <p>
+            <p className="text-sm text-muted-foreground" role="status">
               Nenhuma inconsistência de englobamento foi encontrada. Confira a
               quantidade antes de concluir a importação.
             </p>
           )}
         </div>
+      )}
+
+      {isSaving && (
+        <Progress value={progressValue}>
+          <ProgressLabel role="status">
+            {progressText} Não feche esta página.
+          </ProgressLabel>
+        </Progress>
+      )}
+
+      <div className="flex flex-wrap gap-3 max-sm:flex-col">
+        <Button
+          variant="outline"
+          onClick={handleRead}
+          disabled={
+            !csvFile.file || isSaving || !year.trim() || isLoadingRegistry
+          }
+        >
+          <Eye />
+          Ler e validar CSV
+        </Button>
+        {records && issueCount > 0 && (
+          <Button variant="outline" onClick={handleReview} disabled={isSaving}>
+            <TriangleAlert />
+            Revisar englobamento ({issueCount} CTM)
+          </Button>
+        )}
+        {records && (
+          <BusyButton
+            icon={FileInput}
+            isBusy={isSaving}
+            busyLabel="Importando..."
+            onClick={handleImport}
+          >
+            Importar {records.length.toLocaleString("pt-BR")} imóvel(is)
+          </BusyButton>
+        )}
+      </div>
+
+      {question && (
+        <ConfirmDialog
+          open
+          onOpenChange={() => answer(false)}
+          title="Importar imóveis?"
+          confirmLabel="Importar"
+          onConfirm={() => answer(true)}
+        >
+          {question.message} Deseja continuar?
+        </ConfirmDialog>
       )}
     </section>
   );
