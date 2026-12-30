@@ -33,7 +33,7 @@ import {
   saveRealEstatePropertyImportDraft,
 } from "@/lib/client/real-estate-property-import-draft.ts";
 
-type RealEstatePropertyBulkModalProps = {
+type RealEstatePropertyImportProps = {
   onSubmit: (
     records: PropertyImportRecord[],
     onProgress: (progress: ImportProgress) => void,
@@ -46,10 +46,10 @@ type Registry = RecordsPage<RealEstatePropertyItem> & {
   latest_exercise: number | null;
 };
 
-function RealEstatePropertyBulkModal({
+function RealEstatePropertyImport({
   onSubmit,
   isSaving,
-}: RealEstatePropertyBulkModalProps) {
+}: RealEstatePropertyImportProps) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -368,4 +368,4 @@ function RealEstatePropertyBulkModal({
   );
 }
 
-export default RealEstatePropertyBulkModal;
+export default RealEstatePropertyImport;

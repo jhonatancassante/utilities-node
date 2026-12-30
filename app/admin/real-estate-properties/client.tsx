@@ -12,7 +12,7 @@ import DataTable from "@/components/legacy/DataTable";
 import usePagedRecords from "@/hooks/legacy/use-paged-records.ts";
 import useRowSelection from "@/hooks/use-row-selection.ts";
 import Layout from "@/components/Layout";
-import RealEstatePropertyBulkModal from "@/components/RealEstatePropertyBulkModal";
+import RealEstatePropertyImport from "@/components/RealEstatePropertyImport";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/legacy/TableSection";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
@@ -233,7 +233,7 @@ function RealEstatePropertiesPage() {
               </div>
             )}
             {canCreate && (
-              <RealEstatePropertyBulkModal
+              <RealEstatePropertyImport
                 isSaving={isSaving}
                 onSubmit={handleBulkImport}
               />
