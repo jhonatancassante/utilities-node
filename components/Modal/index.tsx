@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { cn } from "cn";
 
-import useDialogFocus from "@/hooks/use-dialog-focus.ts";
-import styles from "./index.module.css";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
+// Janela das telas ainda não convertidas, já com a peça do shadcn/ui. As telas
+// novas usam `ui/dialog` direto.
 function Modal({
   title,
   children,
@@ -22,62 +29,28 @@ function Modal({
   closeOnEscape?: boolean;
   showCloseButton?: boolean;
 }) {
-  const dialogRef = useRef<HTMLElement>(null);
-  const titleId = useId();
-
-  useDialogFocus(dialogRef);
-
-  useEffect(() => {
-    if (!closeOnEscape) {
-      return undefined;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      // Um diálogo aberto por cima (o recorte da foto) trata o próprio Escape.
-      const targetDialog = (event.target as Element | null)?.closest?.(
-        "[role='dialog']",
-      );
-
-      if (
-        event.key === "Escape" &&
-        (!targetDialog || targetDialog === dialogRef.current)
-      ) {
-        onClose();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [closeOnEscape, onClose]);
-
   return (
-    <div
-      className={styles.backdrop}
-      onMouseDown={(event) => {
-        if (closeOnBackdrop && event.target === event.currentTarget) {
+    <Dialog
+      open
+      disablePointerDismissal={!closeOnBackdrop}
+      onOpenChange={(_open, { reason }) => {
+        if (closeOnEscape || reason !== "escape-key") {
           onClose();
         }
       }}
     >
-      <section
-        className={styles.modal + (wide ? " " + styles.wide : "")}
-        ref={dialogRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
+      <DialogContent
+        showCloseButton={showCloseButton}
+        className={cn("gap-5 text-base sm:max-w-130", wide && "sm:max-w-190")}
       >
-        <div className={styles.header}>
-          <h2 id={titleId}>{title}</h2>
-          {showCloseButton && (
-            <button type="button" onClick={onClose} aria-label="Fechar modal">
-              <i className="fas fa-times" aria-hidden="true"></i>
-            </button>
-          )}
-        </div>
-        {children}
-      </section>
-    </div>
+        <DialogHeader>
+          <DialogTitle className="pr-8 text-xl leading-snug font-bold">
+            {title}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="min-w-0">{children}</div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

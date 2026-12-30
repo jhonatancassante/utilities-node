@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent } from "react";
 import NextImage from "next/image";
+import { Camera, User } from "lucide-react";
 
 import PhotoCropper, { type ImageSize } from "./PhotoCropper.tsx";
 import styles from "./index.module.css";
@@ -102,12 +103,12 @@ function ProfilePhotoField({
           />
         ) : (
           <span className={styles.placeholder} aria-hidden="true">
-            <i className="fas fa-user" />
+            <User />
           </span>
         )}
         <div className={styles.actions}>
           <label className={styles.uploadButton}>
-            <i className="fas fa-camera" aria-hidden="true" />
+            <Camera />
             {preview ? "Trocar imagem" : "Escolher imagem"}
             <input
               type="file"

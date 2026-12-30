@@ -1,6 +1,13 @@
 "use client";
 
-import Button from "@/components/Button";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import type usePagination from "@/hooks/use-pagination.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -67,31 +74,30 @@ function Pagination({
           aria-label="Navegação de páginas"
         >
           <Button
-            type="button"
             variant="outline"
-            icon="fa-angle-double-left"
             title="Primeira página"
             aria-label="Primeira página"
             onClick={() => setPage(1)}
             disabled={currentPage === 1}
             style={PAGINATION_BUTTON_STYLE}
-          />
+          >
+            <ChevronsLeft />
+          </Button>
           <Button
-            type="button"
             variant="outline"
-            icon="fa-chevron-left"
             title="Página anterior"
             aria-label="Página anterior"
             onClick={() => setPage(currentPage - 1)}
             disabled={currentPage === 1}
             style={PAGINATION_BUTTON_STYLE}
-          />
+          >
+            <ChevronLeft />
+          </Button>
           {paginationStart > 1 && <span aria-hidden="true">…</span>}
           {paginationPages.map((pageNumber) => (
             <Button
               key={pageNumber}
-              type="button"
-              variant={pageNumber === currentPage ? "primary" : "outline"}
+              variant={pageNumber === currentPage ? "default" : "outline"}
               onClick={() => setPage(pageNumber)}
               aria-label={"Página " + pageNumber}
               aria-current={pageNumber === currentPage ? "page" : undefined}
@@ -102,25 +108,25 @@ function Pagination({
           ))}
           {paginationEnd < pageCount && <span aria-hidden="true">…</span>}
           <Button
-            type="button"
             variant="outline"
-            icon="fa-chevron-right"
             title="Próxima página"
             aria-label="Próxima página"
             onClick={() => setPage(currentPage + 1)}
             disabled={currentPage === pageCount}
             style={PAGINATION_BUTTON_STYLE}
-          />
+          >
+            <ChevronRight />
+          </Button>
           <Button
-            type="button"
             variant="outline"
-            icon="fa-angle-double-right"
             title="Última página"
             aria-label="Última página"
             onClick={() => setPage(pageCount)}
             disabled={currentPage === pageCount}
             style={PAGINATION_BUTTON_STYLE}
-          />
+          >
+            <ChevronsRight />
+          </Button>
         </div>
       </div>
     </div>

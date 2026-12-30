@@ -21,13 +21,13 @@
   display: none;
 }
 
-.sectionHeading > i {
+.sectionHeading > svg {
   color: var(--muted-foreground);
   font-size: 0.8125rem;
   transition: transform 0.18s ease;
 }
 
-.featureSection[open] > .sectionHeading > i {
+.featureSection[open] > .sectionHeading > svg {
   transform: rotate(90deg);
 }
 

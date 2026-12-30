@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
 import CheckboxField from "@/components/CheckboxField";
 import FieldError from "@/components/FieldError";
@@ -458,11 +459,12 @@ function PartnerPicker({
         <Button
           className={styles.addButton}
           variant="outline"
-          icon="fa-plus"
           onClick={() => setAdding(true)}
           aria-label={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
           title={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
-        />
+        >
+          <Plus />
+        </Button>
       )}
       {adding && (
         <PartnerAddModal

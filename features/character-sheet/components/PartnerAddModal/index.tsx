@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Modal from "@/components/Modal";
 import TextField from "@/components/TextField";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";

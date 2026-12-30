@@ -8,9 +8,18 @@ import {
   type ChangeEvent,
   type ComponentProps,
 } from "react";
+import {
+  FileInput,
+  FileOutput,
+  FileText,
+  FolderOpen,
+  Pencil,
+  Plus,
+  Save,
+} from "lucide-react";
 
-import Button from "@/components/Button";
-import StatusMessage from "@/components/StatusMessage";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
 import ActionsMenu, {
   type ActionItem,
 } from "@/features/character-sheet/components/ActionsMenu";
@@ -63,7 +72,12 @@ type SaveState = {
   message?: string;
 };
 
-type Confirmation = { message: string; label: string; run: () => void };
+type Confirmation = {
+  title: string;
+  message: string;
+  label: string;
+  run: () => void;
+};
 
 type ImportedProgression = CharacterState["progression"] & { id: number };
 
@@ -257,6 +271,7 @@ function CharacterCreator() {
     }
 
     setConfirming({
+      title: "Substituir a ficha?",
       message: completed
         ? "Isto substitui a ficha atual. Deseja continuar?"
         : "Isto substitui a ficha guardada neste navegador. Deseja continuar?",
@@ -275,6 +290,7 @@ function CharacterCreator() {
 
   function handleDiscardLocalDraft() {
     setConfirming({
+      title: "Descartar a ficha?",
       message:
         "Deseja descartar a ficha guardada neste navegador? Não é possível desfazer.",
       label: "Descartar",
@@ -392,7 +408,7 @@ function CharacterCreator() {
       onlyLoggedIn: true,
       group: "sheets",
       label: "Meus Personagens",
-      icon: "fa-folder-open",
+      icon: FolderOpen,
       variant: "outline",
       onClick: () => setSavedPanelOpen((open) => !open),
       expanded: savedPanelOpen,
@@ -401,7 +417,7 @@ function CharacterCreator() {
       id: "new",
       group: "sheets",
       label: "Nova",
-      icon: "fa-plus",
+      icon: Plus,
       variant: "outline",
       onClick: () => replaceSheet(startNewSheet),
       disabled: isSwitching,
@@ -411,8 +427,8 @@ function CharacterCreator() {
       onlyLoggedIn: true,
       group: "edit",
       label: saveLabel,
-      icon: "fa-save",
-      variant: "success",
+      icon: Save,
+      variant: "default",
       onClick: handleSave,
       disabled: isSwitching,
     },
@@ -420,15 +436,15 @@ function CharacterCreator() {
       id: "edit",
       group: "edit",
       label: "Editar",
-      icon: "fa-pen",
-      variant: "primary",
+      icon: Pencil,
+      variant: "default",
       onClick: () => setWizardStep("basics"),
     },
     {
       id: "pdf",
       group: "pdf",
       label: pdfStatus === "compact" ? "Gerando PDF..." : "Baixar PDF",
-      icon: "fa-file-pdf",
+      icon: FileText,
       variant: "outline",
       onClick: () => handleDownloadPdf("compact"),
       disabled: pdfBusy,
@@ -437,7 +453,7 @@ function CharacterCreator() {
       id: "pdf-full",
       group: "pdf",
       label: pdfStatus === "full" ? "Gerando PDF..." : "Baixar PDF Completo",
-      icon: "fa-file-alt",
+      icon: FileText,
       variant: "outline",
       onClick: () => handleDownloadPdf("full"),
       disabled: pdfBusy,
@@ -446,7 +462,7 @@ function CharacterCreator() {
       id: "export",
       group: "json",
       label: "Exportar JSON",
-      icon: "fa-file-export",
+      icon: FileOutput,
       variant: "outline",
       onClick: handleExport,
     },
@@ -454,7 +470,7 @@ function CharacterCreator() {
       id: "import",
       group: "json",
       label: "Importar JSON",
-      icon: "fa-file-import",
+      icon: FileInput,
       variant: "outline",
       onClick: handleImportClick,
       disabled: isSwitching,
@@ -527,17 +543,16 @@ function CharacterCreator() {
       )}
 
       {confirming && (
-        <StatusMessage
-          type="confirmation"
+        <ConfirmDialog
+          open
+          onOpenChange={() => setConfirming(null)}
+          title={confirming.title}
           confirmLabel={confirming.label}
-          onConfirm={() => {
-            setConfirming(null);
-            confirming.run();
-          }}
-          onCancel={() => setConfirming(null)}
+          onConfirm={confirming.run}
+          destructive
         >
           {confirming.message}
-        </StatusMessage>
+        </ConfirmDialog>
       )}
 
       <input
@@ -575,11 +590,11 @@ function CharacterCreator() {
                 )}
                 <Button
                   variant={item.variant}
-                  icon={item.icon}
                   onClick={item.onClick}
                   disabled={item.disabled}
                   aria-expanded={item.expanded}
                 >
+                  <item.icon />
                   {item.label}
                 </Button>
               </Fragment>
@@ -594,10 +609,10 @@ function CharacterCreator() {
           >
             <Button
               variant="outline"
-              icon="fa-plus"
               onClick={() => replaceSheet(startNewSheet)}
               disabled={isSwitching}
             >
+              <Plus />
               Nova
             </Button>
             <ActionsMenu

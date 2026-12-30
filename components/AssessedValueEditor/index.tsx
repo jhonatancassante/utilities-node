@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Calculator } from "lucide-react";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
 import AssessedValueForm, {
@@ -118,7 +119,7 @@ function AssessedValueEditor({ recordId }: { recordId?: string }) {
           />
           <header className={styles.header}>
             <div className={shared.icon} aria-hidden="true">
-              <i className="fas fa-calculator"></i>
+              <Calculator />
             </div>
             <span className={shared.badge}>ADMINISTRAÇÃO</span>
             <h1>{title}</h1>

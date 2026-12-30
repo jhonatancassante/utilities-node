@@ -2,6 +2,17 @@
 // inicial e o título/descrição de cada página de ferramenta. Para adicionar
 // uma nova ferramenta: inclua um item aqui e crie `app/tools/<slug>/page.tsx`.
 
+import {
+  ArrowLeftRight,
+  Combine,
+  FileBraces,
+  FileSpreadsheet,
+  FileText,
+  IdCard,
+  MailOpen,
+  QrCode,
+} from "lucide-react";
+
 import { MARKITDOWN_FEATURE } from "@/configs/markitdown.ts";
 
 export const TOOL_STATUS = Object.freeze({
@@ -15,7 +26,7 @@ const toolsList = [
     title: "Gerador de QR Code",
     description:
       "Gere QR Codes personalizados a partir de um link, com cores e download em imagem.",
-    icon: "fa-qrcode",
+    icon: QrCode,
     status: TOOL_STATUS.available,
   },
   {
@@ -23,7 +34,7 @@ const toolsList = [
     title: "Divisor de PDF",
     description:
       "Extraia intervalos de páginas de um ou mais PDFs, direto no navegador.",
-    icon: "fa-file-pdf",
+    icon: FileText,
     status: TOOL_STATUS.available,
   },
   {
@@ -31,7 +42,7 @@ const toolsList = [
     title: "Unificador de PDF",
     description:
       "Una vários arquivos PDF em um único documento, direto no navegador.",
-    icon: "fa-object-group",
+    icon: Combine,
     status: TOOL_STATUS.available,
   },
   {
@@ -39,7 +50,7 @@ const toolsList = [
     title: "Conversor de Arquivos para Markdown",
     description:
       "Converta PDF, Word, Excel, PowerPoint, HTML, CSV e outros arquivos de texto, documentos e planilhas em Markdown.",
-    icon: "fa-exchange-alt",
+    icon: ArrowLeftRight,
     status: TOOL_STATUS.available,
     requiredFeature: MARKITDOWN_FEATURE,
   },
@@ -48,7 +59,7 @@ const toolsList = [
     title: "Conversor de CSV para JSON",
     description:
       "Converta arquivos CSV em JSON, ajustando a codificação, o delimitador, o cabeçalho e as colunas.",
-    icon: "fa-file-csv",
+    icon: FileSpreadsheet,
     status: TOOL_STATUS.available,
   },
   {
@@ -56,7 +67,7 @@ const toolsList = [
     title: "Conversor de JSON para CSV",
     description:
       "Converta arquivos JSON em CSV, selecionando colunas, delimitador e codificação de saída.",
-    icon: "fa-file-code",
+    icon: FileBraces,
     status: TOOL_STATUS.available,
   },
   {
@@ -64,7 +75,7 @@ const toolsList = [
     title: "Conversor de TXT para CSV",
     description:
       "Converta relatórios TXT de largura fixa em CSV, ajustando o separador e a formatação de datas e números.",
-    icon: "fa-file-alt",
+    icon: FileText,
     status: TOOL_STATUS.available,
   },
   {
@@ -72,7 +83,7 @@ const toolsList = [
     title: "Testador de CPF",
     description:
       "Valide CPFs, calcule os dígitos verificadores e encontre variações válidas com a troca de um único dígito.",
-    icon: "fa-id-card",
+    icon: IdCard,
     status: TOOL_STATUS.available,
   },
   {
@@ -80,14 +91,14 @@ const toolsList = [
     title: "Gerador de AR",
     description:
       "Gere avisos de recebimento e etiquetas de endereçamento para correspondências.",
-    icon: "fa-envelope-open-text",
+    icon: MailOpen,
     status: TOOL_STATUS.available,
   },
   {
     slug: "certificates",
     title: "Certidão de Valor Venal",
     description: "Consulte e emita certidões de valor venal.",
-    icon: "fa-file-alt",
+    icon: FileText,
     status: TOOL_STATUS.available,
     requiredFeature: "read:certificate",
   },

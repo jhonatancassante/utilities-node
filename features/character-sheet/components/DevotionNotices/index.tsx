@@ -1,4 +1,4 @@
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { hasMutuallyExclusiveSelections } from "@/features/character-sheet/lib/rules/choices.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";

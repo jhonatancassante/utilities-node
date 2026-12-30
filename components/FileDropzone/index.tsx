@@ -13,6 +13,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { FileUp } from "lucide-react";
 import styles from "./index.module.css";
 
 function FileDropzone({
@@ -82,7 +83,7 @@ function FileDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <i className="fas fa-file-upload" aria-hidden="true"></i>
+      <FileUp />
       <span>{label}</span>
       {ariaLabel && (
         <span id={hintId} className={styles.srOnly}>

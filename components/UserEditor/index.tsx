@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { Ban, Clock, Lock, LockOpen, Save, Trash2, X } from "lucide-react";
 
+import ConfirmDialog from "@/components/ConfirmDialog";
 import AccountField from "@/components/AccountField";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import FeaturesPicker from "@/components/FeaturesPicker";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
@@ -392,7 +394,7 @@ function UserEditor({
 
       {hasEditFeature && !canManageUser(currentUser, user) && (
         <p className={styles.levelNotice}>
-          <i className="fas fa-lock" aria-hidden="true"></i>
+          <Lock />
           {canManageUserData
             ? "Esta conta tem o mesmo nível que a sua: você só pode alterar o nome, o nome de usuário, a foto e a senha."
             : "Você só pode consultar esta conta: o perfil de acesso dela tem nível igual ou superior ao seu."}
@@ -402,13 +404,13 @@ function UserEditor({
       {canManageUserStatus && (
         <div className={styles.banActions}>
           <Button
-            variant={user.banned_at ? "success" : "danger"}
-            icon={user.banned_at ? "fa-unlock" : "fa-ban"}
+            variant={user.banned_at ? "default" : "destructive"}
             onClick={() =>
               user.banned_at ? handleToggleBan() : setConfirming("ban")
             }
             disabled={isEditingSelf || isSaving || isUpdatingBan}
           >
+            {user.banned_at ? <LockOpen /> : <Ban />}
             {isUpdatingBan
               ? user.banned_at
                 ? "Desbanindo..."
@@ -419,7 +421,6 @@ function UserEditor({
           </Button>
           <Button
             variant="outline"
-            icon="fa-clock"
             onClick={() => setIsTimeoutModalOpen(true)}
             disabled={
               isEditingSelf ||
@@ -432,6 +433,7 @@ function UserEditor({
                 ))
             }
           >
+            <Clock />
             {user.timeout_until && new Date(user.timeout_until) > new Date()
               ? "Gerenciar suspensão"
               : "Suspender"}
@@ -459,12 +461,11 @@ function UserEditor({
               <small>A imagem atual desta conta.</small>
               {canManageUserData && (
                 <Button
-                  type="button"
-                  variant="danger"
-                  icon="fa-trash"
+                  variant="destructive"
                   disabled={isSaving}
                   onClick={() => setConfirming("photo")}
                 >
+                  <Trash2 />
                   Remover foto de perfil
                 </Button>
               )}
@@ -559,16 +560,16 @@ function UserEditor({
 
         {canManageUserData && (
           <div className={styles.formActions}>
-            <Button type="submit" icon="fa-save" disabled={isSaving}>
+            <Button type="submit" disabled={isSaving}>
+              <Save />
               {isSaving ? "Salvando..." : "Salvar alterações"}
             </Button>
             <Button
-              type="button"
-              variant="danger"
-              icon="fa-times"
+              variant="destructive"
               onClick={handleCancel}
               disabled={isSaving}
             >
+              <X />
               Cancelar
             </Button>
           </div>
@@ -625,16 +626,16 @@ function UserEditor({
 
         {(canManageUserFeatures || canManageUserRole) && (
           <div className={styles.formActions}>
-            <Button type="submit" icon="fa-save" disabled={isSaving}>
+            <Button type="submit" disabled={isSaving}>
+              <Save />
               {isSaving ? "Salvando..." : "Salvar alterações"}
             </Button>
             <Button
-              type="button"
-              variant="danger"
-              icon="fa-times"
+              variant="destructive"
               onClick={handleCancel}
               disabled={isSaving}
             >
+              <X />
               Cancelar
             </Button>
           </div>
@@ -642,24 +643,20 @@ function UserEditor({
       </form>
 
       {confirming && (
-        <StatusMessage
-          type="confirmation"
+        <ConfirmDialog
+          open
+          onOpenChange={() => setConfirming(null)}
+          title={
+            confirming === "ban" ? "Banir usuário?" : "Remover foto de perfil?"
+          }
           confirmLabel={confirming === "ban" ? "Banir" : "Remover"}
-          resetKey={confirming}
-          onConfirm={() => {
-            setConfirming(null);
-            if (confirming === "ban") {
-              handleToggleBan();
-            } else {
-              handleRemovePhoto();
-            }
-          }}
-          onCancel={() => setConfirming(null)}
+          onConfirm={confirming === "ban" ? handleToggleBan : handleRemovePhoto}
+          destructive
         >
           {confirming === "ban"
             ? `Deseja banir ${user.username}? As sessões abertas são encerradas e a conta não entra mais no site até ser desbanida.`
             : `Deseja remover a foto de perfil de ${user.username}? Não é possível desfazer: para voltar a ter foto, a pessoa precisa enviar outra.`}
-        </StatusMessage>
+        </ConfirmDialog>
       )}
 
       {isTimeoutModalOpen && (

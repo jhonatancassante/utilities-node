@@ -5,8 +5,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* `dark:` segue o tema escolhido no site, não o do sistema. */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* `dark:` segue o tema escolhido no site, não o do sistema. O papel sai sempre claro. */
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+}
 
 /* As peças do shadcn/ui (Base UI) marcam a direção em `data-orientation`. */
 @custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
@@ -62,8 +68,6 @@
 
   /* Provisório: só as telas ainda não convertidas usam */
   --warning-solid: #d99a19;
-  --danger-hover: #b92e32;
-  --focus-ring-surface: var(--ring);
 
   /* Bordas de controles de formulário (contraste mínimo de 3:1, WCAG 1.4.11) */
   --input: #74849f;
@@ -75,41 +79,43 @@
   color-scheme: light;
 }
 
-[data-theme="dark"] {
-  --background: #0b1526;
-  --card: #12213b;
-  --popover: #17284a;
+/* Só na tela: no papel, valem as cores claras. */
+@media screen {
+  [data-theme="dark"] {
+    --background: #0b1526;
+    --card: #12213b;
+    --popover: #17284a;
 
-  --foreground: #e8edf7;
-  --muted-foreground: #9aacc5;
+    --foreground: #e8edf7;
+    --muted-foreground: #9aacc5;
 
-  --primary: #6d9bf5;
-  --primary-hover: #8ab0f7;
-  --primary-foreground: #0b1526;
-  --accent: #1c2f52;
-  --secondary: #1c2f52;
-  --header-grad-start: #08101f;
-  --header-grad-end: #1c3868;
-  --header-text: #f2f6fd;
+    --primary: #6d9bf5;
+    --primary-hover: #8ab0f7;
+    --primary-foreground: #0b1526;
+    --accent: #1c2f52;
+    --secondary: #1c2f52;
+    --header-grad-start: #08101f;
+    --header-grad-end: #1c3868;
+    --header-text: #f2f6fd;
 
-  --success: #4fd9a0;
-  --warning: #f5c04d;
-  --destructive: #f48f92;
+    --success: #4fd9a0;
+    --warning: #f5c04d;
+    --destructive: #f48f92;
 
-  --border: #26385a;
-  --muted: #1c2f52;
-  --footer-bg: #0d1728;
-  --grid-line: rgba(109, 155, 245, 0.08);
-  --ring: #8ab0f7;
-  --input: #6a7fa6;
+    --border: #26385a;
+    --muted: #1c2f52;
+    --footer-bg: #0d1728;
+    --grid-line: rgba(109, 155, 245, 0.08);
+    --ring: #8ab0f7;
+    --input: #6a7fa6;
 
-  --warning-solid: #f5b740;
-  --danger-hover: #f79a9c;
+    --warning-solid: #f5b740;
 
-  --elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --elevation-md: 0 10px 25px rgba(0, 0, 0, 0.45);
+    --elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --elevation-md: 0 10px 25px rgba(0, 0, 0, 0.45);
 
-  color-scheme: dark;
+    color-scheme: dark;
+  }
 }
 
 /* Dá nome às cores no Tailwind: `--color-card` cria `bg-card`, `text-card`...
@@ -266,6 +272,16 @@
   /* O Tailwind usa metade da cor do texto, que fica clara demais para ler */
   ::placeholder {
     color: var(--muted-foreground);
+  }
+
+  /* Provisório: nas telas ainda não convertidas, o ícone acompanha o texto. Nas
+     outras, `size-*` decide o tamanho. */
+  .lucide {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
   }
 
   button:not(:disabled),

@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { Pencil, Save, X } from "lucide-react";
 
 import AccountField from "@/components/AccountField";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import Modal from "@/components/Modal";
 import PasswordField from "@/components/PasswordField";
@@ -315,7 +316,7 @@ function ProfileForm({
           title="Alterar foto"
           onClick={() => setIsPhotoEditorOpen(true)}
         >
-          <i className="fas fa-pen" aria-hidden="true"></i>
+          <Pencil />
           <span>Alterar foto</span>
         </button>
       </div>
@@ -351,20 +352,18 @@ function ProfileForm({
           )}
           <div className={styles.photoEditorActions}>
             <Button
-              type="button"
-              variant="danger"
-              icon="fa-times"
+              variant="destructive"
               onClick={handleClosePhotoEditor}
               disabled={isSavingPhoto}
             >
+              <X />
               Cancelar
             </Button>
             <Button
-              type="button"
-              icon="fa-save"
               onClick={handleSavePhoto}
               disabled={!profilePhoto || isSavingPhoto}
             >
+              <Save />
               {isSavingPhoto ? "Salvando..." : "Salvar foto"}
             </Button>
           </div>
@@ -478,33 +477,24 @@ function ProfileForm({
         <div className={styles.formActions}>
           {isEditing ? (
             <>
-              <Button
-                key="save"
-                type="submit"
-                icon="fa-save"
-                disabled={isSubmitting}
-              >
+              <Button key="save" type="submit" disabled={isSubmitting}>
+                <Save />
                 {isSubmitting ? "Salvando..." : "Salvar alterações"}
               </Button>
 
               <Button
                 key="cancel"
-                type="button"
-                variant="danger"
-                icon="fa-times"
+                variant="destructive"
                 onClick={handleCancel}
                 disabled={isSubmitting}
               >
+                <X />
                 Cancelar
               </Button>
             </>
           ) : (
-            <Button
-              key="edit"
-              type="button"
-              icon="fa-edit"
-              onClick={handleEdit}
-            >
+            <Button key="edit" onClick={handleEdit}>
+              <Pencil />
               Editar informações
             </Button>
           )}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Button from "@/components/Button";
+import { Download, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
@@ -155,15 +156,16 @@ function PdfSplitter() {
 
         {files.length > 0 && (
           <div className={styles.actions}>
-            <Button type="submit" icon="fa-download" disabled={isProcessing}>
+            <Button type="submit" disabled={isProcessing}>
+              <Download />
               {isProcessing ? "Processando..." : "Baixar PDFs"}
             </Button>
             <Button
-              variant="danger"
-              icon="fa-trash-alt"
+              variant="destructive"
               onClick={handleClear}
               disabled={isProcessing}
             >
+              <Trash2 />
               Limpar
             </Button>
           </div>

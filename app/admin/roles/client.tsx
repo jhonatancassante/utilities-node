@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
+import { Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import Modal from "@/components/Modal";
 import RoleForm from "@/components/RoleForm";
@@ -137,7 +138,7 @@ function AdminRolesPage() {
 
           <header className={styles.pageHeader}>
             <div className={shared.icon} aria-hidden="true">
-              <i className="fas fa-user-tag"></i>
+              <Tag />
             </div>
             <span className={shared.badge}>ADMINISTRAÇÃO</span>
             <h1>Gerenciar perfis de acesso</h1>
@@ -165,13 +166,12 @@ function AdminRolesPage() {
             </div>
             {canCreate && (
               <Button
-                type="button"
-                icon="fa-plus"
                 onClick={() => {
                   setFeedback(null);
                   setEditingRole({});
                 }}
               >
+                <Plus />
                 Novo perfil de acesso
               </Button>
             )}
@@ -225,20 +225,15 @@ function AdminRolesPage() {
                   : "Nenhum usuário tem este perfil de acesso."}
               </p>
               <div className={styles.formActions}>
-                <Button
-                  type="button"
-                  variant="danger"
-                  icon="fa-trash-alt"
-                  onClick={confirmDelete}
-                >
+                <Button variant="destructive" onClick={confirmDelete}>
+                  <Trash2 />
                   Excluir perfil de acesso
                 </Button>
                 <Button
-                  type="button"
                   variant="outline"
-                  icon="fa-times"
                   onClick={() => setDeleteCandidate(null)}
                 >
+                  <X />
                   Cancelar
                 </Button>
               </div>
@@ -311,7 +306,7 @@ function AdminRolesPage() {
                               setEditingRole(role);
                             }}
                           >
-                            <i className="fas fa-pen" aria-hidden="true"></i>
+                            <Pencil />
                           </button>
                         )}
                         {canDelete && canEdit && (
@@ -322,10 +317,7 @@ function AdminRolesPage() {
                             aria-label={`Excluir perfil de acesso ${role.name}`}
                             onClick={() => setDeleteCandidate(role)}
                           >
-                            <i
-                              className="fas fa-trash-alt"
-                              aria-hidden="true"
-                            ></i>
+                            <Trash2 />
                           </button>
                         )}
                       </div>

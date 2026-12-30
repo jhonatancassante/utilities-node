@@ -1,13 +1,15 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import NextImage from "next/image";
 
-import useDialogFocus from "@/hooks/use-dialog-focus.ts";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import styles from "./index.module.css";
 
 export type ImageSize = { width: number; height: number };
@@ -38,8 +40,6 @@ function PhotoCropper({
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [viewportSize, setViewportSize] = useState(VIEWPORT_SIZE);
-  const dialogRef = useRef<HTMLElement>(null);
-  const cropViewportRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -47,8 +47,6 @@ function PhotoCropper({
     offsetX: number;
     offsetY: number;
   } | null>(null);
-
-  useDialogFocus(dialogRef, { onEscape: onCancel });
 
   const scale =
     Math.max(viewportSize / imageSize.width, viewportSize / imageSize.height) *
@@ -63,10 +61,6 @@ function PhotoCropper({
   };
   const imageLeft = (viewportSize - imageWidth) / 2 + safeOffset.x;
   const imageTop = (viewportSize - imageHeight) / 2 + safeOffset.y;
-
-  useEffect(() => {
-    setViewportSize(cropViewportRef.current!.getBoundingClientRect().width);
-  }, []);
 
   function handlePointerDown(event: PointerEvent) {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -140,30 +134,22 @@ function PhotoCropper({
   }
 
   return (
-    <div
-      className={styles.cropOverlay}
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onCancel();
-        }
-      }}
-    >
-      <section
-        ref={dialogRef}
-        className={styles.cropDialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="profile-photo-crop-title"
-        tabIndex={-1}
-      >
-        <h2 id="profile-photo-crop-title">Ajustar foto de perfil</h2>
-        <p id="profile-photo-crop-help">
-          Arraste a imagem, ou use as setas do teclado, para posicionar o rosto
-          dentro do círculo.
-        </p>
+    <Dialog open onOpenChange={onCancel}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Ajustar foto de perfil</DialogTitle>
+          <DialogDescription id="profile-photo-crop-help">
+            Arraste a imagem, ou use as setas do teclado, para posicionar o
+            rosto dentro do círculo.
+          </DialogDescription>
+        </DialogHeader>
         <div
-          ref={cropViewportRef}
+          ref={(element) => {
+            // `clientWidth` não muda com a animação de abertura do diálogo.
+            if (element) {
+              setViewportSize(element.clientWidth);
+            }
+          }}
           className={styles.cropViewport}
           role="group"
           tabIndex={0}
@@ -204,16 +190,14 @@ function PhotoCropper({
             onChange={(event) => setZoom(Number(event.target.value))}
           />
         </label>
-        <div className={styles.cropActions}>
-          <button type="button" onClick={onCancel}>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>
             Cancelar
-          </button>
-          <button type="button" onClick={handleCrop}>
-            Usar esta foto
-          </button>
-        </div>
-      </section>
-    </div>
+          </Button>
+          <Button onClick={handleCrop}>Usar esta foto</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

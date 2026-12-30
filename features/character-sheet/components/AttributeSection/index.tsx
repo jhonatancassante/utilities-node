@@ -1,4 +1,6 @@
-import Button from "@/components/Button";
+import { Dices, RotateCcw } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import HelpToggle from "@/components/HelpToggle";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { attributeValues } from "@/features/character-sheet/lib/creation-view.ts";
@@ -99,7 +101,8 @@ function AttributeSection({ character }: { character: CharacterCreation }) {
       ) : (
         <>
           <div className={styles.rollControls}>
-            <Button icon="fa-dice" onClick={actions.rollAttributes}>
+            <Button onClick={actions.rollAttributes}>
+              <Dices />
               Fazer rolagens
             </Button>
             {sortedRollResults.length > 0 && (
@@ -141,7 +144,8 @@ function AttributeSection({ character }: { character: CharacterCreation }) {
       )}
       {method === "khalmyr" && (
         <div className={styles.rollControls}>
-          <Button icon="fa-rotate-left" onClick={actions.resetKhalmyr}>
+          <Button onClick={actions.resetKhalmyr}>
+            <RotateCcw />
             Zerar atributos
           </Button>
           <p role="status">

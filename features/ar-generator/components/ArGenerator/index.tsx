@@ -2,7 +2,8 @@
 
 import DataTable from "@/components/DataTable";
 import { useEffect, useRef, useState } from "react";
-import Button from "@/components/Button";
+import { Building2, FileText, Plus, Trash2, Undo2, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
 import { downloadBlob } from "@/lib/client/files.ts";
@@ -454,7 +455,7 @@ export default function ArGenerator() {
             }
           }}
         >
-          <i className="fas fa-user" aria-hidden="true"></i> Destinatário
+          <User /> Destinatário
         </button>
         <button
           type="button"
@@ -472,7 +473,7 @@ export default function ArGenerator() {
             }
           }}
         >
-          <i className="fas fa-building" aria-hidden="true"></i> Remetente
+          <Building2 /> Remetente
         </button>
       </div>
       <form
@@ -514,14 +515,13 @@ export default function ArGenerator() {
           />
           <div className={styles.actions}>
             <Button
-              type="button"
               variant="outline"
-              icon="fa-undo"
               onClick={() => {
                 setSender(DEFAULT_SENDER);
                 fetchCities("sender", "SP");
               }}
             >
+              <Undo2 />
               Restaurar remetente padrão
             </Button>
           </div>
@@ -529,8 +529,6 @@ export default function ArGenerator() {
       </form>
       <div className={styles.actions}>
         <Button
-          type="button"
-          icon="fa-plus"
           onClick={() => {
             if (tab !== "recipient") {
               setTab("recipient");
@@ -544,6 +542,7 @@ export default function ArGenerator() {
             );
           }}
         >
+          <Plus />
           Incluir destinatário
         </Button>
       </div>
@@ -586,7 +585,7 @@ export default function ArGenerator() {
                   )
                 }
               >
-                <i className="fas fa-trash-alt" aria-hidden="true"></i>
+                <Trash2 />
               </button>
             )}
           />
@@ -601,15 +600,12 @@ export default function ArGenerator() {
             <strong>{includeSenderLabels ? "Sim" : "Não"}</strong>
           </label>
           <div className={styles.actions}>
-            <Button
-              variant="success"
-              icon="fa-file-pdf"
-              onClick={printPdf}
-              disabled={busy}
-            >
+            <Button onClick={printPdf} disabled={busy}>
+              <FileText />
               {busy ? "Gerando PDF..." : "Gerar PDF"}
             </Button>
-            <Button variant="danger" icon="fa-trash-alt" onClick={clearRecords}>
+            <Button variant="destructive" onClick={clearRecords}>
+              <Trash2 />
               {confirmClear ? "Confirmar limpeza" : "Limpar tudo"}
             </Button>
           </div>

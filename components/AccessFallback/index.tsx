@@ -1,10 +1,15 @@
+import { CircleAlertIcon } from "lucide-react";
+
+import Container from "@/components/Container";
 import Layout from "@/components/Layout";
-import StatusMessage from "@/components/StatusMessage";
+import PageCard from "@/components/PageCard";
+import PageSkeleton from "@/components/PageSkeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { Access } from "@/hooks/use-access-gate.ts";
-import shared from "@/styles/shared.module.css";
 
 // O que mostrar enquanto a guarda de acesso (useAccessGate) não libera a tela.
 // Acesso negado não renderiza nada: o redirecionamento já está em andamento.
+// `isBusy`: a tela pode abrir, mas os dados dela ainda não chegaram.
 function AccessFallback({
   access,
   isBusy = false,
@@ -20,21 +25,19 @@ function AccessFallback({
 
   return (
     <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section className={shared.card}>
+      <Container>
+        <PageCard>
           {isBusy || access.state === "loading" ? (
-            <p>{loadingMessage}</p>
+            <PageSkeleton label={loadingMessage} />
           ) : (
-            <StatusMessage
-              type="critical"
-              name={access.error!.name}
-              action={access.error!.action}
-            >
-              {access.error!.message}
-            </StatusMessage>
+            <Alert variant="destructive">
+              <CircleAlertIcon />
+              <AlertTitle>{access.error!.message}</AlertTitle>
+              <AlertDescription>{access.error!.action}</AlertDescription>
+            </Alert>
           )}
-        </section>
-      </main>
+        </PageCard>
+      </Container>
     </Layout>
   );
 }

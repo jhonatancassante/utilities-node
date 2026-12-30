@@ -1,43 +1,33 @@
 // Lista de barras horizontais proporcionais ao maior valor.
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
-import styles from "./index.module.css";
+import { Progress, ProgressLabel } from "@/components/ui/progress";
 
 function BarList({
   items,
   formatValue = (value) => value,
 }: {
-  items: { key: string; label: string; value: number; icon?: string }[];
+  items: { key: string; label: string; value: number; icon?: LucideIcon }[];
   formatValue?: (value: number) => ReactNode;
 }) {
   const max = Math.max(...items.map((item) => item.value), 1);
 
   return (
-    <ol className={styles.list}>
+    <ol className="grid gap-4">
       {items.map((item) => (
         <li key={item.key}>
-          <div className={styles.header}>
-            <span className={styles.label}>
+          <Progress value={item.value} max={max} className="gap-x-3 gap-y-2">
+            <ProgressLabel className="flex min-w-0 flex-1 items-center gap-2">
               {item.icon && (
-                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                <item.icon className="size-4 shrink-0 text-primary" />
               )}
               {item.label}
+            </ProgressLabel>
+            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+              {formatValue(item.value)}
             </span>
-            <span className={styles.value}>{formatValue(item.value)}</span>
-          </div>
-          <div
-            className={styles.track}
-            role="progressbar"
-            aria-label={item.label}
-            aria-valuemin={0}
-            aria-valuemax={max}
-            aria-valuenow={item.value}
-          >
-            <div
-              className={styles.bar}
-              style={{ width: `${(item.value / max) * 100}%` }}
-            />
-          </div>
+          </Progress>
         </li>
       ))}
     </ol>

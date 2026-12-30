@@ -2,13 +2,22 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
+import {
+  CalendarDays,
+  ChartColumn,
+  FileText,
+  Layers,
+  MousePointerClick,
+  UserRound,
+  Users,
+} from "lucide-react";
 
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
 import BarList from "@/components/BarList";
 import DataTable from "@/components/DataTable";
 import Layout from "@/components/Layout";
-import MonthlyBars from "@/components/MonthlyBars";
+import MonthlyChart from "@/components/MonthlyChart";
 import StatCard from "@/components/StatCard";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
@@ -115,7 +124,7 @@ function UsageAdminPage() {
           <AdminBackButton />
           <header className={styles.header}>
             <div className={shared.icon} aria-hidden="true">
-              <i className="fas fa-chart-bar"></i>
+              <ChartColumn />
             </div>
             <span className={shared.badge}>ADMINISTRAÇÃO</span>
             <h1>Uso do site</h1>
@@ -191,7 +200,7 @@ function UsageAdminPage() {
               <ul className={styles.stats}>
                 <li>
                   <StatCard
-                    icon="fa-mouse-pointer"
+                    icon={MousePointerClick}
                     value={formatNumber(data.total)}
                     label="Acessos no período"
                     hint={selectedLabel}
@@ -199,7 +208,7 @@ function UsageAdminPage() {
                 </li>
                 <li>
                   <StatCard
-                    icon="fa-calendar-day"
+                    icon={CalendarDays}
                     value={average.toLocaleString("pt-BR", {
                       maximumFractionDigits: 1,
                     })}
@@ -209,7 +218,7 @@ function UsageAdminPage() {
                 </li>
                 <li>
                   <StatCard
-                    icon="fa-file-alt"
+                    icon={FileText}
                     value={formatNumber(data.certificates.period_total)}
                     label="Certidões emitidas no período"
                     hint={`${formatNumber(data.certificates.current_month)} neste mês`}
@@ -217,7 +226,7 @@ function UsageAdminPage() {
                 </li>
                 <li>
                   <StatCard
-                    icon="fa-users"
+                    icon={Users}
                     value={formatNumber(data.users.total)}
                     label="Usuários cadastrados"
                     hint={`${formatNumber(data.users.new_in_period)} no período`}
@@ -225,7 +234,7 @@ function UsageAdminPage() {
                 </li>
                 <li>
                   <StatCard
-                    icon="fa-user-shield"
+                    icon={UserRound}
                     value={formatNumber(data.characters.period_total)}
                     label="Fichas de personagem criadas no período"
                     hint={`${formatNumber(data.characters.current_month)} neste mês`}
@@ -233,7 +242,7 @@ function UsageAdminPage() {
                 </li>
                 <li>
                   <StatCard
-                    icon="fa-layer-group"
+                    icon={Layers}
                     value={formatNumber(data.pocket.cards_total)}
                     label="Cartas do Pokémon TCG Pocket marcadas"
                     hint={`por ${formatNumber(data.pocket.users_total)} usuário(s)`}
@@ -244,9 +253,10 @@ function UsageAdminPage() {
               <div className={styles.charts}>
                 <section className={styles.block}>
                   <h2>Certidões emitidas por mês</h2>
-                  <MonthlyBars
+                  <MonthlyChart
+                    title="Certidões emitidas por mês, nos últimos 12 meses"
+                    label="Certidões"
                     items={toMonthlyBars(data.certificates.by_month)}
-                    ariaLabel="Certidões emitidas por mês, nos últimos 12 meses"
                   />
                 </section>
                 <section className={styles.block}>
@@ -254,17 +264,19 @@ function UsageAdminPage() {
                   <p className={styles.note}>
                     De quem tem conta e de visitantes.
                   </p>
-                  <MonthlyBars
+                  <MonthlyChart
+                    title="Fichas de personagem criadas por mês, nos últimos 12 meses"
+                    label="Fichas"
                     items={toMonthlyBars(data.characters.by_month)}
-                    ariaLabel="Fichas de personagem criadas por mês, nos últimos 12 meses"
                   />
                 </section>
                 <section className={styles.block}>
                   <h2>Acessos por mês</h2>
                   <p className={styles.note}>{selectedLabel}</p>
-                  <MonthlyBars
+                  <MonthlyChart
+                    title="Acessos por mês, nos últimos 12 meses"
+                    label="Acessos"
                     items={toMonthlyBars(data.usage_by_month)}
-                    ariaLabel="Acessos por mês, nos últimos 12 meses"
                   />
                 </section>
               </div>

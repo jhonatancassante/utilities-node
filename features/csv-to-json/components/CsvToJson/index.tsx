@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Button from "@/components/Button";
+import { Check, Copy, Download, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
@@ -367,10 +368,7 @@ function CsvToJson() {
                 aria-label="Copiar código JSON"
                 title="Copiar código"
               >
-                <i
-                  className={`fas ${isCopied ? "fa-check" : "fa-copy"}`}
-                  aria-hidden="true"
-                ></i>
+                {isCopied ? <Check /> : <Copy />}
                 {isCopied ? "Copiado!" : "Copiar"}
               </button>
             )}
@@ -383,10 +381,12 @@ function CsvToJson() {
 
       {generatedJson && (
         <div className={converter.actions}>
-          <Button icon="fa-download" onClick={handleDownload}>
+          <Button onClick={handleDownload}>
+            <Download />
             Baixar JSON
           </Button>
-          <Button variant="danger" icon="fa-trash-alt" onClick={handleClear}>
+          <Button variant="destructive" onClick={handleClear}>
+            <Trash2 />
             Limpar
           </Button>
         </div>
@@ -394,7 +394,8 @@ function CsvToJson() {
 
       {currentFile && !generatedJson && (
         <div className={converter.actions}>
-          <Button variant="danger" icon="fa-trash-alt" onClick={handleClear}>
+          <Button variant="destructive" onClick={handleClear}>
+            <Trash2 />
             Limpar
           </Button>
         </div>

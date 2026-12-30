@@ -1,3 +1,15 @@
+import {
+  Calculator,
+  ChartColumn,
+  ChartLine,
+  ClipboardList,
+  Database,
+  House,
+  IdCardLanyard,
+  Tag,
+  UserCog,
+} from "lucide-react";
+
 // `requiredFeatures`: basta ter uma delas para a seção aparecer.
 const adminSectionsList = [
   {
@@ -6,7 +18,7 @@ const adminSectionsList = [
     description:
       "Consulte contas e gerencie dados, status e permissões conforme suas autorizações.",
     href: "/admin/users",
-    icon: "fa-users-cog",
+    icon: UserCog,
     requiredFeatures: ["read:user:others"],
   },
   {
@@ -15,7 +27,7 @@ const adminSectionsList = [
     description:
       "Monte conjuntos de features para dar de uma vez a cada usuário.",
     href: "/admin/roles",
-    icon: "fa-user-tag",
+    icon: Tag,
     requiredFeatures: ["create:role", "update:role", "delete:role"],
   },
   {
@@ -24,7 +36,7 @@ const adminSectionsList = [
     description:
       "Consulte e aplique as alterações pendentes do banco de dados.",
     href: "/admin/migrations",
-    icon: "fa-database",
+    icon: Database,
     requiredFeatures: ["read:migration"],
   },
   {
@@ -32,7 +44,7 @@ const adminSectionsList = [
     title: "Auditoria",
     description: "Consulte ações administrativas e de segurança do sistema.",
     href: "/admin/audit",
-    icon: "fa-clipboard-list",
+    icon: ClipboardList,
     requiredFeatures: ["read:audit"],
   },
   {
@@ -41,7 +53,7 @@ const adminSectionsList = [
     description:
       "Consulte, cadastre, atualize e importe os valores venais anuais.",
     href: "/admin/assessed-values",
-    icon: "fa-calculator",
+    icon: Calculator,
     requiredFeatures: ["read:assessed_value"],
   },
   {
@@ -49,7 +61,7 @@ const adminSectionsList = [
     title: "Imóveis",
     description: "Consulte e gerencie os dados cadastrais dos imóveis.",
     href: "/admin/real-estate-properties",
-    icon: "fa-home",
+    icon: House,
     requiredFeatures: ["read:real_estate_property"],
   },
   {
@@ -57,7 +69,7 @@ const adminSectionsList = [
     title: "Gerenciar cargos",
     description: "Consulte e mantenha os cargos disponíveis no sistema.",
     href: "/admin/positions",
-    icon: "fa-id-badge",
+    icon: IdCardLanyard,
     requiredFeatures: ["read:position"],
   },
   {
@@ -66,7 +78,7 @@ const adminSectionsList = [
     description:
       "Acompanhe o uso das ferramentas e aplicações por período e por dia.",
     href: "/admin/usage",
-    icon: "fa-chart-bar",
+    icon: ChartColumn,
     requiredFeatures: ["read:usage"],
   },
   {
@@ -74,7 +86,7 @@ const adminSectionsList = [
     title: "Status do sistema",
     description: "Acesse as métricas do sistema e a versão do banco de dados.",
     href: "/status",
-    icon: "fa-chart-line",
+    icon: ChartLine,
     requiredFeatures: ["read:status:all"],
   },
 ];

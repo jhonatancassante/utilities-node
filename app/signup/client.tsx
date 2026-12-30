@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Mail, UserPlus } from "lucide-react";
 
 import AccountField from "@/components/AccountField";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
@@ -139,7 +140,7 @@ function RegistrationPage() {
           ) : (
             <>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-user-plus"></i>
+                <UserPlus />
               </div>
 
               <span className={shared.badge}>NOVA CONTA</span>
@@ -211,11 +212,8 @@ function RegistrationPage() {
                 )}
 
                 <div className={styles.submit}>
-                  <Button
-                    type="submit"
-                    icon="fa-user-plus"
-                    disabled={isSubmitting}
-                  >
+                  <Button type="submit" disabled={isSubmitting}>
+                    <UserPlus />
                     {isSubmitting ? "Criando conta..." : "Criar conta"}
                   </Button>
                 </div>
@@ -239,7 +237,7 @@ function RegistrationSuccess({ email }: { email: string }) {
         className={`${shared.icon} ${styles.successIcon}`}
         aria-hidden="true"
       >
-        <i className="fas fa-envelope"></i>
+        <Mail />
       </div>
 
       <span className={shared.badge}>CADASTRO RECEBIDO</span>

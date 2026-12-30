@@ -1,8 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import {
+  ArrowUp,
+  Backpack,
+  Check,
+  PawPrint,
+  Plus,
+  Shield,
+  Sparkles,
+  Users,
+  Zap,
+} from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
@@ -32,11 +43,11 @@ import styles from "./index.module.css";
 type SheetView = ReturnType<typeof buildSheetView>;
 
 const TABS = [
-  { id: "defense", label: "Defesa", icon: "fa-shield-alt" },
-  { id: "powers", label: "Poderes", icon: "fa-bolt" },
-  { id: "spells", label: "Magias", icon: "fa-magic" },
-  { id: "companion", label: "Melhor amigo", icon: "fa-paw" },
-  { id: "equipment", label: "Equipamento", icon: "fa-suitcase" },
+  { id: "defense", label: "Defesa", icon: Shield },
+  { id: "powers", label: "Poderes", icon: Zap },
+  { id: "spells", label: "Magias", icon: Sparkles },
+  { id: "companion", label: "Melhor amigo", icon: PawPrint },
+  { id: "equipment", label: "Equipamento", icon: Backpack },
 ];
 
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
@@ -196,7 +207,7 @@ function PartnersPanel({
     {
       id: "partners",
       label: "Parceiros",
-      icon: "fa-users",
+      icon: Users,
       entries: partners,
       isMount: false,
       empty: "Nenhum parceiro selecionado.",
@@ -204,7 +215,7 @@ function PartnersPanel({
     {
       id: "mounts",
       label: "Montarias",
-      icon: "fa-horse",
+      icon: PawPrint,
       entries: mounts,
       isMount: true,
       empty: "Nenhuma montaria selecionada.",
@@ -248,7 +259,7 @@ function PartnersPanel({
             title={item.label}
             onClick={() => setSelected(item.id)}
           >
-            <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+            <item.icon />
             <span className={styles.tabLabel}>
               {item.label} ({item.entries.length})
             </span>
@@ -270,11 +281,12 @@ function PartnersPanel({
           <Button
             className={styles.addPartner}
             variant="outline"
-            icon="fa-plus"
             onClick={() => setAdding(true)}
             aria-label={addLabel}
             title={addLabel}
-          />
+          >
+            <Plus />
+          </Button>
         )}
       </div>
       {adding && (
@@ -384,12 +396,11 @@ function CharacterSheet({
           {onLevelUp && (
             <Button
               className={styles.levelUp}
-              icon="fa-arrow-up"
-              iconOnlyOnMobile
               disabled={!canLevelUp(sheet.level)}
               onClick={onLevelUp}
             >
-              Subir de nível
+              <ArrowUp />
+              <span className="max-sm:sr-only">Subir de nível</span>
             </Button>
           )}
         </div>
@@ -497,7 +508,7 @@ function CharacterSheet({
                   title={item.label}
                   onClick={() => setTab(item.id)}
                 >
-                  <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                  <item.icon />
                   <span className={styles.tabLabel}>{item.label}</span>
                 </button>
               ))}
@@ -545,10 +556,7 @@ function CharacterSheet({
                   aria-label={`${skill.name} ${formatScore(skill.score)}, ver usos`}
                 >
                   <span>
-                    {skill.trained && (
-                      <i className="fas fa-check" aria-hidden="true"></i>
-                    )}{" "}
-                    {skill.name}
+                    {skill.trained && <Check />} {skill.name}
                     {skill.trainedOnly && (
                       <span title="Exige treinamento"> ⭐</span>
                     )}

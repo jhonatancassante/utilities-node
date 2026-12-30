@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import HelpToggle from "@/components/HelpToggle";
 import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";

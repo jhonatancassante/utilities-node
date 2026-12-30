@@ -1,3 +1,5 @@
+import { CircleHelp } from "lucide-react";
+
 import styles from "./index.module.css";
 
 type HelpIconButtonProps = {
@@ -24,7 +26,7 @@ function HelpIconButton({
       title="Como funciona?"
       onClick={onClick}
     >
-      <i className="fas fa-question-circle" aria-hidden="true"></i>
+      <CircleHelp />
     </button>
   );
 }

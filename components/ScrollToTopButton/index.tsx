@@ -1,7 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import styles from "./index.module.css";
+import { ArrowUp } from "lucide-react";
+import { cn } from "cn";
+
+import Hint from "@/components/Hint";
+import { Button } from "@/components/ui/button";
 
 // Distância rolada (em pixels) a partir da qual o botão aparece.
 const SHOW_AFTER_SCROLL = 400;
@@ -47,17 +51,20 @@ function ScrollToTopButton({
   }
 
   return (
-    <button
-      type="button"
-      className={`${styles.button} ${isVisible ? styles.visible : ""}`}
-      onClick={handleClick}
-      aria-label={label}
-      title={label}
-      aria-hidden={!isVisible}
-      tabIndex={isVisible ? 0 : -1}
-    >
-      <i className="fas fa-arrow-up" aria-hidden="true"></i>
-    </button>
+    <Hint label={label}>
+      <Button
+        variant="outline"
+        size="icon-lg"
+        className={cn(
+          "fixed right-6 bottom-6 z-30 size-11 rounded-full bg-card text-primary shadow-md transition-all max-md:right-4 max-md:bottom-4 print:hidden",
+          !isVisible && "invisible translate-y-3 opacity-0",
+        )}
+        onClick={handleClick}
+        aria-label={label}
+      >
+        <ArrowUp />
+      </Button>
+    </Hint>
   );
 }
 

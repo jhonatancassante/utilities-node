@@ -38,11 +38,11 @@
   font-weight: 400;
 }
 
-.levelHeading i {
+.levelHeading svg {
   color: var(--muted-foreground);
 }
 
-.levelClass + i {
+.levelClass + svg {
   margin-left: 4px;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 import FieldError from "@/components/FieldError";
 import shared from "@/styles/shared.module.css";
@@ -72,10 +73,7 @@ function PasswordField({
           onClick={() => setIsVisible((visible) => !visible)}
           disabled={disabled}
         >
-          <i
-            className={`fas ${isVisible ? "fa-eye-slash" : "fa-eye"}`}
-            aria-hidden="true"
-          ></i>
+          {isVisible ? <EyeOff /> : <Eye />}
         </button>
       </div>
       <FieldError id={errorId}>{error}</FieldError>

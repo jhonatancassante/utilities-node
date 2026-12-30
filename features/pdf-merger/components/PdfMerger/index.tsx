@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Button from "@/components/Button";
+import { Combine, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
@@ -140,20 +141,16 @@ function PdfMerger() {
           </div>
 
           <div className={styles.actions}>
-            <Button
-              type="button"
-              icon="fa-object-group"
-              onClick={handleMerge}
-              disabled={isProcessing}
-            >
+            <Button onClick={handleMerge} disabled={isProcessing}>
+              <Combine />
               {isProcessing ? "Unificando..." : "Unificar e Baixar PDF"}
             </Button>
             <Button
-              variant="danger"
-              icon="fa-trash-alt"
+              variant="destructive"
               onClick={handleClear}
               disabled={isProcessing}
             >
+              <Trash2 />
               Limpar
             </Button>
           </div>
@@ -163,11 +160,11 @@ function PdfMerger() {
       {files.length === 1 && (
         <div className={styles.actions}>
           <Button
-            variant="danger"
-            icon="fa-trash-alt"
+            variant="destructive"
             onClick={handleClear}
             disabled={isProcessing}
           >
+            <Trash2 />
             Limpar
           </Button>
         </div>

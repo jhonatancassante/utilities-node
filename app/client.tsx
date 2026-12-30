@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 
+import { CardGrid } from "@/components/Catalog";
+import Container from "@/components/Container";
 import Layout from "@/components/Layout";
-import ShortcutCard from "@/components/ShortcutCard";
+import { buttonVariants } from "@/components/ui/button";
 import UsagePanel from "@/components/UsagePanel";
 import { getVisibleEntertainmentApps } from "@/configs/entertainment.ts";
-import site from "@/configs/site.ts";
 import { tools } from "@/configs/tools.ts";
 import useUser from "@/hooks/use-user.ts";
-import styles from "./page.module.css";
 
 function Home() {
   const { user } = useUser();
@@ -18,71 +18,86 @@ function Home() {
       tool.isAvailable &&
       (!tool.requiredFeature || user?.features?.includes(tool.requiredFeature)),
   );
-  const visibleApps = getVisibleEntertainmentApps(user);
 
   return (
     <Layout>
-      <main id="content" tabIndex={-1} className={styles.main}>
-        <section className={styles.intro}>
-          <span className={styles.eyebrow}>{site.name}</span>
-          <h1>Ferramentas simples para o dia a dia</h1>
-          <p>
-            Ferramentas de apoio ao trabalho e aplicações para se divertir,
-            todos em um só lugar e direto no navegador.
-          </p>
-          <div className={styles.actions}>
-            <Link href="/tools" className={styles.primaryLink}>
-              Ver ferramentas
-            </Link>
-            <Link href="/entertainment" className={styles.secondaryLink}>
-              Ver entretenimento
-            </Link>
-          </div>
-        </section>
+      <Container wide>
+        <div className="grid w-full max-w-275 gap-12 self-start py-4">
+          <section className="text-center">
+            <h1 className="mb-3.5 text-[clamp(1.9rem,3vw+1rem,2.8rem)] leading-tight">
+              Ferramentas simples para o dia a dia
+            </h1>
+            <p className="mx-auto mb-6 max-w-140 text-lg leading-relaxed text-muted-foreground">
+              Ferramentas de apoio ao trabalho e aplicações para se divertir,
+              todos em um só lugar e direto no navegador.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link
+                href="/tools"
+                className={buttonVariants({ size: "lg", className: "px-5" })}
+              >
+                Ver ferramentas
+              </Link>
+              <Link
+                href="/entertainment"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className: "px-5",
+                })}
+              >
+                Ver entretenimento
+              </Link>
+            </div>
+          </section>
 
-        <UsagePanel />
+          <UsagePanel />
 
-        <section className={styles.section} aria-labelledby="tools-title">
-          <div className={styles.sectionHeading}>
-            <h2 id="tools-title">Ferramentas</h2>
-            <Link href="/tools" className={styles.sectionLink}>
-              Ver todas
-            </Link>
-          </div>
-          <ul className={styles.grid}>
-            {visibleTools.map((tool) => (
-              <li key={tool.slug}>
-                <ShortcutCard
-                  href={tool.href}
-                  icon={tool.icon}
-                  title={tool.title}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
+          <section aria-labelledby="tools-title">
+            <SectionHeading
+              id="tools-title"
+              title="Ferramentas"
+              href="/tools"
+              linkLabel="Ver todas"
+            />
+            <CardGrid items={visibleTools} />
+          </section>
 
-        <section className={styles.section} aria-labelledby="apps-title">
-          <div className={styles.sectionHeading}>
-            <h2 id="apps-title">Entretenimento</h2>
-            <Link href="/entertainment" className={styles.sectionLink}>
-              Ver todos
-            </Link>
-          </div>
-          <ul className={styles.grid}>
-            {visibleApps.map((app) => (
-              <li key={app.slug}>
-                <ShortcutCard
-                  href={app.href}
-                  icon={app.icon}
-                  title={app.title}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      </main>
+          <section aria-labelledby="apps-title">
+            <SectionHeading
+              id="apps-title"
+              title="Entretenimento"
+              href="/entertainment"
+              linkLabel="Ver todos"
+            />
+            <CardGrid items={getVisibleEntertainmentApps(user)} />
+          </section>
+        </div>
+      </Container>
     </Layout>
+  );
+}
+
+function SectionHeading({
+  id,
+  title,
+  href,
+  linkLabel,
+}: {
+  id: string;
+  title: string;
+  href: string;
+  linkLabel: string;
+}) {
+  return (
+    <div className="-mb-2 flex items-center justify-between gap-5">
+      <h2 id={id} className="text-2xl max-sm:text-xl">
+        {title}
+      </h2>
+      <Link href={href} className={buttonVariants({ variant: "link" })}>
+        {linkLabel}
+      </Link>
+    </div>
   );
 }
 

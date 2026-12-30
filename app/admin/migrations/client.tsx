@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Database, Play, RefreshCw } from "lucide-react";
 
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import Modal from "@/components/Modal";
 import StatusMessage from "@/components/StatusMessage";
@@ -216,7 +217,7 @@ function AdminMigrationsPage() {
 
             <header className={styles.header}>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-database"></i>
+                <Database />
               </div>
               <span className={shared.badge}>ADMINISTRAÇÃO</span>
               <h1>Gerenciar migrations</h1>
@@ -282,20 +283,17 @@ function AdminMigrationsPage() {
 
             <div className={styles.actions}>
               <Button
-                type="button"
                 variant="outline"
-                icon="fa-sync-alt"
                 onClick={handleRefresh}
                 disabled={isLoadingMigrations || isExecuting}
               >
+                <RefreshCw />
                 {isLoadingMigrations
                   ? "Verificando..."
                   : "Verificar pendências"}
               </Button>
               {canExecute && (
                 <Button
-                  type="button"
-                  icon="fa-play"
                   onClick={() => setIsConfirmationOpen(true)}
                   disabled={
                     isLoadingMigrations ||
@@ -304,6 +302,7 @@ function AdminMigrationsPage() {
                     hasLoadError
                   }
                 >
+                  <Play />
                   Executar migrations
                 </Button>
               )}
@@ -372,14 +371,12 @@ function AdminMigrationsPage() {
             </p>
             <div className={styles.confirmationActions}>
               <Button
-                type="button"
                 onClick={handleExecute}
                 disabled={isExecuting || pendingMigrations.length === 0}
               >
                 {isExecuting ? "Executando..." : "Confirmar e executar"}
               </Button>
               <Button
-                type="button"
                 variant="outline"
                 onClick={() => setIsConfirmationOpen(false)}
                 disabled={isExecuting}

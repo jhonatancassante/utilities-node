@@ -1,5 +1,5 @@
-// Fontes e ícones empacotados com o site (sem CDN externa): nenhum pedido ao
-// Google Fonts nem ao cdnjs, e o texto aparece sem esperar terceiros.
+// Fontes empacotadas com o site (sem CDN externa): nenhum pedido ao
+// Google Fonts, e o texto aparece sem esperar terceiros.
 import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-600.css";
 import "@fontsource/space-grotesk/latin-700.css";
@@ -8,10 +8,9 @@ import "@fontsource/inter/latin-500.css";
 import "@fontsource/inter/latin-600.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
-import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
-import "@fortawesome/fontawesome-free/css/solid.min.css";
-import "@fortawesome/fontawesome-free/css/brands.min.css";
 import "@/styles/globals.css";
+import Notifications from "@/components/Notifications";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import site from "@/configs/site.ts";
 
 export const metadata = {
@@ -58,7 +57,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <TooltipProvider>{children}</TooltipProvider>
+        <Notifications />
+      </body>
     </html>
   );
 }

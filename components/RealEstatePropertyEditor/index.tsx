@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Switch from "@/components/Switch";
 import { useRouter } from "next/navigation";
+import { House, Save } from "lucide-react";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import FieldError from "@/components/FieldError";
 import StatusMessage from "@/components/StatusMessage";
@@ -437,7 +438,7 @@ function RealEstatePropertyEditor({ recordId }: { recordId?: string }) {
           />
           <header className={styles.header}>
             <div className={shared.icon} aria-hidden="true">
-              <i className="fas fa-home"></i>
+              <House />
             </div>
             <span className={shared.badge}>ADMINISTRAÇÃO</span>
             <h1>{title}</h1>
@@ -544,7 +545,6 @@ function RealEstatePropertyEditor({ recordId }: { recordId?: string }) {
               </div>
               <div className={styles.actions}>
                 <Button
-                  type="button"
                   variant="outline"
                   onClick={() => router.push("/admin/real-estate-properties")}
                   disabled={isSaving}
@@ -552,7 +552,8 @@ function RealEstatePropertyEditor({ recordId }: { recordId?: string }) {
                   Cancelar
                 </Button>
                 {!isReadOnly && (
-                  <Button type="submit" icon="fa-save" disabled={isSaving}>
+                  <Button type="submit" disabled={isSaving}>
+                    <Save />
                     {isSaving
                       ? "Salvando..."
                       : isEditing

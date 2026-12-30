@@ -1,6 +1,7 @@
 import { useId, type ComponentProps } from "react";
+import { Trash2 } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import FieldError from "@/components/FieldError";
 import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -124,13 +125,12 @@ function InventoryRow({
         />
       </label>
       <Button
-        variant="delete"
-        icon="fa-trash-alt"
-        iconOnlyOnMobile
+        variant="destructive"
         aria-label={`Remover ${name}`}
         onClick={onRemove}
       >
-        Remover
+        <Trash2 />
+        <span className="max-sm:sr-only">Remover</span>
       </Button>
     </li>
   );

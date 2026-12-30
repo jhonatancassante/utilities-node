@@ -1,3 +1,5 @@
+import { Layers, QrCode, UserRound, Users } from "lucide-react";
+
 import {
   formatDay,
   formatMonthYearLabel,
@@ -10,7 +12,7 @@ import type { UsageOverview } from "@/lib/client/api.ts";
 
 const resolveItem = ({ slug }: { slug: string }) =>
   slug === "qr-code"
-    ? { title: "Gerador de QR Code", icon: "fa-qrcode" }
+    ? { title: "Gerador de QR Code", icon: QrCode }
     : undefined;
 
 function createSummary(overrides: Partial<UsageOverview> = {}) {
@@ -105,13 +107,13 @@ describe("lib/client/usage-panel.ts", () => {
       expect(view.stats).toEqual([
         {
           key: "users",
-          icon: "fa-users",
+          icon: Users,
           value: "1",
           label: "Usuário cadastrado",
         },
         {
           key: "pocket",
-          icon: "fa-layer-group",
+          icon: Layers,
           value: "1.200",
           label: "Cartas do Pokémon TCG Pocket marcadas",
         },
@@ -132,7 +134,7 @@ describe("lib/client/usage-panel.ts", () => {
       expect(single.stats).toEqual([
         {
           key: "characters",
-          icon: "fa-user-shield",
+          icon: UserRound,
           value: "1",
           label: "Ficha de personagem criada",
         },
@@ -182,7 +184,7 @@ describe("lib/client/usage-panel.ts", () => {
         {
           key: "tool:qr-code",
           label: "Gerador de QR Code",
-          icon: "fa-qrcode",
+          icon: QrCode,
           value: 10,
         },
       ]);

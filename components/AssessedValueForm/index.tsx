@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Button from "@/components/Button";
+import { Save } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FieldError from "@/components/FieldError";
 import type { AssessedValueItem } from "@/lib/client/api.ts";
 import {
@@ -225,16 +226,12 @@ function AssessedValueForm({
         </fieldset>
       ))}
       <div className={styles.actions}>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={isSaving}
-        >
+        <Button variant="outline" onClick={onCancel} disabled={isSaving}>
           Cancelar
         </Button>
         {!isReadOnly && (
-          <Button type="submit" icon="fa-save" disabled={isSaving}>
+          <Button type="submit" disabled={isSaving}>
+            <Save />
             {isSaving ? "Salvando..." : submitLabel}
           </Button>
         )}

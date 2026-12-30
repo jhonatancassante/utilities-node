@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
+import { ChevronDown } from "lucide-react";
 
 import PocketCard from "@/features/pokemon-pocket/components/PocketCard";
 import PocketProgress from "@/features/pokemon-pocket/components/PocketProgress";
@@ -60,7 +61,7 @@ function PocketSetSection({
           aria-label={`${isCollapsed ? "Expandir" : "Recolher"} a coleção ${set.name}`}
           title={isCollapsed ? "Expandir coleção" : "Recolher coleção"}
         >
-          <i className="fas fa-chevron-down" aria-hidden="true"></i>
+          <ChevronDown />
         </button>
         <div className={styles.heading}>
           <span className={styles.code}>{set.id}</span>

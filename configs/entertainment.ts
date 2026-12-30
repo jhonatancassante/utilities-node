@@ -1,3 +1,5 @@
+import { Layers, Swords, WandSparkles } from "lucide-react";
+
 export const ENTERTAINMENT_BASE_PATH = "/entertainment";
 
 const entertainmentAppsList = [
@@ -6,7 +8,7 @@ const entertainmentAppsList = [
     title: "Coleção do Pokémon TCG Pocket",
     description:
       "Acompanhe as cartas que você já tem e as que faltam em cada coleção do Pokémon TCG Pocket.",
-    icon: "fa-layer-group",
+    icon: Layers,
     href: "/entertainment/pokemon-pocket",
     requiredFeature: "read:pocket_collection",
   },
@@ -15,7 +17,7 @@ const entertainmentAppsList = [
     title: "Criador de Personagens",
     description:
       "Monte uma ficha de personagem de Tormenta20 com escolhas e cálculos validados pelas regras da edição Jogo do Ano.",
-    icon: "fa-dragon",
+    icon: Swords,
     href: "/entertainment/character-sheet",
   },
   {
@@ -23,7 +25,7 @@ const entertainmentAppsList = [
     title: "Criador de Aventuras de Magic",
     description:
       "Transforme cinco cartas aleatórias de Magic: The Gathering no ponto de partida de uma aventura de RPG.",
-    icon: "fa-hat-wizard",
+    icon: WandSparkles,
     href: "/entertainment/mtg-adventure-creator",
   },
 ];

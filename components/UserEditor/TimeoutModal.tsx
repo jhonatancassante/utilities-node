@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Clock, LockOpen } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Modal from "@/components/Modal";
 import StatusMessage from "@/components/StatusMessage";
 import requestAPI, { type ManagedUser } from "@/lib/client/api.ts";
@@ -241,24 +242,22 @@ function TimeoutModal({ user, onClose, onChanged }: TimeoutModalProps) {
         <div className={styles.timeoutActions}>
           <Button
             type="submit"
-            icon="fa-clock"
             disabled={isUpdatingTimeout || Boolean(user.banned_at)}
           >
+            <Clock />
             {isUpdatingTimeout ? "Aplicando..." : "Suspender"}
           </Button>
           {user.timeout_until && new Date(user.timeout_until) > new Date() && (
             <Button
-              type="button"
-              variant="danger"
-              icon="fa-unlock"
+              variant="destructive"
               onClick={handleRemoveTimeout}
               disabled={isUpdatingTimeout}
             >
+              <LockOpen />
               Remover suspensão
             </Button>
           )}
           <Button
-            type="button"
             variant="outline"
             onClick={onClose}
             disabled={isUpdatingTimeout}

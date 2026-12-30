@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import styles from "./index.module.css";
 
 // Sem `onClick`, é um link para `href` (por padrão, o painel administrativo).
@@ -50,7 +51,7 @@ function AdminBackButton({
         title={label}
         data-admin-back-button
       >
-        <i className="fas fa-arrow-left" aria-hidden="true"></i>
+        <ArrowLeft />
       </button>
     );
   }
@@ -63,7 +64,7 @@ function AdminBackButton({
       title={label}
       data-admin-back-button
     >
-      <i className="fas fa-arrow-left" aria-hidden="true"></i>
+      <ArrowLeft />
     </Link>
   );
 }

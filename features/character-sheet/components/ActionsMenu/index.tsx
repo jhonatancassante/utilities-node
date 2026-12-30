@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { Menu, X, type LucideIcon } from "lucide-react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 
 import styles from "./index.module.css";
 
 export type ActionItem = {
   id: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   onClick: () => void;
   disabled?: boolean;
   expanded?: boolean;
@@ -66,11 +67,11 @@ function ActionsMenu({
       <Button
         ref={toggleRef}
         variant="outline"
-        icon={open ? "fa-times" : "fa-bars"}
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((current) => !current)}
       >
+        {open ? <X /> : <Menu />}
         {label}
       </Button>
       {open && (
@@ -87,7 +88,7 @@ function ActionsMenu({
                   item.onClick();
                 }}
               >
-                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                <item.icon />
                 {item.label}
               </button>
             </li>

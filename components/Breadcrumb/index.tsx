@@ -1,106 +1,94 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import Hint from "@/components/Hint";
+import {
+  Breadcrumb as BreadcrumbNav,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { buildBreadcrumb } from "@/lib/client/breadcrumb.ts";
-import styles from "./index.module.css";
 
 function Breadcrumb() {
-  const pathname = usePathname();
-  const menuRef = useRef<HTMLLIElement>(null);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [home, ...rest] = buildBreadcrumb(usePathname());
+  const current = rest.at(-1);
 
-  const items = useMemo(() => buildBreadcrumb(pathname), [pathname]);
-
-  const hiddenItems = items.slice(1, -2);
-  const visibleItems =
-    items.length > 3 ? [items[0]!, ...items.slice(-2)] : items;
-
-  useEffect(() => {
-    if (!isMenuOpen) {
-      return undefined;
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        setIsMenuOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isMenuOpen]);
-
-  if (items.length < 2) {
+  if (!home || !current) {
     return null;
   }
 
+  // Ficam à vista o início, a página atual e a anterior; o resto vai para o menu.
+  const parent = rest.at(-2);
+  const hiddenItems = rest.slice(0, -2);
+
   return (
-    <nav className={styles.breadcrumb} aria-label="Navegação estrutural">
-      <ol className={styles.list}>
-        <li className={styles.item}>
-          <Link href={items[0]!.href} className={styles.link}>
-            {items[0]!.label}
-          </Link>
-        </li>
-
-        {hiddenItems.length > 0 && (
-          <li className={styles.item} ref={menuRef}>
-            <button
-              type="button"
-              className={styles.moreButton}
-              aria-label="Mostrar páginas intermediárias"
-              aria-expanded={isMenuOpen}
-              aria-controls="breadcrumb-hidden-items"
-              title="Mostrar páginas intermediárias"
-              onClick={() => setIsMenuOpen((current) => !current)}
-            >
-              <i className="fas fa-ellipsis-h" aria-hidden="true"></i>
-            </button>
-            {isMenuOpen && (
-              <ul className={styles.dropdown} id="breadcrumb-hidden-items">
-                {hiddenItems.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className={styles.dropdownLink}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
+    <BreadcrumbNav className="mt-4.5 -mb-3.5 w-[min(calc(100%-48px),1280px)] max-sm:mt-3.5 max-sm:-mb-2.5 max-sm:w-[calc(100%-32px)] print:hidden">
+      <BreadcrumbList>
+        {[home, parent].map(
+          (item) =>
+            item && (
+              <Fragment key={item.href}>
+                {item === parent && hiddenItems.length > 0 && (
+                  <>
+                    <BreadcrumbItem>
+                      <DropdownMenu>
+                        <Hint label="Mostrar páginas intermediárias">
+                          <DropdownMenuTrigger
+                            render={<Button variant="ghost" size="icon-sm" />}
+                            aria-label="Mostrar páginas intermediárias"
+                          >
+                            <BreadcrumbEllipsis />
+                          </DropdownMenuTrigger>
+                        </Hint>
+                        <DropdownMenuContent className="w-auto">
+                          {hiddenItems.map(({ href, label }) => (
+                            <DropdownMenuItem
+                              key={href}
+                              render={<Link href={href} />}
+                            >
+                              {label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                  </>
+                )}
+                <BreadcrumbItem>
+                  {/* O respiro dá 44 px de toque sem aumentar a linha. */}
+                  <BreadcrumbLink
+                    className="-my-3.5 py-3.5 wrap-anywhere"
+                    render={<Link href={item.href} />}
+                  >
+                    {item.label}
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </Fragment>
+            ),
         )}
-
-        {visibleItems.slice(1, -1).map((item) => (
-          <li className={styles.item} key={item.href}>
-            <Link href={item.href} className={styles.link}>
-              {item.label}
-            </Link>
-          </li>
-        ))}
-
-        <li className={`${styles.item} ${styles.current}`} aria-current="page">
-          <span>{items[items.length - 1]!.label}</span>
-        </li>
-      </ol>
-    </nav>
+        <BreadcrumbItem>
+          <BreadcrumbPage className="font-medium wrap-anywhere">
+            {current.label}
+          </BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </BreadcrumbNav>
   );
 }
 

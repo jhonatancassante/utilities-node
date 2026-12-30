@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { ChevronRight, Tag, UserCog } from "lucide-react";
 
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
@@ -177,7 +178,7 @@ function AdminUsersPage({ username }: { username?: string | string[] }) {
 
           <header className={styles.pageHeader}>
             <div className={shared.icon} aria-hidden="true">
-              <i className="fas fa-users-cog"></i>
+              <UserCog />
             </div>
             <span className={shared.badge}>ADMINISTRAÇÃO</span>
             <h1>Gerenciar usuários</h1>
@@ -283,20 +284,14 @@ function AdminUsersPage({ username }: { username?: string | string[] }) {
                           </span>
                           {result.role && (
                             <span className={styles.userRole}>
-                              <i
-                                className="fas fa-user-tag"
-                                aria-hidden="true"
-                              ></i>
+                              <Tag />
                               {result.role.name}
                             </span>
                           )}
                         </span>
                         <small>{result.email}</small>
                       </span>
-                      <i
-                        className="fas fa-chevron-right"
-                        aria-hidden="true"
-                      ></i>
+                      <ChevronRight />
                     </button>
                   </li>
                 ))}

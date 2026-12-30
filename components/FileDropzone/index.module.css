@@ -20,7 +20,7 @@
     color 0.18s ease;
 }
 
-.dropzone i {
+.dropzone svg {
   font-size: 1.75rem;
   color: var(--primary);
 }

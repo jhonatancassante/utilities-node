@@ -1,28 +1,46 @@
-// Cartão com um número em destaque, um rótulo e um ícone.
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
-import styles from "./index.module.css";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
+// Um número (ou uma situação) em destaque, com o que ele significa.
 function StatCard({
-  icon,
-  value,
+  icon: Icon,
   label,
+  value,
   hint,
 }: {
-  icon: string;
-  value: ReactNode;
+  icon?: LucideIcon;
   label: string;
-  hint?: ReactNode;
+  value: ReactNode;
+  hint?: string;
 }) {
   return (
-    <div className={styles.card}>
-      <span className={styles.icon} aria-hidden="true">
-        <i className={`fas ${icon}`}></i>
-      </span>
-      <strong className={styles.value}>{value}</strong>
-      <span className={styles.label}>{label}</span>
-      {hint && <small className={styles.hint}>{hint}</small>}
-    </div>
+    <Card className="h-full gap-3 [--card-spacing:--spacing(5)]">
+      <CardHeader>
+        <CardDescription>{label}</CardDescription>
+        <CardTitle className="text-2xl font-semibold tabular-nums">
+          {value}
+        </CardTitle>
+        {Icon && (
+          <CardAction>
+            <Icon className="size-4 text-primary" />
+          </CardAction>
+        )}
+      </CardHeader>
+      {hint && (
+        <CardFooter className="border-0 bg-transparent text-xs text-muted-foreground">
+          {hint}
+        </CardFooter>
+      )}
+    </Card>
   );
 }
 

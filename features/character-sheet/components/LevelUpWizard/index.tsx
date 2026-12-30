@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import WarningList from "@/components/WarningList";
 import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
@@ -293,7 +293,7 @@ function LevelUpWizard({
               <span>
                 Desfazer {done + 1 > 1 ? "os níveis" : "o nível"} adicionado(s)?
               </span>
-              <Button variant="danger" onClick={handleCancel}>
+              <Button variant="destructive" onClick={handleCancel}>
                 Desfazer
               </Button>
               <Button

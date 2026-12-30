@@ -4,11 +4,12 @@
 // descrição vindos do registro em configs/tools.ts.
 import type { ReactNode } from "react";
 
+import Container from "@/components/Container";
 import Layout from "@/components/Layout";
+import PageCard from "@/components/PageCard";
+import PageHeader from "@/components/PageHeader";
 import { getToolBySlug } from "@/configs/tools.ts";
 import useUsageTracking from "@/hooks/use-usage-tracking.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
 
 function ToolPage({
   slug,
@@ -24,21 +25,16 @@ function ToolPage({
 
   return (
     <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section
-          className={`${shared.card} ${styles.card} ${wide ? styles.wide : ""}`}
-        >
-          <header className={styles.heading}>
-            <span className={styles.icon} aria-hidden="true">
-              <i className={`fas ${tool.icon}`}></i>
-            </span>
-            <h1>{tool.title}</h1>
-            <p>{tool.description}</p>
-          </header>
-
+      <Container>
+        <PageCard className={wide ? "max-w-200" : undefined}>
+          <PageHeader
+            icon={tool.icon}
+            title={tool.title}
+            intro={tool.description}
+          />
           {children}
-        </section>
-      </main>
+        </PageCard>
+      </Container>
     </Layout>
   );
 }

@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, KeyRound, LogIn, Mail, Send } from "lucide-react";
 
 import AccountField from "@/components/AccountField";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useUser from "@/hooks/use-user.ts";
@@ -61,7 +62,7 @@ function PasswordRecoveryRequestPage() {
           {sentEmail ? (
             <>
               <div className={`${shared.icon} ${styles.successIcon}`}>
-                <i className="fas fa-envelope"></i>
+                <Mail />
               </div>
               <span className={shared.badge}>VERIFIQUE SEU E-MAIL</span>
               <h1>Pedido enviado</h1>
@@ -76,14 +77,14 @@ function PasswordRecoveryRequestPage() {
                 </p>
               </div>
               <Link href="/login" className={styles.backLink}>
-                <i className="fas fa-sign-in-alt" aria-hidden="true"></i>
+                <LogIn />
                 Voltar para o login
               </Link>
             </>
           ) : (
             <>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-key"></i>
+                <KeyRound />
               </div>
               <span className={shared.badge}>RECUPERAÇÃO DE SENHA</span>
               <h1>Esqueci minha senha</h1>
@@ -124,18 +125,15 @@ function PasswordRecoveryRequestPage() {
                 )}
 
                 <div className={styles.submit}>
-                  <Button
-                    type="submit"
-                    icon="fa-paper-plane"
-                    disabled={isSubmitting}
-                  >
+                  <Button type="submit" disabled={isSubmitting}>
+                    <Send />
                     {isSubmitting ? "Enviando..." : "Enviar link"}
                   </Button>
                 </div>
               </form>
 
               <Link href="/login" className={styles.backLink}>
-                <i className="fas fa-arrow-left" aria-hidden="true"></i>
+                <ArrowLeft />
                 Voltar para o login
               </Link>
             </>

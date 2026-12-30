@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import type useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
@@ -125,7 +125,7 @@ function SavedCharacters({
               {confirmingId === item.id ? (
                 <>
                   <Button
-                    variant="danger"
+                    variant="destructive"
                     onClick={() => handleDelete(item.id)}
                   >
                     Confirmar exclusão

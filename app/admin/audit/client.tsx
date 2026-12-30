@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRight, ClipboardList, Database, UserX } from "lucide-react";
 
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
@@ -30,7 +31,7 @@ export default function AdminAuditPage() {
 
           <header className={styles.header}>
             <div className={shared.icon} aria-hidden="true">
-              <i className="fas fa-clipboard-list"></i>
+              <ClipboardList />
             </div>
             <span className={shared.badge}>ADMINISTRAÇÃO</span>
             <h1>Auditoria</h1>
@@ -40,7 +41,7 @@ export default function AdminAuditPage() {
           <nav className={styles.menu} aria-label="Tipos de auditoria">
             <Link href="/admin/audit/banned" className={styles.menuItem}>
               <span className={styles.menuIcon} aria-hidden="true">
-                <i className="fas fa-user-slash"></i>
+                <UserX />
               </span>
               <span>
                 <strong>Contas banidas</strong>
@@ -48,11 +49,11 @@ export default function AdminAuditPage() {
                   Consulte os registros de banimento e desbanimento de usuários.
                 </small>
               </span>
-              <i className="fas fa-chevron-right" aria-hidden="true"></i>
+              <ChevronRight />
             </Link>
             <Link href="/admin/audit/migrations" className={styles.menuItem}>
               <span className={styles.menuIcon} aria-hidden="true">
-                <i className="fas fa-database"></i>
+                <Database />
               </span>
               <span>
                 <strong>Migrations executadas</strong>
@@ -61,7 +62,7 @@ export default function AdminAuditPage() {
                   dados.
                 </small>
               </span>
-              <i className="fas fa-chevron-right" aria-hidden="true"></i>
+              <ChevronRight />
             </Link>
           </nav>
         </section>

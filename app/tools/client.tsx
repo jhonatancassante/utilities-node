@@ -1,104 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import Layout from "@/components/Layout";
+import Catalog from "@/components/Catalog";
 import { tools } from "@/configs/tools.ts";
 import useUser from "@/hooks/use-user.ts";
-import { filterBySearch } from "@/lib/client/search.ts";
-import styles from "./page.module.css";
 
-function Home() {
-  const [query, setQuery] = useState("");
+function ToolsPage() {
   const { user } = useUser();
-  const visibleTools = tools.filter(
-    (tool) =>
-      !tool.requiredFeature || user?.features?.includes(tool.requiredFeature),
-  );
-
-  const trimmedQuery = query.trim();
-  const filteredTools = filterBySearch(visibleTools, trimmedQuery, (tool) => [
-    tool.title,
-    tool.description,
-  ]);
 
   return (
-    <Layout>
-      <main id="content" tabIndex={-1} className={styles.main}>
-        <section className={styles.intro}>
-          <h1>Ferramentas</h1>
-          <p>
-            Soluções simples para o trabalho do dia a dia. Escolha uma abaixo
-            para começar.
-          </p>
-        </section>
-
-        <section aria-labelledby="tools-title">
-          <div className={styles.sectionHeading}>
-            <div>
-              <h2 id="tools-title">
-                Encontre a ferramenta certa para sua tarefa
-              </h2>
-            </div>
-            <span className={styles.count} role="status">
-              {trimmedQuery
-                ? `${filteredTools.length} de ${visibleTools.length} ferramentas`
-                : `${visibleTools.length} ferramentas`}
-            </span>
-          </div>
-
-          <label className={styles.search}>
-            Buscar ferramenta
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Ex.: PDF, CSV, QR Code"
-              autoComplete="off"
-            />
-          </label>
-
-          {trimmedQuery && !filteredTools.length && (
-            <p className={styles.emptyResult}>
-              Nenhuma ferramenta encontrada para “{trimmedQuery}”.
-            </p>
-          )}
-
-          <ul className={styles.grid}>
-            {filteredTools.map((tool) => (
-              <li key={tool.slug}>
-                {tool.isAvailable ? (
-                  <Link href={tool.href} className={styles.card}>
-                    <ToolCardContent tool={tool} />
-                  </Link>
-                ) : (
-                  <div
-                    className={`${styles.card} ${styles.cardSoon}`}
-                    aria-disabled="true"
-                  >
-                    <ToolCardContent tool={tool} />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </main>
-    </Layout>
+    <Catalog
+      title="Ferramentas"
+      intro="Soluções simples para o trabalho do dia a dia. Escolha uma abaixo para começar."
+      listTitle="Encontre a ferramenta certa para sua tarefa"
+      searchLabel="Buscar ferramenta"
+      searchPlaceholder="Ex.: PDF, CSV, QR Code"
+      noun={["ferramenta", "ferramentas"]}
+      items={tools.filter(
+        (tool) =>
+          !tool.requiredFeature ||
+          user?.features?.includes(tool.requiredFeature),
+      )}
+    />
   );
 }
 
-function ToolCardContent({ tool }: { tool: (typeof tools)[number] }) {
-  return (
-    <>
-      <span className={styles.icon} aria-hidden="true">
-        <i className={`fas ${tool.icon}`}></i>
-      </span>
-      <h2>{tool.title}</h2>
-      <p>{tool.description}</p>
-      {!tool.isAvailable && <span className={styles.soonTag}>Em breve</span>}
-    </>
-  );
-}
-
-export default Home;
+export default ToolsPage;

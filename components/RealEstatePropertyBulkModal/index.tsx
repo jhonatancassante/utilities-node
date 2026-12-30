@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 import Switch from "@/components/Switch";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import Button from "@/components/Button";
+import {
+  Eye,
+  FileInput,
+  FileSpreadsheet,
+  LoaderCircle,
+  TriangleAlert,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FileDropzone from "@/components/FileDropzone";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -159,7 +166,7 @@ function RealEstatePropertyBulkModal({
             conter os 19 campos do cadastro e pode importar até 100.000 imóveis.
           </p>
         </div>
-        <i className="fas fa-file-csv" aria-hidden="true"></i>
+        <FileSpreadsheet />
       </div>
       <div className={styles.importSettings}>
         <label>
@@ -220,7 +227,6 @@ function RealEstatePropertyBulkModal({
           <div className={styles.selectedFile}>
             <span>{file.name}</span>
             <Button
-              type="button"
               variant="outline"
               onClick={() => {
                 setFile(null);
@@ -267,29 +273,25 @@ function RealEstatePropertyBulkModal({
       </div>
       <div className={styles.importActions}>
         <Button
-          type="button"
           variant="outline"
-          icon="fa-eye"
           onClick={handleReadFile}
           disabled={!file || isSaving || !year.trim() || isLoadingRegistry}
         >
+          <Eye />
           Ler e validar CSV
         </Button>
         {records && groupingIssues.length > 0 && (
           <Button
-            type="button"
             variant="outline"
-            icon="fa-triangle-exclamation"
             onClick={handleOpenGroupingReview}
             disabled={isSaving}
           >
+            <TriangleAlert />
             Revisar englobamento ({groupingIssues.length} CTM)
           </Button>
         )}
         {records && (
           <Button
-            type="button"
-            icon="fa-file-import"
             onClick={async () => {
               const succeeded = await onSubmit(records, setProgress);
               if (succeeded) {
@@ -301,6 +303,7 @@ function RealEstatePropertyBulkModal({
             }}
             disabled={isSaving}
           >
+            <FileInput />
             {isSaving
               ? "Importando..."
               : "Importar " + records.length + " imóvel(is)"}
@@ -309,7 +312,7 @@ function RealEstatePropertyBulkModal({
       </div>
       {isSaving && (
         <div className={styles.importProgress} role="status" aria-live="polite">
-          <i className="fas fa-spinner fa-spin" aria-hidden="true"></i>
+          <LoaderCircle className="animate-spin" />
           <span>
             {progress?.stage === "uploading"
               ? "Enviando lote " +

@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Calculator, Plus, Trash2 } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
 import AssessedValueImport from "@/components/AssessedValueImport";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import DataTable from "@/components/DataTable";
 import usePagination from "@/hooks/use-pagination.ts";
 import useRowSelection from "@/hooks/use-row-selection.ts";
@@ -133,7 +135,7 @@ function AssessedValuesPage() {
             <AdminBackButton />
             <header className={styles.header}>
               <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-calculator"></i>
+                <Calculator />
               </div>
               <span className={shared.badge}>ADMINISTRAÇÃO</span>
               <h1>Valores venais</h1>
@@ -182,8 +184,7 @@ function AssessedValuesPage() {
                   href="/admin/assessed-values/new"
                   className={styles.linkButton}
                 >
-                  <i className="fas fa-plus" aria-hidden="true"></i> Novo
-                  cadastro
+                  <Plus /> Novo cadastro
                 </Link>
               )}
             </div>
@@ -194,12 +195,11 @@ function AssessedValuesPage() {
                 canDelete &&
                 selection.selectedIds.length > 0 && (
                   <Button
-                    type="button"
-                    variant="danger"
-                    icon="fa-trash"
+                    variant="destructive"
                     onClick={handleDeleteSelected}
                     disabled={isDeleting}
                   >
+                    <Trash2 />
                     {isDeleting
                       ? "Excluindo..."
                       : "Excluir selecionados (" +
@@ -232,15 +232,16 @@ function AssessedValuesPage() {
         </main>
       </Layout>
       {deleteDialog && (
-        <StatusMessage
-          type="confirmation"
+        <ConfirmDialog
+          open
+          onOpenChange={() => setDeleteDialog(null)}
+          title="Excluir valores venais?"
           confirmLabel="Excluir"
-          resetKey={"delete-assessed-values-" + deleteDialog.ids.join(",")}
           onConfirm={deleteSelected}
-          onCancel={() => setDeleteDialog(null)}
+          destructive
         >
           {deleteDialog.message}
-        </StatusMessage>
+        </ConfirmDialog>
       )}
     </>
   );

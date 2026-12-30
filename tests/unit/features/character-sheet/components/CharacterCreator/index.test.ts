@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import CharacterCreator from "@/features/character-sheet/components/CharacterCreator";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import CreationWizard from "@/features/character-sheet/components/CreationWizard";

@@ -27,7 +27,7 @@
   background: var(--accent);
 }
 
-.tabs button i {
+.tabs button svg {
   margin-right: 7px;
 }
 

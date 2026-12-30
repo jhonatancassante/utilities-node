@@ -87,7 +87,7 @@
   text-align: left;
   cursor: pointer;
 }
-.sortButton i {
+.sortButton svg {
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
