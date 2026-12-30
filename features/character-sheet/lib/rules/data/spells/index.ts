@@ -139,34 +139,3 @@ export const spells: readonly Spell[] = Object.freeze([
   ...godsOfArtonSpells,
   ...heroesOfArtonSpells,
 ]);
-
-type AvailableSpellsInput = {
-  type: string;
-  maximumCircle: number;
-  schools?: readonly string[];
-};
-
-export function getAvailableSpells({
-  type,
-  maximumCircle,
-  schools = [],
-}: AvailableSpellsInput) {
-  if (!["arcane", "divine"].includes(type)) {
-    throw new Error("Tipo de magia inválido.");
-  }
-
-  if (
-    !Number.isInteger(maximumCircle) ||
-    maximumCircle < 1 ||
-    maximumCircle > 5
-  ) {
-    throw new Error("O círculo máximo deve estar entre 1 e 5.");
-  }
-
-  return spells.filter(
-    (spell) =>
-      spell.type === type &&
-      spell.circle <= maximumCircle &&
-      (schools.length === 0 || schools.includes(spell.school)),
-  );
-}

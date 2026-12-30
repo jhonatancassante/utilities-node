@@ -1,6 +1,5 @@
 import {
   createClassVariants,
-  getBaseClassId,
   getDevotionClassId,
 } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
@@ -22,14 +21,6 @@ describe("features/character-sheet/lib/rules/data/class-variants.ts", () => {
       );
       expect(inherited.length).toBeGreaterThan(0);
       expect(inherited.length).toBeLessThan(Object.keys(variants).length);
-    });
-  });
-
-  describe(".getBaseClassId()", () => {
-    test("Com variante, classe básica e classe desconhecida", () => {
-      expect(getBaseClassId("hermit", classes)).toBe("druid");
-      expect(getBaseClassId("druid", classes)).toBe("druid");
-      expect(getBaseClassId("nada", classes)).toBe("nada");
     });
   });
 

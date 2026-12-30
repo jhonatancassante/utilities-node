@@ -38,13 +38,6 @@ export function createClassVariants(
   );
 }
 
-export function getBaseClassId(
-  classId: string,
-  classes: Readonly<Record<string, CharacterClass>>,
-) {
-  return classes[classId]?.baseClassId || classId;
-}
-
 // Classe cujas regras de devoção valem para `classId`: a própria classe, a
 // classe básica de uma variante ou `null` quando a variante não admite
 // devoção (Usurpador).

@@ -92,18 +92,14 @@ export type RequirementCharacter = {
   specialDevoteeGroup?: string;
 };
 
-// Opção com pré-requisitos (poder, magia...).
+// Opção que pode excluir outras (poder concedido, por exemplo).
 type SelectableOption = {
   id: string;
-  repeatable?: boolean;
   mutuallyExclusiveWith?: string[];
-  requirements?: Requirement;
 };
 
 // Regra da magia que a fonte de energia sagrada do golem pede.
 type SacredSpellRule = { circle: number; type: string };
-
-type OptionCharacter = RequirementCharacter & { selections?: string[] };
 
 function describeMissingRequirement(requirement: Requirement) {
   if (requirement.specialGroup) {
@@ -455,33 +451,6 @@ export function evaluateRequirements(
   };
 }
 
-export function getAvailableOptions<Option extends SelectableOption>(
-  options: readonly Option[],
-  character: OptionCharacter,
-) {
-  const selectedPowerIds = new Set([
-    ...(character.powers || []),
-    ...(character.grantedPowers || []),
-    ...(character.tormentaPowers || []),
-    ...(character.selections || []),
-  ]);
-
-  return options.filter((option) => {
-    const alreadySelected =
-      (character.selections || []).includes(option.id) ||
-      selectedPowerIds.has(option.id);
-    const conflictsWithSelected = (option.mutuallyExclusiveWith || []).some(
-      (powerId) => selectedPowerIds.has(powerId),
-    );
-
-    return (
-      (option.repeatable || !alreadySelected) &&
-      !conflictsWithSelected &&
-      evaluateRequirements(option.requirements, character).eligible
-    );
-  });
-}
-
 export function hasMutuallyExclusiveSelections(
   selectedIds: readonly string[],
   options: readonly SelectableOption[],
@@ -494,61 +463,6 @@ export function hasMutuallyExclusiveSelections(
       selectedIdSet.has(conflictId),
     ),
   );
-}
-
-type ChoiceInput = {
-  options: readonly SelectableOption[];
-  selectedIds: string[];
-  character: OptionCharacter;
-  minimum?: number;
-  maximum?: number;
-};
-
-export function resolveChoice({
-  options,
-  selectedIds,
-  character,
-  minimum = 1,
-  maximum = 1,
-}: ChoiceInput) {
-  if (!Array.isArray(selectedIds)) {
-    return { valid: false, errors: ["Selecione opções válidas."] };
-  }
-
-  const availableOptions = getAvailableOptions(options, character);
-  const optionById = new Map(
-    availableOptions.map((option) => [option.id, option]),
-  );
-  const errors: string[] = [];
-
-  if (selectedIds.length < minimum || selectedIds.length > maximum) {
-    errors.push(`Escolha entre ${minimum} e ${maximum} opção(ões).`);
-  }
-
-  if (
-    selectedIds.some((id, index) => {
-      if (selectedIds.indexOf(id) === index) {
-        return false;
-      }
-      return !optionById.get(id)?.repeatable;
-    })
-  ) {
-    errors.push("Não é permitido selecionar a mesma opção mais de uma vez.");
-  }
-
-  if (selectedIds.some((id) => !optionById.has(id))) {
-    errors.push("Uma ou mais opções não atendem aos requisitos.");
-  }
-
-  if (hasMutuallyExclusiveSelections(selectedIds, options)) {
-    errors.push("Não é possível escolher poderes mutuamente exclusivos.");
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors,
-    selected: errors.length === 0 ? selectedIds : [],
-  };
 }
 
 // Ofício pode ser treinado várias vezes (cada uma com outra especialização,
@@ -1642,67 +1556,4 @@ export function canChooseDeity({
             : "A raça ou a classe do personagem não permite esta devoção.",
         restrictiveClassIds,
       };
-}
-
-type SpellSelectionInput = {
-  selectedSpellIds?: string[];
-  type: string;
-  maximumCircle: number;
-  schools?: string[];
-  minimum?: number;
-  maximum?: number;
-};
-
-export function resolveSpellSelection({
-  selectedSpellIds = [],
-  type,
-  maximumCircle,
-  schools = [],
-  minimum = 0,
-  maximum = Number.POSITIVE_INFINITY,
-}: SpellSelectionInput) {
-  if (!["arcane", "divine"].includes(type)) {
-    return { valid: false, errors: ["Tipo de magia inválido."], selected: [] };
-  }
-
-  if (
-    !Number.isInteger(maximumCircle) ||
-    maximumCircle < 1 ||
-    maximumCircle > 5
-  ) {
-    return {
-      valid: false,
-      errors: ["O círculo máximo deve estar entre 1 e 5."],
-      selected: [],
-    };
-  }
-
-  const availableSpells = spellsCatalog.filter(
-    (spell) =>
-      spell.type === type &&
-      spell.circle <= maximumCircle &&
-      (schools.length === 0 || schools.includes(spell.school)),
-  );
-  const availableIds = new Set(availableSpells.map(({ id }) => id));
-  const errors: string[] = [];
-
-  if (selectedSpellIds.length < minimum || selectedSpellIds.length > maximum) {
-    errors.push(`Escolha entre ${minimum} e ${maximum} magia(s).`);
-  }
-
-  if (new Set(selectedSpellIds).size !== selectedSpellIds.length) {
-    errors.push("Não escolha a mesma magia mais de uma vez.");
-  }
-
-  if (selectedSpellIds.some((id) => !availableIds.has(id))) {
-    errors.push(
-      "Uma ou mais magias não estão disponíveis para esta classe ou círculo.",
-    );
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors,
-    selected: errors.length === 0 ? selectedSpellIds : [],
-  };
 }

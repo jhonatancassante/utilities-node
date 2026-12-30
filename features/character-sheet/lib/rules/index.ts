@@ -16,15 +16,12 @@ export {
 } from "./attributes.ts";
 export {
   evaluateRequirements,
-  getAvailableOptions,
-  resolveChoice,
   resolveHumanVersatility,
   resolveOriginBenefits,
   resolveRaceChoices,
   resolveLefouDeformity,
   resolveClassSkillSelection,
   canChooseDeity,
-  resolveSpellSelection,
 } from "./choices.ts";
 export {
   getSpellcastingProgress,
@@ -39,9 +36,7 @@ export {
   getClassPowers,
   getAvailableClassPowers,
   getClassPowerById,
-  getArcanistFamiliarOption,
   getDruidWildShapeForm,
-  validateClassPowerSelection,
 } from "./class-powers.ts";
 export {
   calculateSuperiorItemCrafting,
