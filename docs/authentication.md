@@ -83,7 +83,7 @@ O endpoint `PATCH /api/v1/activations/{token_id}` valida o token, ativa a conta 
 
 ### 3. Permissões após a ativação
 
-A ativação substitui as permissões iniciais pelas features padrão de uma conta ativa:
+A ativação troca `read:activation_token` pelas features padrão de uma conta ativa. As avulsas que um administrador já tenha dado continuam:
 
 ```json
 [
@@ -132,7 +132,7 @@ Contado no banco (tabela `rate_limits`) por `controller.limitRequests`. Acima do
 | `POST /usage/events`, `/usage/characters` | 120 por minuto, somando as duas                |
 | `GET /entertainment/mtg-adventure`        | 20 por minuto                                  |
 
-Dois limites são por conta: 10 envios do código de acesso por hora e 10 trocas de e-mail ou senha a cada 15 minutos.
+Três limites são por conta: 10 envios do código de acesso por hora, 10 trocas de e-mail ou senha a cada 15 minutos e 30 personagens salvos por hora (`POST /characters`, este também por IP).
 
 ## Login
 

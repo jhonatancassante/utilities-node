@@ -309,7 +309,7 @@ Exige `update:pocket_collection`. Recebe `{ "collected": true | false }` e respo
 Personagens de Tormenta20 salvos na conta. Cada conta guarda até 10 personagens, e a exclusão é lógica. O corpo de `POST` e `PATCH` é `{ "content": <JSON da ficha> }`, o mesmo arquivo de "Exportar JSON" (`format: "tormenta20-character"` e `schemaVersion`). O servidor valida com as mesmas regras da importação (versão conhecida e ids existentes nos catálogos), recalcula `sources` e `summary`, descarta campos desconhecidos e recusa fichas acima de 1 MB (`400`).
 
 - `GET` devolve `{ characters, limit }`. Cada item traz `id`, `name`, `schema_version`, `summary`, `created_at` e `updated_at`, sem o JSON completo.
-- `POST` responde `201` com o personagem, incluindo `content`. Acima do limite, responde `409`.
+- `POST` responde `201` com o personagem, incluindo `content`. Acima do limite, responde `409`; com mais de 30 envios por hora na mesma conta, `429`.
 - `GET /{id}` devolve o personagem com `content`; `PATCH /{id}` substitui o conteúdo; `DELETE /{id}` exclui (logicamente).
 - Personagem de outra conta, inexistente, excluído ou com `id` inválido responde sempre `404`, com a mesma mensagem, para não revelar quais identificadores existem.
 
@@ -464,7 +464,7 @@ Gerencia a tabela `roles`: `name` (até 50 caracteres, único sem diferenciar ma
 
 ### Cargos (`/admin/positions`)
 
-Cadastro de cargos usados no perfil e nas certidões (`name`, único, de 1 a 60 caracteres). `DELETE /admin/positions/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs).
+Cadastro de cargos usados no perfil e nas certidões (`name`, único, de 1 a 60 caracteres). Mudar o nome atualiza também os usuários que têm o cargo; as certidões já emitidas não mudam. `DELETE /admin/positions/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs).
 
 ### Valores venais (`/admin/assessed-values`)
 
@@ -476,7 +476,7 @@ Cadastro de imóveis por ano. `DELETE /bulk` exclui vários (`{ "ids": [...] }`)
 
 ### Certidões (`/certificates`)
 
-`POST /certificates/calculate` calcula o valor venal (terreno e construção) para um imóvel e ano sem gravar nada, pelo cadastro atualizado (`is_updated: true`, o padrão) ou pelo lançamento anual (`false`); com `owner_rg`, aplica desconto de 50% em terrenos de até 500 m² e de 30% acima de 500 até 1000 m²; `POST /certificates` calcula e grava a certidão, guardando o emissor (`issuer_name`, `issuer_position`). A alteração exige `update:certificate` ou `update:certificate:others` e só aceita os campos de texto da certidão (requerente, finalidade, protocolo, observações e validade); os dados do imóvel e os valores calculados não mudam depois da emissão. `DELETE /certificates/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs únicos) e responde `404` se algum não existir ou já tiver sido excluído.
+`POST /certificates/calculate` calcula o valor venal (terreno e construção) para um imóvel e ano sem gravar nada, pelo cadastro atualizado (`is_updated: true`, o padrão) ou pelo lançamento anual (`false`); com `owner_rg`, aplica desconto de 50% em terrenos de até 500 m² e de 30% acima de 500 até 1000 m²; `POST /certificates` calcula e grava a certidão, guardando o emissor (`issuer_name`, `issuer_position`). A alteração exige `update:certificate` ou `update:certificate:others` e só aceita os campos de texto da certidão (requerente, finalidade, protocolo, observações e validade); os dados do imóvel e os valores calculados não mudam depois da emissão. O número e o ano do protocolo são informados juntos ou ficam os dois nulos (`400` com um só). `DELETE /certificates/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs únicos) e responde `404` se algum não existir ou já tiver sido excluído.
 
 ### Criador de Aventuras de Magic
 

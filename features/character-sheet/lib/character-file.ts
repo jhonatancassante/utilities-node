@@ -736,12 +736,13 @@ export function snapshotToState(snapshot: ImportedSnapshot): CharacterState {
   };
 }
 
-export function getCharacterFileName(name: string) {
+// `ending`: o fim do nome, com a extensão.
+export function getCharacterFileName(name: string, ending = ".json") {
   const slug = String(name || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `ficha-${slug || "personagem"}.json`;
+  return `ficha-${slug || "personagem"}${ending}`;
 }

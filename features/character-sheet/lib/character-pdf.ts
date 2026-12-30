@@ -9,6 +9,7 @@ import {
   type RGB,
 } from "pdf-lib";
 
+import { getCharacterFileName } from "@/features/character-sheet/lib/character-file.ts";
 import type { CharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.ts";
 
 type Align = "left" | "center" | "right";
@@ -1464,12 +1465,5 @@ export function getCharacterPdfFileName(
   name: string,
   mode: CharacterPdfMode = "full",
 ) {
-  const slug = String(name || "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-  return `ficha-${slug || "personagem"}${mode === "full" ? "-completa" : ""}.pdf`;
+  return getCharacterFileName(name, mode === "full" ? "-completa.pdf" : ".pdf");
 }

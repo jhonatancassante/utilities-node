@@ -330,7 +330,7 @@ async function findOneValidById(tokenId: string) {
 }
 ```
 
-5. **Duas consultas do mesmo comando na mesma função?** Ponha o alvo no meio do nome: `runSelectUserQuery` e `runSelectActorQuery` (em `user.setBanStatus`), `runSelectTotalQuery` e `runSelectRecordsQuery` (em `findPage`).
+5. **Duas consultas do mesmo comando na mesma função?** Ponha o alvo no meio do nome: `runSelectPropertyQuery` e `runSelectIssuerQuery` (em `certificate.create`), `runSelectTotalQuery` e `runSelectRecordsQuery` (em `findPage`).
 6. **Várias gravações que só valem juntas ficam em uma transação.** Se uma falhar, o banco desfaz todas. As `run…Query` recebem `client` como **primeiro parâmetro** e consultam por ele, não por `database`. Só uma função que também funciona fora de transação deixa o `client` por último, com valor padrão (`client = database`), como `insertRecord`:
 
 ```ts
@@ -761,9 +761,10 @@ Ao criar:
 import { version as uuidVersion } from "uuid";
 
 test("Criando um perfil de acesso", async () => {
-  const { session } = await orchestrator.createUserWithFeatures([
-    "create:role",
-  ]);
+  const { session } = await orchestrator.createUserWithFeatures(
+    ["create:role", "read:usage"],
+    { level: 10 },
+  );
 
   const response = await fetch(`${orchestrator.API_URL}/admin/roles`, {
     method: "POST",
@@ -775,6 +776,7 @@ test("Criando um perfil de acesso", async () => {
       name: "Suporte",
       description: "Atende os usuários.",
       features: ["read:usage"],
+      level: 9,
     }),
   });
   // 1. Status
@@ -788,6 +790,8 @@ test("Criando um perfil de acesso", async () => {
     name: "Suporte",
     description: "Atende os usuários.",
     features: ["read:usage"],
+    level: 9,
+    can_edit_same_level: false,
     created_at: responseBody.created_at,
     updated_at: responseBody.updated_at,
   });
