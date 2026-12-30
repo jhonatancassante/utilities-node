@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ArrowUpIcon,
   BackpackIcon,
@@ -54,7 +54,18 @@ const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const formatScore = (score: number | null | undefined) =>
   score == null ? "—" : signed(score);
 
-// Aba com ícone. No celular, só a escolhida mostra o nome.
+const WIDE_SCREEN = "(min-width: 901px)";
+
+function subscribeToWidth(onChange: () => void) {
+  const query = window.matchMedia(WIDE_SCREEN);
+
+  query.addEventListener("change", onChange);
+
+  return () => query.removeEventListener("change", onChange);
+}
+
+// Aba com ícone. No cartão estreito, só a escolhida mostra o nome. Com a quinta
+// aba (Melhor amigo), os nomes precisam de um cartão mais largo.
 function IconTab({
   value,
   icon: Icon,
@@ -65,9 +76,12 @@ function IconTab({
   children: ReactNode;
 }) {
   return (
-    <TabsTrigger value={value} className="group/tab">
+    <TabsTrigger
+      value={value}
+      className="group/tab @max-[17.5rem]/sections:px-1"
+    >
       <Icon />
-      <span className="max-sm:group-not-data-active/tab:sr-only">
+      <span className="@max-[34rem]/sections:group-has-[>:nth-child(5)]/tabs-list:group-not-data-active/tab:sr-only @max-[26rem]/sections:group-not-data-active/tab:sr-only">
         {children}
       </span>
     </TabsTrigger>
@@ -369,6 +383,19 @@ function CharacterSheet({
   const [usesSkillId, setUsesSkillId] = useState<string | null>(null);
   // Em telas menores, informações e perícias viram duas abas.
   const [mobileView, setMobileView] = useState("info");
+  const isWide = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(WIDE_SCREEN).matches,
+    () => true,
+  );
+  // Em tela larga as duas partes aparecem juntas, sem abas: não há painel a anunciar.
+  const getPanelProps = (view: string) => ({
+    id: `sheet-${view}`,
+    ...(!isWide && {
+      role: "tabpanel",
+      "aria-labelledby": `sheet-${view}-tab`,
+    }),
+  });
 
   return (
     <article className="flex min-w-0 flex-col gap-4">
@@ -431,10 +458,18 @@ function CharacterSheet({
         className="lg:hidden"
       >
         <TabsList className="w-full" aria-label="Informações ou perícias">
-          <TabsTrigger value="info" aria-controls="sheet-info">
+          <TabsTrigger
+            id="sheet-info-tab"
+            value="info"
+            aria-controls="sheet-info"
+          >
             Informações
           </TabsTrigger>
-          <TabsTrigger value="skills" aria-controls="sheet-skills">
+          <TabsTrigger
+            id="sheet-skills-tab"
+            value="skills"
+            aria-controls="sheet-skills"
+          >
             Perícias
           </TabsTrigger>
         </TabsList>
@@ -442,7 +477,7 @@ function CharacterSheet({
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <div
-          id="sheet-info"
+          {...getPanelProps("info")}
           className={cn(
             "flex min-w-0 flex-col gap-4",
             mobileView !== "info" && "max-lg:hidden",
@@ -490,7 +525,10 @@ function CharacterSheet({
 
           <Card role="region" aria-label="Detalhes da ficha">
             <CardContent>
-              <Tabs defaultValue="defense" className="gap-4">
+              <Tabs
+                defaultValue="defense"
+                className="@container/sections gap-4"
+              >
                 <TabsList className="w-full" aria-label="Seções">
                   <IconTab value="defense" icon={ShieldIcon}>
                     Defesa
@@ -542,7 +580,7 @@ function CharacterSheet({
         </div>
 
         <Card
-          id="sheet-skills"
+          {...getPanelProps("skills")}
           className={mobileView === "skills" ? "" : "max-lg:hidden"}
         >
           <CardHeader>

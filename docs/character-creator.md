@@ -30,11 +30,11 @@ O servidor revalida toda ficha com o mesmo schema da importação e recalcula `s
 
 Verificado na revisão final:
 
-- **Teclado**: os assistentes (criação e evolução) e os modais recebem o foco ao abrir, mantêm o Tab dentro deles e devolvem o foco a quem os abriu. `Esc` pede a confirmação de descarte nos assistentes e fecha uma lista aberta antes de qualquer outra coisa. As listas de escolha abrem pelo teclado, as setas percorrem as opções e o foco volta ao botão ao escolher.
+- **Teclado**: os assistentes (criação e evolução) e os modais recebem o foco ao abrir, mantêm o Tab dentro deles e devolvem o foco a quem os abriu. Depois de excluir um personagem ou remover um parceiro, o foco vai para a lista. Uma área de texto que rola também recebe o foco, com contorno visível. `Esc` pede a confirmação de descarte nos assistentes e fecha uma lista aberta antes de qualquer outra coisa. As listas de escolha abrem pelo teclado, as setas percorrem as opções e o foco volta ao botão ao escolher.
 - **Leitor de tela**: os passos do assistente têm nome ("Etapa 3: Origem (concluída)"), inclusive no celular, onde a lista de passos rola para o lado; a revisão é uma região rolável com foco; as pendências aparecem no topo da revisão.
-- **Contraste**: o botão verde e os textos de sucesso foram escurecidos para atingir 4,5:1 nos temas claro e escuro.
+- **Contraste**: botões e textos, inclusive os de sucesso, atingem 4,5:1 nos temas claro e escuro.
 - **Alvos de toque**: os botões de seta do menu do cabeçalho passaram a ter ao menos 24 px.
-- **Responsivo**: sem rolagem horizontal em 320, 360, 768 e 1280 px. Até 1280 px, a barra de ações da ficha vira o botão "Nova" e o menu "Ações" (as demais ações, inclusive "Salvar"); abaixo de 600 px, "Subir de nível" e as abas mostram só o ícone, e o nome continua disponível para o leitor de tela. O menu abre por clique ou Enter, fecha com `Esc` (que devolve o foco ao botão), clique fora ou ao escolher um item.
+- **Responsivo**: sem rolagem horizontal em 320, 360, 768 e 1280 px. Até 1280 px, a barra de ações da ficha vira o botão "Nova" e o menu "Ações" (as demais ações, inclusive "Salvar"). Até 900 px, a ficha se divide nas abas "Informações" e "Perícias". Quando os nomes das abas Defesa, Poderes, Magias, Melhor amigo e Equipamento não cabem no cartão, só a aberta mostra o nome; as outras mostram o ícone, e o nome continua disponível para o leitor de tela. O menu abre por clique ou Enter, fecha com `Esc` (que devolve o foco ao botão), clique fora ou ao escolher um item.
 - Uma varredura com o axe-core (WCAG 2.2 AA) das telas vazia, assistente, ficha (todas as abas), "Meus personagens", evolução e modais, nos dois temas, não encontrou violações.
 
 O que uma varredura automática não cobre e continua sendo conferido à mão: ordem de leitura com NVDA/VoiceOver e uso real em celular.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FolderOpenIcon, Trash2Icon } from "lucide-react";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -38,6 +38,7 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 import { describeCharacterError } from "@/features/character-sheet/lib/saved-characters-api.ts";
 import type { CharacterItem } from "@/lib/client/api.ts";
+import { showSuccess } from "@/lib/client/feedback.ts";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -79,13 +80,17 @@ function SavedCharacters({
   const [confirming, setConfirming] = useState<CharacterItem | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  async function handleDelete(id: string) {
+  async function handleDelete({ id, name }: CharacterItem) {
     setDeleteError("");
     setDeletingId(id);
 
     try {
       await onDelete(id);
+      showSuccess(`Personagem excluído: ${name}.`);
+      // O botão some com o personagem: sem isto, o foco voltaria ao começo da página.
+      cardRef.current?.focus({ preventScroll: true });
     } catch (error) {
       setDeleteError(describeCharacterError(error));
     } finally {
@@ -95,6 +100,8 @@ function SavedCharacters({
 
   return (
     <Card
+      ref={cardRef}
+      tabIndex={-1}
       role="region"
       aria-label="Meus personagens"
       className="mx-auto w-full max-w-215"
@@ -153,7 +160,7 @@ function SavedCharacters({
                   <CharacterPortrait url="" name={item.name} size="small" />
                 </ItemMedia>
                 <ItemContent className="min-w-0 basis-40">
-                  <ItemTitle className="line-clamp-none">
+                  <ItemTitle className="line-clamp-none flex">
                     <span className="wrap-anywhere">{item.name}</span>
                     {item.id === currentId && <Badge>Aberto</Badge>}
                   </ItemTitle>
@@ -176,6 +183,8 @@ function SavedCharacters({
                       variant="destructive"
                       size="icon"
                       aria-label={`Excluir ${item.name}`}
+                      // O foco volta ao botão quando a janela fecha.
+                      focusableWhenDisabled
                       disabled={deletingId === item.id}
                       onClick={() => setConfirming(item)}
                     >
@@ -195,7 +204,7 @@ function SavedCharacters({
           onOpenChange={() => setConfirming(null)}
           title="Excluir o personagem?"
           confirmLabel="Excluir"
-          onConfirm={() => handleDelete(confirming.id)}
+          onConfirm={() => handleDelete(confirming)}
           destructive
         >
           <strong>{confirming.name}</strong> sai da sua conta. Não é possível

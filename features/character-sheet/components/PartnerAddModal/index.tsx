@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import SearchField from "@/components/SearchField";
 import { Badge } from "@/components/ui/badge";
@@ -65,11 +65,18 @@ function PartnerAddModal({
   onClose,
 }: PartnerAddModalProps) {
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const visible = filterOptions(options, query);
 
   return (
-    <GuideDialog title={title} regionLabel="Opções" onClose={onClose}>
+    <GuideDialog
+      title={title}
+      regionLabel="Opções"
+      initialFocus={searchRef}
+      onClose={onClose}
+    >
       <SearchField
+        ref={searchRef}
         label="Buscar"
         value={query}
         onChange={setQuery}
@@ -89,8 +96,8 @@ function PartnerAddModal({
               role="listitem"
               className="items-start"
             >
-              <ItemContent className="min-w-0">
-                <ItemTitle className="line-clamp-none flex-wrap">
+              <ItemContent className="min-w-0 basis-60">
+                <ItemTitle className="line-clamp-none flex flex-wrap">
                   {partner.name}
                   <PartnerBadges partner={partner} />
                 </ItemTitle>

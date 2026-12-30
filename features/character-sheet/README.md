@@ -117,7 +117,8 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 
 ## Acessibilidade
 
-- `hooks/use-dialog-focus.ts` (na raiz do projeto) cuida do foco dos diálogos modais: foco ao abrir, Tab contido e foco devolvido ao fechar. Usado pelos assistentes `CreationWizard` e `LevelUpWizard`; o `Modal` compartilhado usa o do Base UI.
+- As janelas usam `components/ui/dialog` (Base UI), que cuida do foco: foco ao abrir, Tab contido e foco devolvido ao fechar. Os assistentes `CreationWizard` e `LevelUpWizard` passam por `WizardDialog`; as janelas de consulta e de escolha, por `GuideDialog`.
+- Botão que some ao ser usado (excluir, remover) precisa levar o foco a outro lugar: sem isso, ele volta ao começo da página.
 - Todo botão que perde o texto visível em telas pequenas precisa de `aria-label` (por exemplo, os passos do assistente).
 - Cores de texto e de fundo usam os tokens de `styles/globals.css`; o verde do texto é `--success`.
 - Ao criar um componente com lista de escolhas ou diálogo, rode uma varredura com axe-core (WCAG 2.2 AA) nos temas claro e escuro, em 360 e 1280 px.

@@ -55,7 +55,7 @@ function WizardDialog({
         </DialogHeader>
         <div
           ref={bodyRef}
-          className="flex min-w-0 flex-col gap-4 overflow-y-auto p-4 outline-none sm:p-6"
+          className="flex min-w-0 flex-col gap-4 overflow-y-auto p-4 -outline-offset-3 sm:p-6"
           {...(contentLabel
             ? { tabIndex: 0, role: "region", "aria-label": contentLabel }
             : {})}

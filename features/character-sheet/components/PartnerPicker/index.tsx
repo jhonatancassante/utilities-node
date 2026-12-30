@@ -197,6 +197,8 @@ function PartnerPicker({
 
   function remove(index: number) {
     onChange(entries.filter((_, i) => i !== index));
+    // O botão some com o parceiro: sem isto, o foco voltaria ao começo da página.
+    document.getElementById(`${helpId}-title`)?.focus();
   }
 
   // Só os parceiros da origem chamam: `grant` existe.
@@ -380,7 +382,11 @@ function PartnerPicker({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-1">
-        <h4 className="text-sm font-semibold">
+        <h4
+          id={`${helpId}-title`}
+          tabIndex={-1}
+          className="text-sm font-semibold"
+        >
           {isMount ? "Montarias" : "Parceiros"}
         </h4>
         <HelpIconButton
