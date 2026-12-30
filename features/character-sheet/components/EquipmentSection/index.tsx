@@ -56,7 +56,6 @@ function EquipmentSection({
         value={draft.equipment}
         onChange={(equipment) => actions.set("equipment", equipment)}
         onStartingEquipmentChange={actions.applyStartingEquipment}
-        onOriginEquipmentErrorsChange={actions.setOriginEquipmentErrors}
         onOriginMoneyChange={actions.setOriginMoneyBonus}
         originMoneyBonus={originMoneyBonus}
         classId={draft.classId}

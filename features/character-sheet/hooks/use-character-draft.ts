@@ -23,6 +23,7 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
 import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { getOriginEquipmentErrors } from "@/features/character-sheet/lib/rules/origin-equipment.ts";
 import {
   getSpellcastingProgress,
   resolveSpellcastingLoadout,
@@ -54,9 +55,6 @@ function useCharacterDraft() {
   // nível, por exemplo ao cancelar uma subida, o saldo daquele nível volta.
   const moneyByLevel = useRef<Record<number, InitialMoneyState>>({});
   const [originMoneyBonus, setOriginMoneyBonus] = useState(0);
-  const [originEquipmentErrors, setOriginEquipmentErrors] = useState<string[]>(
-    [],
-  );
 
   // Em texto: a evolução depende da validação e refaz `classLevels` a cada vez.
   const classIds = Object.keys(progressionSummary?.classLevels ?? {}).join();
@@ -67,6 +65,16 @@ function useCharacterDraft() {
         classIds ? classIds.split(",") : undefined,
       ),
     [draft, classIds],
+  );
+
+  const originEquipmentErrors = useMemo(
+    () =>
+      getOriginEquipmentErrors({
+        originId: draft.originId,
+        startingEquipment: draft.equipment.startingEquipment,
+        trainedSkillIds: validation.trainedSkills,
+      }),
+    [draft.originId, draft.equipment.startingEquipment, validation],
   );
 
   const initialSpellcastingProgress = useMemo(() => {
@@ -282,7 +290,6 @@ function useCharacterDraft() {
         setInitialMoneyState(null);
         moneyByLevel.current = {};
         setOriginMoneyBonus(0);
-        setOriginEquipmentErrors([]);
       },
       // Carrega uma ficha importada (já validada) no estado da criação.
       load: ({
@@ -297,7 +304,6 @@ function useCharacterDraft() {
         setInitialMoneyState(money ?? null);
         moneyByLevel.current = money ? { [money.level]: money } : {};
         setOriginMoneyBonus(bonus ?? 0);
-        setOriginEquipmentErrors([]);
       },
       rollInitialMoney: () => {
         const { dice, total } = rollInitialMoneyDetailed();
@@ -315,7 +321,6 @@ function useCharacterDraft() {
         equipment: Omit<ActionOf<"applyStartingEquipment">, "type">,
       ) => dispatch({ type: "applyStartingEquipment", ...equipment }),
       setOriginMoneyBonus,
-      setOriginEquipmentErrors,
       setProgressionSummary: (summary: ProgressionSummary | null) => {
         setProgressionSummary(summary);
         const level = summary?.characterLevel;

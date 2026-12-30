@@ -1,3 +1,4 @@
+import type { DraftEquipment } from "./creation-draft.ts";
 import type { OriginItem } from "@/features/character-sheet/lib/rules/data/origins.ts";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
@@ -6,6 +7,10 @@ type PricedItem = { item: string; value: number };
 
 // Escolha de um item inicial: opção ou perícia (texto), item ou lista de itens.
 export type StartingItemChoice = string | PricedItem | PricedItem[];
+
+// Um valor em branco não é zero: fica inválido.
+const toPrice = (value?: string | number) =>
+  value === "" || value === undefined ? NaN : Number(value);
 
 export function getOriginStartingEquipment(originId: string) {
   const equipment = originStartingEquipment[originId];
@@ -135,4 +140,52 @@ export function resolveOriginStartingEquipment({
     errors,
     selected: errors.length === 0 ? selected : [],
   };
+}
+
+// O que falta escolher no equipamento inicial da origem. Vazio enquanto a pessoa não
+// chegou ao equipamento: até lá, nada foi pedido a ela.
+export function getOriginEquipmentErrors({
+  originId,
+  startingEquipment,
+  trainedSkillIds,
+}: {
+  originId: string;
+  startingEquipment: DraftEquipment["startingEquipment"];
+  trainedSkillIds?: string[];
+}) {
+  const entries = originStartingEquipment[originId];
+
+  if (!entries || !startingEquipment) {
+    return [];
+  }
+
+  // As escolhas gravadas podem ser de outra origem, trocada depois.
+  const saved =
+    startingEquipment.originId === originId
+      ? startingEquipment.choices?.origin
+      : undefined;
+  const choices: Record<number, StartingItemChoice> = {};
+
+  entries.forEach((entry, index) => {
+    const choice = saved?.[index] || {};
+
+    if (entry.chooseOne) {
+      choices[index] = choice.selection || entry.chooseOne[0]!;
+    } else if (entry.chooseItem) {
+      choices[index] = {
+        item: choice.item || "",
+        value: toPrice(choice.value),
+      };
+    } else if (entry.chooseItems) {
+      choices[index] = (choice.items || []).map(({ item, value }) => ({
+        item: item || "",
+        value: toPrice(value),
+      }));
+    } else if (entry.chooseSkill) {
+      choices[index] = choice.skillId || "";
+    }
+  });
+
+  return resolveOriginStartingEquipment({ originId, choices, trainedSkillIds })
+    .errors;
 }

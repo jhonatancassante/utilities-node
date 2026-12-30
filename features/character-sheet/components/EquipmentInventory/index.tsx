@@ -39,10 +39,6 @@ import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchant
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
 import {
-  resolveOriginStartingEquipment,
-  type StartingItemChoice,
-} from "@/features/character-sheet/lib/rules/origin-equipment.ts";
-import {
   getOriginStartingItems,
   startingCommonItems,
   type OriginItemChoice,
@@ -60,7 +56,6 @@ type EquipmentInventoryProps = {
   value?: Partial<DraftEquipment>;
   onChange: (equipment: DraftEquipment) => void;
   onStartingEquipmentChange?: CharacterCreation["actions"]["applyStartingEquipment"];
-  onOriginEquipmentErrorsChange?: (errors: string[]) => void;
   onOriginMoneyChange?: (total: number) => void;
   originMoneyBonus?: number;
   classId: string;
@@ -150,7 +145,6 @@ function EquipmentInventory({
   value = {},
   onChange,
   onStartingEquipmentChange,
-  onOriginEquipmentErrorsChange,
   onOriginMoneyChange,
   originMoneyBonus = 0,
   classId,
@@ -230,49 +224,6 @@ function EquipmentInventory({
     () => getOriginStartingItems(originId, originChoices),
     [originId, originChoices],
   );
-  const originResolution = useMemo(() => {
-    if (!originId) {
-      return { errors: [] };
-    }
-
-    const choices: Record<number, StartingItemChoice> = {};
-    originEntries.forEach((entry, index) => {
-      const choice = originChoices[index] || {};
-      if (entry.chooseOne) {
-        choices[index] = choice.selection || entry.chooseOne[0]!;
-      } else if (entry.chooseItem) {
-        choices[index] = {
-          item: choice.item || "",
-          value:
-            choice.value === "" || choice.value === undefined
-              ? NaN
-              : Number(choice.value),
-        };
-      } else if (entry.chooseItems) {
-        choices[index] = (choice.items || []).map((item) => ({
-          // Falta em arquivo antigo: a validação acusa o erro.
-          item: item.item!,
-          value:
-            item.value === "" || item.value === undefined
-              ? NaN
-              : Number(item.value),
-        }));
-      } else if (entry.chooseSkill) {
-        choices[index] = choice.skillId || "";
-      }
-    });
-
-    return resolveOriginStartingEquipment({
-      originId,
-      choices,
-      trainedSkillIds,
-    });
-  }, [originEntries, originChoices, originId, trainedSkillIds]);
-
-  useEffect(() => {
-    onOriginEquipmentErrorsChange?.(originResolution.errors);
-  }, [onOriginEquipmentErrorsChange, originResolution.errors]);
-
   useEffect(() => {
     if (!onStartingEquipmentChange || !selectedClass) {
       return;

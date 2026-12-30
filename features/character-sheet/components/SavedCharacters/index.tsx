@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { describeCharacterError } from "@/features/character-sheet/lib/saved-characters-api.ts";
 import type { CharacterItem } from "@/lib/client/api.ts";
 
 import styles from "./index.module.css";
@@ -57,7 +58,7 @@ function SavedCharacters({
       await onDelete(id);
       setConfirmingId(null);
     } catch (error) {
-      setDeleteError((error as Error).message);
+      setDeleteError(describeCharacterError(error));
     }
   }
 

@@ -63,7 +63,14 @@ describe("features/character-sheet/components/CharacterCreator/index.tsx", () =>
             .props;
 
           character.actions.changeClass("bard");
-          character.actions.setOriginEquipmentErrors(["Pendência da origem."]);
+          character.actions.changeOrigin("amnesiac");
+          character.actions.applyStartingEquipment({
+            classId: "bard",
+            originId: "amnesiac",
+            armorId: "",
+            shieldId: "",
+            items: [],
+          });
           character.actions.setProgressionSummary({
             errors: ["Pendência da evolução."],
           });
@@ -81,7 +88,7 @@ describe("features/character-sheet/components/CharacterCreator/index.tsx", () =>
       for (const message of [
         "Informe o nome do personagem.",
         "Escolha exatamente 3 escolas de magia.",
-        "Pendência da origem.",
+        "Informe um ou mais itens válidos para a origem Amnésico.",
         "Pendência da evolução.",
       ]) {
         expect(pending).toContain(`<li>${message}</li>`);
