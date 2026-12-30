@@ -2,11 +2,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { Button } from "@/components/ui/button";
-import CharacterCreator from "@/features/character-sheet/components/CharacterCreator";
-import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
-import CreationWizard from "@/features/character-sheet/components/CreationWizard";
-import DevotionNotices from "@/features/character-sheet/components/DevotionNotices";
+import "../dialog-mock.ts";
 import { findElements } from "../find-elements.ts";
+
+const { default: CharacterCreator } =
+  await import("@/features/character-sheet/components/CharacterCreator");
+const { default: CharacterProgression } =
+  await import("@/features/character-sheet/components/CharacterProgression");
+const { default: CreationWizard } =
+  await import("@/features/character-sheet/components/CreationWizard");
+const { default: DevotionNotices } =
+  await import("@/features/character-sheet/components/DevotionNotices");
 
 describe("features/character-sheet/components/CharacterCreator/index.tsx", () => {
   describe("CharacterCreator", () => {

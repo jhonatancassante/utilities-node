@@ -34,7 +34,6 @@ import {
 } from "@/features/character-sheet/lib/rules/trainer.ts";
 import DistinctionPicker from "@/features/character-sheet/components/DistinctionPicker";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
-import styles from "./index.module.css";
 
 type TeachTrickFieldsProps = {
   companions: TrainerCompanion[];
@@ -65,7 +64,6 @@ function TeachTrickFields({
     <>
       <SelectField
         label="Melhor amigo que aprende o truque"
-        compact
         value={companion}
         onChange={(event) =>
           onChange(
@@ -129,10 +127,9 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
           proficiências iniciais.
         </ProgressionNote>
       ) : (
-        <div className={styles.powerFields}>
+        <div className="grid items-start gap-3 sm:grid-cols-[minmax(--spacing(36),0.7fr)_minmax(0,1.3fr)]">
           <SelectField
             label="Categoria do poder"
-            compact
             value={powerType}
             onChange={(event) =>
               handlePowerTypeChange(
@@ -158,7 +155,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
           {powerType && (
             <PowerChoiceList
               label="Poder escolhido"
-              compact
               name="Poder escolhido"
               options={powerOptions}
               selected={entry.power?.id || ""}
@@ -178,7 +174,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
           {powerType === "distinction" && selectedPower?.optionRule && (
             <SelectField
               label={selectedPower.optionRule.label}
-              compact
               value={entry.power?.options?.[selectedPower.optionRule.key] || ""}
               onChange={(event) =>
                 updatePowerOption(
@@ -219,7 +214,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
               <PowerChoiceList
                 label="Magia aprendida por este poder"
                 name="Magia aprendida por este poder"
-                compact
                 allowEmpty={false}
                 emptyLabel="Selecione uma magia"
                 options={toSpellChoiceOptions(
@@ -253,7 +247,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
                   : "Magia divina aprendida por Orar"
               }
               name="Magia aprendida"
-              compact
               allowEmpty={false}
               emptyLabel="Selecione uma magia"
               options={toSpellChoiceOptions(
@@ -293,7 +286,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
           {extraPowerOptions[entry.power?.id as string] && (
             <SelectField
               label={extraPowerOptions[entry.power!.id]!.label}
-              compact
               value={
                 entry.power?.options?.[
                   extraPowerOptions[entry.power!.id]!.key
@@ -326,7 +318,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
                   ? "Tipo de criatura ou raça escolhida"
                   : "Arma escolhida"
               }
-              compact
               value={
                 entry.power?.options?.[
                   entry.power!.id === "favored-enemy"
@@ -354,7 +345,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
                   ? "Perícia treinada para receber Foco"
                   : "Perícia que será treinada"
               }
-              compact
               value={entry.power?.options?.skillId || ""}
               onChange={(event) =>
                 updatePowerOption(index, "skillId", event.target.value)
@@ -380,7 +370,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
               <PowerChoiceList
                 label="Especialização de Ofício"
                 name="Especialização de Ofício"
-                compact
                 allowEmpty={false}
                 allowCustom
                 options={CRAFT_OPTIONS}
@@ -395,7 +384,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
           {entry.power?.id === "proficiencia" && (
             <SelectField
               label="Proficiência concedida"
-              compact
               value={entry.power?.options?.proficiencyId || ""}
               onChange={(event) =>
                 updatePowerOption(index, "proficiencyId", event.target.value)
@@ -414,7 +402,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
           {entry.power?.id === "foco-em-arma" && (
             <TextField
               label="Arma escolhida"
-              compact
               value={entry.power?.options?.weaponId || ""}
               onChange={(event) =>
                 updatePowerOption(index, "weaponId", event.target.value)
@@ -425,7 +412,6 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
           {typeof selectedPower?.effect?.attributeBonus === "number" && (
             <SelectField
               label="Atributo que receberá +1"
-              compact
               value={entry.power?.options?.attributeId || ""}
               onChange={(event) =>
                 updatePowerOption(index, "attributeId", event.target.value)

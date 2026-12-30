@@ -37,7 +37,6 @@ function GiftOptionFields({
     return (
       <SelectField
         label={label}
-        compact
         value={options[key] || ""}
         onChange={(event) => onChange(key, event.target.value)}
       >
@@ -55,7 +54,6 @@ function GiftOptionFields({
     return (
       <SelectField
         label={`${label} (exceto Luta e Pontaria)`}
-        compact
         value={options[key] || ""}
         onChange={(event) => onChange(key, event.target.value)}
       >
@@ -78,7 +76,6 @@ function GiftOptionFields({
       <SelectField
         key={slot}
         label={`${label} ${slot + 1}`}
-        compact
         value={selected[slot] || ""}
         onChange={(event) => {
           const next = [...selected];
@@ -109,7 +106,6 @@ function GiftOptionFields({
       <PowerChoiceList
         label={`${label} (até o ${circle}º círculo)`}
         name={label}
-        compact
         allowEmpty={false}
         emptyLabel="Selecione uma magia"
         options={toSpellChoiceOptions(

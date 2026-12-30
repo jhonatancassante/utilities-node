@@ -68,7 +68,6 @@ function EnchantmentPicker({
         <PowerChoiceList
           key={`${id}:${index}`}
           name={`Encanto ${index + 1} de ${itemName}`}
-          compact
           emptyLabel="Remover encanto"
           options={options}
           selected={id}
@@ -78,7 +77,6 @@ function EnchantmentPicker({
       {slots < MAX_ENCHANTMENT_SLOTS && (
         <PowerChoiceList
           name={`Adicionar encanto a ${itemName}`}
-          compact
           emptyLabel="Adicionar encanto…"
           options={options.filter(
             ({ id }) =>

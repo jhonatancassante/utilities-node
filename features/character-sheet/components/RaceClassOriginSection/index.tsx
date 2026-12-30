@@ -56,7 +56,7 @@ function RaceClassOriginSection({
     >
       <CheckboxField
         checked={Boolean(draft.openRaces)}
-        onChange={(event) => actions.set("openRaces", event.target.checked)}
+        onChange={(checked) => actions.set("openRaces", checked)}
       >
         Raças abertas (regra opcional): aplique os modificadores de atributo da
         raça onde quiser

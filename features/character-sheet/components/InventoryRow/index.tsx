@@ -85,7 +85,6 @@ function InventoryRow({
         {materialOptions.length > 0 && (
           <PowerChoiceList
             name={`Material especial de ${name}`}
-            compact
             emptyLabel="Sem material especial"
             options={materialOptions}
             selected={item.materialId || ""}

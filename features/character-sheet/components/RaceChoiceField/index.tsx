@@ -14,12 +14,13 @@ import {
   skillOptions,
 } from "@/features/character-sheet/lib/creation-view.ts";
 import {
+  getFeatureLabel,
   getRaceChoiceLabel,
   getRaceChoiceValueLabel,
 } from "@/features/character-sheet/lib/labels.ts";
 import {
   getRaceChoiceCount,
-  raceAllowsOrigin,
+  isPosthumousMemoryRace,
   SPELL_PAIR_RACE_CHOICES,
 } from "@/features/character-sheet/lib/rules/choices.ts";
 import {
@@ -111,6 +112,7 @@ function RaceChoiceField({
 
   if (choiceId === "posthumousMemory") {
     const selected = draft.raceSelections.posthumousMemory || {};
+    const memoryRace = races[selected.raceId || ""];
     return (
       <SheetFieldGrid key={choiceId}>
         <SelectField
@@ -154,15 +156,11 @@ function RaceChoiceField({
                 </option>
               ))}
             </SelectField>
-            {
-              <CraftSpecializationField
-                character={character}
-                source={"posthumousMemory"}
-                selected={
-                  selected.type === "trained-skill" ? [selected.id] : []
-                }
-              />
-            }
+            <CraftSpecializationField
+              character={character}
+              source={"posthumousMemory"}
+              selected={selected.type === "trained-skill" ? [selected.id] : []}
+            />
           </>
         )}
         {selected.type === "general-power" && (
@@ -181,29 +179,46 @@ function RaceChoiceField({
           />
         )}
         {selected.type === "humanoid-race-feature" && (
-          <SelectField
-            label="Raça humanoide"
-            value={selected.raceId || ""}
-            onChange={(event) =>
-              actions.setNested("raceSelections", choiceId, {
-                ...selected,
-                raceId: event.target.value,
-              })
-            }
-          >
-            <option value="">Selecione</option>
-            {Object.values(races)
-              .filter(
-                (race) =>
-                  raceAllowsOrigin(race.id) &&
-                  !["osteon", "soterrado"].includes(race.id),
-              )
-              .map((race) => (
-                <option value={race.id} key={race.id}>
-                  {race.name}
-                </option>
-              ))}
-          </SelectField>
+          <>
+            <SelectField
+              label="Raça humanoide"
+              value={selected.raceId || ""}
+              onChange={(event) =>
+                actions.setNested("raceSelections", choiceId, {
+                  type: selected.type,
+                  raceId: event.target.value,
+                })
+              }
+            >
+              <option value="">Selecione</option>
+              {Object.values(races)
+                .filter((race) => isPosthumousMemoryRace(race.id))
+                .map((race) => (
+                  <option value={race.id} key={race.id}>
+                    {race.name}
+                  </option>
+                ))}
+            </SelectField>
+            {memoryRace && (
+              <SelectField
+                label="Habilidade"
+                value={selected.featureId || ""}
+                onChange={(event) =>
+                  actions.setNested("raceSelections", choiceId, {
+                    ...selected,
+                    featureId: event.target.value,
+                  })
+                }
+              >
+                <option value="">Selecione</option>
+                {memoryRace.features?.map((featureId) => (
+                  <option value={featureId} key={featureId}>
+                    {getFeatureLabel(featureId)}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+          </>
         )}
       </SheetFieldGrid>
     );

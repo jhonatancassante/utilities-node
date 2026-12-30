@@ -19,6 +19,7 @@ type ConfirmDialogProps = {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   destructive?: boolean;
 };
@@ -30,6 +31,7 @@ function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  cancelLabel = "Cancelar",
   onConfirm,
   destructive = false,
 }: ConfirmDialogProps) {
@@ -43,7 +45,7 @@ function ConfirmDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             onClick={() => {

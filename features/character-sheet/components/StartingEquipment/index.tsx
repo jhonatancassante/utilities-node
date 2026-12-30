@@ -52,7 +52,6 @@ function StartingEquipment({
         <PowerChoiceList
           label="Arma simples"
           name="Arma simples"
-          compact
           allowEmpty={false}
           options={simpleWeapons.map(toWeaponOption)}
           selected={classChoices.simpleWeaponId}
@@ -67,7 +66,6 @@ function StartingEquipment({
           <PowerChoiceList
             label="Arma marcial"
             name="Arma marcial"
-            compact
             allowEmpty={false}
             options={martialWeapons.map(toWeaponOption)}
             selected={classChoices.martialWeaponId}
@@ -83,7 +81,6 @@ function StartingEquipment({
           <PowerChoiceList
             label="Armadura inicial"
             name="Armadura inicial"
-            compact
             allowEmpty={!wearsStartingArmor}
             options={startingArmors
               .filter(

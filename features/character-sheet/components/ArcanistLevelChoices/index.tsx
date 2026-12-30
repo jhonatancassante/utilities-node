@@ -16,7 +16,6 @@ import {
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import { ClassChoiceFields } from "@/features/character-sheet/components/ProgressionNote";
-import styles from "./index.module.css";
 
 type ArcanistLevelChoicesProps = {
   // Na criação a evolução vem do resumo, que pode faltar em parte.
@@ -58,7 +57,6 @@ function ArcanistLevelChoices({
       {!hidePath && classId === "arcanist" && classLevel === 1 && (
         <SelectField
           label="Caminho do Arcanista"
-          compact
           value={classChoices.arcanist?.magicPath || ""}
           onChange={(event) =>
             updateClassChoice("arcanist", "magicPath", event.target.value)
@@ -79,7 +77,6 @@ function ArcanistLevelChoices({
           <ClassChoiceFields>
             <SelectField
               label="Linhagem sobrenatural"
-              compact
               value={classChoices.arcanist?.bloodlineId || ""}
               onChange={(event) =>
                 updateClassChoice("arcanist", "bloodlineId", event.target.value)
@@ -96,7 +93,6 @@ function ArcanistLevelChoices({
             {classChoices.arcanist?.bloodlineId === "draconic" && (
               <SelectField
                 label="Tipo de dano dracônico"
-                compact
                 value={
                   classChoices.arcanist?.bloodlineChoices?.damageType || ""
                 }
@@ -121,7 +117,6 @@ function ArcanistLevelChoices({
               <PowerChoiceList
                 label="Magia da linhagem feérica (magia adicional de 1º círculo)"
                 name="Magia da linhagem feérica"
-                compact
                 allowEmpty={false}
                 emptyLabel="Selecione uma magia"
                 options={toSpellChoiceOptions(
@@ -156,7 +151,6 @@ function ArcanistLevelChoices({
                   <>
                     <SelectField
                       label="Deus maior da linhagem abençoada"
-                      compact
                       value={choices.deityId || ""}
                       onChange={(event) => {
                         updateBloodlineChoice("deityId", event.target.value);
@@ -175,7 +169,6 @@ function ArcanistLevelChoices({
                     <PowerChoiceList
                       label="Magia divina de 1º círculo da linhagem abençoada"
                       name="Magia da linhagem abençoada"
-                      compact
                       allowEmpty={false}
                       emptyLabel="Selecione uma magia"
                       options={toSpellChoiceOptions(
@@ -192,7 +185,6 @@ function ArcanistLevelChoices({
                     {arcanistLevel >= 2 && deity && (
                       <SelectField
                         label="Poder concedido da linhagem abençoada (com aprovação do mestre)"
-                        compact
                         value={choices.powerId || ""}
                         onChange={(event) =>
                           updateBloodlineChoice("powerId", event.target.value)
@@ -217,7 +209,6 @@ function ArcanistLevelChoices({
                           key={circle}
                           label={`Magia divina de ${circle}º círculo (herança superior; troca diária)`}
                           name={`Magia divina de ${circle}º círculo da herança superior`}
-                          compact
                           emptyLabel="Nenhuma"
                           options={toSpellChoiceOptions(
                             spells.filter(
@@ -241,8 +232,8 @@ function ArcanistLevelChoices({
             {classChoices.arcanist?.bloodlineId === "red" &&
               progression.selectedPowers!.class.includes("improved-heritage") &&
               progression.selectedPowers!.tormenta.length > 0 && (
-                <div className={styles.field}>
-                  <span>
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-medium">
                     Magias da linhagem rubra (
                     {
                       (classChoices.arcanist?.bloodlineChoices?.spellIds || [])

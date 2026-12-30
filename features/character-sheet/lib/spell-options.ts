@@ -21,6 +21,7 @@ export function toSpellChoiceOptions(
     .map((spell) => ({
       id: spell.id,
       name: `${spell.name} (${spell.circle}º círculo)`,
+      group: `${spell.circle}º círculo`,
       source: spell.source,
       description: spell.description,
       disabled: isDisabled(spell),

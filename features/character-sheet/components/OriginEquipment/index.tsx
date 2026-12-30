@@ -50,7 +50,6 @@ function WeaponChoiceField({
     <PowerChoiceList
       label="Escolha a arma"
       name="Escolha a arma"
-      compact
       allowEmpty={false}
       options={options.map(toWeaponOption)}
       selected={selectedId}
@@ -89,7 +88,6 @@ function OriginEquipment({
                 <PowerChoiceList
                   label="Escolha uma opção"
                   name="Escolha uma opção"
-                  compact
                   allowEmpty={false}
                   options={entry.chooseOne.map((option) => ({
                     id: option,
@@ -112,7 +110,6 @@ function OriginEquipment({
               <div className={styles.originChoiceGrid}>
                 <TextField
                   label="Nome do item"
-                  compact
                   value={choice.item || ""}
                   onChange={(event) =>
                     updateOriginChoice(index, { item: event.target.value })
@@ -121,7 +118,6 @@ function OriginEquipment({
                 />
                 <NumberField
                   label={<>Valor (T$; máximo {entry.maximumValue})</>}
-                  compact
                   min="0"
                   max={entry.maximumValue}
                   value={choice.value ?? ""}
@@ -141,7 +137,6 @@ function OriginEquipment({
                     >
                       <TextField
                         label="Item escolhido"
-                        compact
                         value={item.item}
                         onChange={(event) =>
                           updateOriginChoice(index, {
@@ -157,7 +152,6 @@ function OriginEquipment({
                       />
                       <NumberField
                         label="Valor (T$)"
-                        compact
                         min="0"
                         value={item.value}
                         onChange={(event) =>
@@ -196,7 +190,6 @@ function OriginEquipment({
             {entry.chooseSkill && (
               <SelectField
                 label="Perícia beneficiada"
-                compact
                 value={choice.skillId || ""}
                 onChange={(event) =>
                   updateOriginChoice(index, { skillId: event.target.value })

@@ -1,4 +1,5 @@
 import {
+  POWER_CATEGORY_LABELS,
   getFeatureLabel,
   getPowerName,
 } from "@/features/character-sheet/lib/labels.ts";
@@ -84,7 +85,10 @@ export const sortedOptions = <Option extends { name: string }>(
   Object.values(catalog).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
 export const skillOptions = sortedOptions(skills);
-export const powerOptions = sortedOptions(generalPowers);
+export const powerOptions = sortedOptions(generalPowers).map((power) => ({
+  ...power,
+  group: POWER_CATEGORY_LABELS[power.category],
+}));
 export const tormentaPowerOptions = sortedOptions(tormentaPowers);
 
 type CharacterProgression = ReturnType<typeof validateCharacterProgression>;

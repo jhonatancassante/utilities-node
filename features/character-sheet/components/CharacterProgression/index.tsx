@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { CircleCheckIcon, PlusIcon } from "lucide-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import WarningList from "@/components/WarningList";
 import {
@@ -14,10 +16,9 @@ import DevotionNotices from "@/features/character-sheet/components/DevotionNotic
 import LevelCard from "@/features/character-sheet/components/LevelCard";
 import LevelUpWizard from "@/features/character-sheet/components/LevelUpWizard";
 import ProgressionOverview from "@/features/character-sheet/components/ProgressionOverview";
+import SheetSection from "@/features/character-sheet/components/SheetSection";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
 import useCharacterProgression from "@/features/character-sheet/hooks/use-character-progression.ts";
-
-import styles from "./index.module.css";
 
 // Pedido de subir `count` níveis; cada pedido novo tem outro `id`.
 export type LevelUpRequest = { id: number; count: number };
@@ -37,7 +38,8 @@ function CharacterProgression({
     total: number;
   } | null>(null);
   const [lastAddedLevel, setLastAddedLevel] = useState<number | null>(null);
-  const [handledRequestId, setHandledRequestId] = useState<number | null>(null);
+  // O pedido que já existia na montagem é da ficha que estava aberta antes.
+  const [handledRequestId, setHandledRequestId] = useState(levelUpRequest?.id);
   const {
     draft,
     progression,
@@ -70,95 +72,94 @@ function CharacterProgression({
   }
 
   return (
-    <section className={styles.section}>
-      <div className={styles.heading}>
-        <div>
-          <span className={styles.eyebrow}>Etapa seguinte</span>
-          <h2>Evolução do personagem</h2>
-          <p>
-            Registre cada nível na ordem em que foi adquirido. A classe inicial
-            vem da ficha criada acima; níveis posteriores podem avançar a classe
-            atual ou iniciar uma nova classe.
-          </p>
-        </div>
-        <Button onClick={() => setShowProgression((current) => !current)}>
+    <>
+      <SheetSection
+        title="Evolução do personagem"
+        description="Registre cada nível na ordem em que foi adquirido. A classe inicial vem da ficha criada acima; níveis posteriores podem avançar a classe atual ou iniciar uma nova classe."
+      >
+        <Button
+          variant="outline"
+          className="self-start"
+          aria-expanded={showProgression}
+          onClick={() => setShowProgression((current) => !current)}
+        >
           {showProgression ? "Ocultar níveis" : "Ver e editar todos os níveis"}
         </Button>
-      </div>
 
-      {showProgression && (
-        <>
-          <div className={styles.summary}>
-            <div>
-              <span>Nível total</span>
-              <strong>{progression.characterLevel}/20</strong>
-            </div>
-            <div>
-              <span>PV máximos</span>
-              <strong>{progression.stats?.maximumHitPoints ?? "—"}</strong>
-            </div>
-            <div>
-              <span>PM máximos</span>
-              <strong>{progression.stats?.maximumMana ?? "—"}</strong>
-            </div>
-            <div>
-              <span>Defesa</span>
-              <strong>{progression.stats?.defense ?? "—"}</strong>
-            </div>
-          </div>
+        {showProgression && (
+          <>
+            <dl className="grid grid-cols-2 gap-4 rounded-lg bg-muted px-4 py-3 lg:grid-cols-4">
+              {[
+                ["Nível total", `${progression.characterLevel}/20`],
+                ["PV máximos", progression.stats?.maximumHitPoints ?? "—"],
+                ["PM máximos", progression.stats?.maximumMana ?? "—"],
+                ["Defesa", progression.stats?.defense ?? "—"],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-xl font-semibold tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-          <div className={styles.levelList}>
-            {levels.slice(1).map((entry, visibleIndex) => (
-              <LevelCard
-                key={visibleIndex + 1}
-                progress={progress}
-                entry={entry}
-                index={visibleIndex + 1}
-                defaultOpen={visibleIndex + 1 === lastAddedLevel}
+            <div className="flex flex-col gap-3 empty:hidden">
+              {levels.slice(1).map((entry, visibleIndex) => (
+                <LevelCard
+                  key={visibleIndex + 1}
+                  progress={progress}
+                  entry={entry}
+                  index={visibleIndex + 1}
+                  defaultOpen={visibleIndex + 1 === lastAddedLevel}
+                />
+              ))}
+            </div>
+            <Button
+              variant="outline"
+              className="self-start"
+              disabled={levels.length >= 20}
+              onClick={() => {
+                setLastAddedLevel(levels.length);
+                setLevels((current) => [
+                  ...current,
+                  {
+                    classId:
+                      current[current.length - 1]?.classId || draft.classId,
+                  },
+                ]);
+              }}
+            >
+              <PlusIcon />
+              Adicionar próximo nível
+            </Button>
+
+            <DevotionNotices progress={progress} onEditDeity={onEditDeity} />
+            <PartnersSection progress={progress} defaultOpen={false} />
+            <SpellPicker progress={progress} />
+            <ProgressionOverview progress={progress} />
+
+            {progression.valid ? (
+              <Alert role="status">
+                <CircleCheckIcon className="text-success" />
+                <AlertTitle>Progressão válida</AlertTitle>
+                <AlertDescription>
+                  Atributos atualizados:{" "}
+                  {ATTRIBUTE_IDS.map(
+                    (id) =>
+                      `${ATTRIBUTE_LABELS[id]} ${currentAttributes[id] ?? 0}`,
+                  ).join(" · ")}
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <WarningList
+                title="A progressão precisa de ajustes"
+                items={progression.errors}
               />
-            ))}
-          </div>
-          <Button
-            className={styles.alignStart}
-            disabled={levels.length >= 20}
-            onClick={() => {
-              setLastAddedLevel(levels.length);
-              setLevels((current) => [
-                ...current,
-                {
-                  classId:
-                    current[current.length - 1]?.classId || draft.classId,
-                },
-              ]);
-            }}
-          >
-            + Adicionar próximo nível
-          </Button>
-
-          <DevotionNotices progress={progress} onEditDeity={onEditDeity} />
-          <PartnersSection progress={progress} defaultOpen={false} />
-          <SpellPicker progress={progress} />
-          <ProgressionOverview progress={progress} />
-
-          {progression.valid ? (
-            <div className={styles.valid}>
-              <strong>Progressão válida</strong>
-              <p>
-                Atributos atualizados:{" "}
-                {ATTRIBUTE_IDS.map(
-                  (id) =>
-                    `${ATTRIBUTE_LABELS[id]} ${currentAttributes[id] ?? 0}`,
-                ).join(" · ")}
-              </p>
-            </div>
-          ) : (
-            <WarningList
-              title="A progressão precisa de ajustes"
-              items={progression.errors}
-            />
-          )}
-        </>
-      )}
+            )}
+          </>
+        )}
+      </SheetSection>
       {levelUp && (
         <LevelUpWizard
           progress={progress}
@@ -167,7 +168,7 @@ function CharacterProgression({
           onClose={() => setLevelUp(null)}
         />
       )}
-    </section>
+    </>
   );
 }
 

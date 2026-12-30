@@ -1,3 +1,4 @@
+import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
@@ -59,7 +60,6 @@ export function TrainerTrickSelect({
     <>
       <SelectField
         label={label}
-        compact
         error={error}
         value={value?.id || ""}
         onChange={(event) => onChange({ id: event.target.value })}
@@ -75,7 +75,6 @@ export function TrainerTrickSelect({
       {choices.length > 0 && (
         <SelectField
           label={`Escolha de ${trick!.name}`}
-          compact
           value={value?.option || ""}
           onChange={(event) =>
             onChange({ id: value!.id, option: event.target.value })
@@ -100,7 +99,6 @@ export function TrainerTrickSelect({
             <SelectField
               key={text}
               label={`Condicionamento Especial: ${text}`}
-              compact
               value={current}
               onChange={(event) =>
                 onChange({ id: value!.id, option: compose(event.target.value) })
@@ -141,7 +139,6 @@ function TrainerCompanionFields({
       {title && <strong>{title}</strong>}
       <SelectField
         label="Tipo"
-        compact
         value={value.type || ""}
         onChange={(event) => update({ type: event.target.value })}
       >
@@ -159,7 +156,6 @@ function TrainerCompanionFields({
       )}
       <SelectField
         label="Tamanho"
-        compact
         value={value.size || ""}
         onChange={(event) => update({ size: event.target.value })}
       >
@@ -173,7 +169,6 @@ function TrainerCompanionFields({
       {!hasHumanoid && (
         <SelectField
           label="Dano da arma natural (1d8)"
-          compact
           value={value.weaponType || ""}
           onChange={(event) => update({ weaponType: event.target.value })}
         >
@@ -188,7 +183,6 @@ function TrainerCompanionFields({
       {value.type === "spirit" && (
         <SelectField
           label="Energia da forma incorpórea"
-          compact
           value={value.energy || ""}
           onChange={(event) => update({ energy: event.target.value })}
         >
@@ -200,14 +194,12 @@ function TrainerCompanionFields({
           ))}
         </SelectField>
       )}
-      <label>
-        <input
-          type="checkbox"
-          checked={value.isMount === true}
-          onChange={(event) => update({ isMount: event.target.checked })}
-        />{" "}
+      <CheckboxField
+        checked={value.isMount === true}
+        onChange={(checked) => update({ isMount: checked })}
+      >
         É uma montaria (usa os deslocamentos que ela fornece)
-      </label>
+      </CheckboxField>
       <strong>Perícias treinadas (3)</strong>
       <ToggleList
         name="Perícias do melhor amigo"

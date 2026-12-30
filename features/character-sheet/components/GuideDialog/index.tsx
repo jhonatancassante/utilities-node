@@ -1,0 +1,49 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+// Janela de consulta (guia de uma opção, descrição de um poder, usos de uma perícia).
+// No celular sobe de baixo da tela, ao alcance do polegar. O rodapé continua à vista
+// enquanto o texto rola.
+function GuideDialog({
+  title,
+  children,
+  footer,
+  onClose,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-190">
+        <DialogHeader className="border-b p-4 pr-14 sm:px-6">
+          <DialogTitle className="text-lg leading-snug font-semibold">
+            {title}
+          </DialogTitle>
+        </DialogHeader>
+        {/* Sem um foco no texto, quem usa o teclado não consegue rolá-lo. */}
+        <div
+          className="flex min-w-0 flex-col gap-5 overflow-y-auto p-4 outline-none sm:p-6"
+          tabIndex={0}
+          role="region"
+          aria-label="Descrição"
+        >
+          {children}
+        </div>
+        {footer && <div className="border-t p-4 sm:px-6">{footer}</div>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default GuideDialog;

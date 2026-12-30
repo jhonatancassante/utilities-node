@@ -102,14 +102,7 @@ const BREAKPOINTS = [360, 400, 480, 600, 768, 900, 901, 1023, 1024, 1100, 1280];
 // Iguais nos dois temas: branco e o verde de sucesso com texto branco.
 const FIXED_COLORS = ["#ffffff", "#137a52"];
 // Medidas passadas pelo `style={{ ... }}` do componente que usa o módulo.
-const STYLE_VARIABLES = [
-  "--field-gap",
-  "--field-label-size",
-  "--field-label-weight",
-  "--field-control-min-height",
-  "--field-control-padding",
-  "--progress-width",
-];
+const STYLE_VARIABLES = ["--progress-width"];
 
 // Medidas que o Base UI escreve no elemento enquanto a página roda.
 const RUNTIME_VARIABLE =
@@ -118,7 +111,7 @@ const RUNTIME_VARIABLE =
 // Palavras com cara de classe do Tailwind: `bg-card`, `max-sm:p-4`... (`pt-BR`
 // é o idioma, e `scale-mail`, uma armadura).
 const UTILITY =
-  /^(?:[^\s:]+:)*-?(?:bg|text|border|ring|shadow|rounded|fill|stroke|outline|font|leading|tracking|z|max|min|inset|top|right|bottom|left|p(?!t-BR)[xytrbl]?|m[xytrbl]?|gap|grid|flex|size|w|h|animate|duration|opacity|translate|scale(?!-mail))-\S+$/;
+  /^(?:[^\s:]+:)+(?:hidden|block|flex|grid)$|^(?:[^\s:]+:)*-?(?:bg|text|border|ring|shadow|rounded|fill|stroke|outline|font|leading|tracking|z|max|min|inset|top|right|bottom|left|p(?!t-BR)[xytrbl]?|m[xytrbl]?|gap|grid|flex|size|w|h|animate|duration|opacity|translate|scale(?!-mail))-\S+$/;
 
 function listFiles(folder: string, extension: string) {
   return fs

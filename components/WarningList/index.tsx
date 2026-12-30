@@ -10,7 +10,7 @@ function WarningList({ title, items }: { title: string; items?: string[] }) {
   }
 
   return (
-    <Alert variant="warning" role="status" className="mt-5">
+    <Alert variant="warning" role="status">
       <TriangleAlert />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>

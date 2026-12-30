@@ -340,7 +340,6 @@ function PartnerPicker({
         )}
         {partner.kind === "mount" && (
           <CheckboxField
-            variant="inline"
             checked={Boolean(entry.mounted)}
             onChange={() => patch({ mounted: !entry.mounted })}
           >
@@ -351,7 +350,6 @@ function PartnerPicker({
           !fixed &&
           paladinLevel >= SACRED_MOUNT_MINIMUM_LEVEL && (
             <CheckboxField
-              variant="inline"
               checked={Boolean(entry.sacred)}
               onChange={() => update(index, { sacred: !entry.sacred })}
             >
@@ -360,7 +358,6 @@ function PartnerPicker({
           )}
         {!fixed && (
           <CheckboxField
-            variant="inline"
             checked={Boolean(entry.outsideLimit)}
             onChange={() =>
               update(index, { outsideLimit: !entry.outsideLimit })

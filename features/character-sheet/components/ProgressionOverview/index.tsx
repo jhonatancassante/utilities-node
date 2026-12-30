@@ -1,15 +1,16 @@
-"use client";
-
-import { useId, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
-
-import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
-import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
-
-import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.ts";
+import HelpToggle from "@/components/HelpToggle";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
-import styles from "./index.module.css";
+import { SheetSubSection } from "@/features/character-sheet/components/SheetSection";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
+import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 function ProgressionOverview({
   progress,
@@ -17,85 +18,72 @@ function ProgressionOverview({
   progress: Pick<CharacterProgressionState, "progression">;
 }) {
   const { progression } = progress;
-  const skillsId = useId();
-  const helpId = useId();
-  const [showSkills, setShowSkills] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
 
   return (
     <>
       {Object.keys(progression.explorerTerrainBonuses || {}).length > 0 && (
-        <div className={styles.terrainBonuses}>
+        <SheetSubSection>
           <h3>Bônus de Explorador por terreno</h3>
-          {Object.entries(progression.explorerTerrainBonuses!).map(
-            ([terrain, bonus]) => (
-              <span key={terrain}>
-                {hunterTerrainOptions.find(([id]) => id === terrain)?.[1] ||
-                  terrain}
-                : +{bonus}
-              </span>
-            ),
-          )}
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(progression.explorerTerrainBonuses!).map(
+              ([terrain, bonus]) => (
+                <Badge variant="secondary" key={terrain}>
+                  {hunterTerrainOptions.find(([id]) => id === terrain)?.[1] ||
+                    terrain}
+                  : +{bonus}
+                </Badge>
+              ),
+            )}
+          </div>
           <ProgressionNote>
             Aplicáveis à Defesa e a Acrobacia, Atletismo, Furtividade, Percepção
             e Sobrevivência quando estiver no terreno escolhido.
           </ProgressionNote>
-        </div>
+        </SheetSubSection>
       )}
 
-      <div className={styles.skillProgression}>
-        <div className={styles.skillHeading}>
-          <h3>
-            <button
-              type="button"
-              className={styles.skillToggle}
-              aria-expanded={showSkills}
-              aria-controls={skillsId}
-              onClick={() => setShowSkills((current) => !current)}
-            >
-              <span>Perícias na progressão</span>
-              {showSkills ? <ChevronUp /> : <ChevronDown />}
-            </button>
-          </h3>
-          {showSkills && (
-            <HelpIconButton
-              expanded={showHelp}
-              controls={helpId}
-              subject="as perícias na progressão"
-              onClick={() => setShowHelp((current) => !current)}
-            />
-          )}
-        </div>
-        {showSkills && showHelp && (
-          <div id={helpId}>
-            <ProgressionNote>
+      <Accordion className="border-t">
+        <AccordionItem value="skills">
+          <AccordionTrigger className="font-semibold">
+            Perícias na progressão
+          </AccordionTrigger>
+          <AccordionContent className="pb-0">
+            <HelpToggle>
               O bônus acompanha o nível total do personagem; treinamentos
               adquiridos por poderes também são considerados.
-            </ProgressionNote>
-          </div>
-        )}
-        {showSkills && (
-          <div id={skillsId} className={styles.skillGrid}>
-            {Object.values(skills).map((skill) => {
-              const score = progression.skillScores?.[skill.id];
-              const trained = progression.trainedSkills?.includes(skill.id);
-              if (score === null || score === undefined) {
-                return null;
-              }
-              return (
-                <div key={skill.id}>
-                  <span>{skill.name}</span>
-                  <strong>
-                    {score > 0 ? "+" : ""}
-                    {score}
-                  </strong>
-                  <small>{trained ? "Treinada" : "Não treinada"}</small>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+            </HelpToggle>
+            <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Object.values(skills).map((skill) => {
+                const score = progression.skillScores?.[skill.id];
+
+                if (score === null || score === undefined) {
+                  return null;
+                }
+
+                return (
+                  <div
+                    className="flex items-center justify-between gap-2 border-b py-2"
+                    key={skill.id}
+                  >
+                    <span>
+                      {skill.name}
+                      <small className="block text-xs text-muted-foreground">
+                        {progression.trainedSkills?.includes(skill.id)
+                          ? "Treinada"
+                          : "Não treinada"}
+                      </small>
+                    </span>
+                    <strong className="tabular-nums">
+                      {score > 0 ? "+" : ""}
+                      {score}
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </>
   );
 }

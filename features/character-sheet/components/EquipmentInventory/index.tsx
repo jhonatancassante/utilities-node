@@ -455,7 +455,6 @@ function EquipmentInventory({
         <PowerChoiceList
           label="Adicionar item do catálogo"
           name="Adicionar item do catálogo"
-          compact
           allowEmpty={false}
           emptyLabel="Selecione uma arma, armadura, item ou munição"
           options={catalogOptions}
@@ -469,14 +468,12 @@ function EquipmentInventory({
       <div className={styles.customItem}>
         <TextField
           label="Item inicial ou personalizado"
-          compact
           value={customName}
           onChange={(event) => setCustomName(event.target.value)}
           placeholder="Ex.: ferramenta agrícola, uniforme militar..."
         />
         <NumberField
           label="Espaços de carga (opcional)"
-          compact
           min="0"
           step="0.5"
           value={customSpaces}
@@ -553,7 +550,6 @@ function EquipmentInventory({
       />
       <NumberField
         label="Moedas carregadas (cada 1.000 ocupam 1 espaço)"
-        compact
         min="0"
         step="1"
         value={equipment.coins ?? 0}

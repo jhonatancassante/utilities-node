@@ -41,7 +41,6 @@ function RacePowerOptionFields({
           key={spec.key}
           label={label}
           name={label}
-          compact
           allowEmpty={false}
           emptyLabel="Selecione uma magia"
           options={toSpellChoiceOptions(
@@ -81,7 +80,6 @@ function RacePowerOptionFields({
       <SelectField
         key={spec.key}
         label={label}
-        compact
         value={value}
         onChange={(event) => onChange(spec.key, event.target.value)}
       >

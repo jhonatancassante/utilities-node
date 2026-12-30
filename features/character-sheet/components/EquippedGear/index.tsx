@@ -85,7 +85,6 @@ function EquippedGear({
       <PowerChoiceList
         label="Armadura vestida"
         name="Armadura vestida"
-        compact
         emptyLabel="Nenhuma"
         options={toGearOptions(available(false, equipment.armorId))}
         selected={equipment.armorId}
@@ -103,7 +102,6 @@ function EquippedGear({
         <PowerChoiceList
           label="Material da armadura"
           name="Material da armadura"
-          compact
           emptyLabel="Sem material especial"
           options={armorMaterials}
           selected={equipment.armorMaterialId || ""}
@@ -121,7 +119,6 @@ function EquippedGear({
       <PowerChoiceList
         label="Escudo equipado"
         name="Escudo equipado"
-        compact
         emptyLabel="Nenhum"
         options={toGearOptions(available(true, equipment.shieldId))}
         selected={equipment.shieldId}
@@ -139,7 +136,6 @@ function EquippedGear({
         <PowerChoiceList
           label="Material do escudo"
           name="Material do escudo"
-          compact
           emptyLabel="Sem material especial"
           options={shieldMaterials}
           selected={equipment.shieldMaterialId || ""}
