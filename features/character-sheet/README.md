@@ -22,7 +22,7 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 
 ## Exportar, importar, PDF e personagens salvos
 
-- `lib/character-file.ts`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida e id inexistente. É o mesmo conteúdo guardado no banco.
+- `lib/character-file.ts`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida, id inexistente e escolha em formato errado (`DRAFT_CHECKS`): um texto no lugar de uma lista faria a tela parar. É o mesmo conteúdo guardado no banco.
 - `lib/character-pdf-model.ts` e `lib/character-pdf.ts`: PDF no navegador com pdf-lib, nas versões resumida (só nomes) e completa (com descrições). A página 1 traz a experiência (acima de Tamanho), o equipamento, os parceiros e montarias e, logo depois, Carga e Dinheiro; a versão completa detalha os parceiros nas páginas seguintes. Parceiros e montarias também aparecem na ficha em tela, em abas próprias abaixo do card de Defesa/Poderes/Magias/Equipamento (`buildPartnerGroups`).
 - Personagens salvos (só logados): `models/character.ts` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.ts` e `components/SavedCharacters` formam a lista "Meus personagens".
 - `hooks/use-local-draft.ts`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.

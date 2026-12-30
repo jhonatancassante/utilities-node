@@ -616,6 +616,89 @@ describe("features/character-sheet/lib/character-file.ts", () => {
       });
     });
 
+    // Aceitos, estes arquivos editados à mão paravam a tela da ficha.
+    test.each([
+      [
+        { partners: [{ id: "adepto", skills: "fight" }] },
+        "Tipo inválido no campo partners.",
+      ],
+      [
+        { selectedSchoolsByClass: { druid: "abjuration" } },
+        "Tipo inválido no campo selectedSchoolsByClass.",
+      ],
+      [
+        { classFeatureChoices: { companion: { skills: 7 } } },
+        "Tipo inválido no campo classFeatureChoices.",
+      ],
+    ])("Com as escolhas %j no rascunho, recusa", (fields, error) => {
+      const { draft, ...snapshot } = buildCharacterSnapshot(makeState());
+
+      expect(
+        validateSnapshot({ ...snapshot, draft: { ...draft, ...fields } }),
+      ).toEqual({ ok: false, errors: [error] });
+    });
+
+    test.each([
+      [{ trainerTricks: [null] }, {}, "Nível 1: escolhas inválidas."],
+      [{ specialistSkillIds: "fight" }, {}, "Nível 1: escolhas inválidas."],
+      [
+        {},
+        { type: "general", id: "foco-em-arma", options: { weaponId: 7 } },
+        "Nível 1: escolhas do poder inválidas.",
+      ],
+    ])(
+      "Com as escolhas %j e o poder %j no nível, recusa",
+      (featureChoices, power, error) => {
+        const snapshot = buildCharacterSnapshot(makeState());
+
+        expect(
+          validateSnapshot({
+            ...snapshot,
+            progression: {
+              levels: [{ classId: "arcanist", featureChoices, power }],
+            },
+          }),
+        ).toEqual({ ok: false, errors: [error] });
+      },
+    );
+
+    test.each([
+      { arcanist: 7 },
+      { arcanist: { bloodlineChoices: { spellIds: "sono" } } },
+      { bloodlineChoices: { spellIds: "sono" } },
+    ])("Com as escolhas de classe %j, recusa", (classChoices) => {
+      const { progression, ...snapshot } = buildCharacterSnapshot(makeState());
+
+      expect(
+        validateSnapshot({
+          ...snapshot,
+          progression: { ...progression, classChoices },
+        }),
+      ).toEqual({
+        ok: false,
+        errors: ["As escolhas de classe são inválidas."],
+      });
+    });
+
+    test("Com espaços ainda vazios nas escolhas, aceita", () => {
+      const { draft, progression, ...snapshot } =
+        buildCharacterSnapshot(makeState());
+
+      expect(
+        validateSnapshot({
+          ...snapshot,
+          draft: {
+            ...draft,
+            classFeatureChoices: { companion: { type: "beast", skills: null } },
+          },
+          progression: {
+            levels: progression.levels,
+            classChoices: { arcanist: { bloodlineChoices: null } },
+          },
+        }),
+      ).toMatchObject({ ok: true });
+    });
+
     test("Com dois itens do mesmo tipo desconhecido, informa o erro uma vez", () => {
       const base = buildCharacterSnapshot(makeState());
       base.draft.equipment.items = [
