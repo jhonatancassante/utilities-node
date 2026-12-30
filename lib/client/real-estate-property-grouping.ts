@@ -71,3 +71,24 @@ export default function getGroupingIssues<Item extends GroupedProperty>(
     })
     .filter((group) => group.issues.length > 0);
 }
+
+// Na revisão, cada cadastro é a posição dele no arquivo: o ID físico pode se repetir.
+export function getPositionsToReview<Item extends GroupedProperty>(
+  records: Item[],
+) {
+  const positions = new Map(records.map((record, index) => [record, index]));
+  return getGroupingIssues(records).flatMap(({ properties }) =>
+    properties.map((property) => positions.get(property)!),
+  );
+}
+
+export function changeGrouping<Item extends GroupedProperty>(
+  records: Item[],
+  positions: number[],
+  grouping: string,
+) {
+  const changed = new Set(positions);
+  return records.map((record, index) =>
+    changed.has(index) ? { ...record, grouping } : record,
+  );
+}

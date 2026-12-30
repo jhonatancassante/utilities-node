@@ -28,8 +28,11 @@ import {
 } from "@/lib/client/data-table.ts";
 
 function TablePagination<Item extends RowData>({
+  title,
   table,
 }: {
+  // O nome da tabela, para a página com mais de uma.
+  title: string;
   table: ReactTable<DataTableFeatures, Item>;
 }) {
   const id = useId();
@@ -87,7 +90,7 @@ function TablePagination<Item extends RowData>({
         <span className="text-muted-foreground" role="status">
           Página {pageIndex + 1} de {pageCount}
         </span>
-        <Pagination className="w-auto">
+        <Pagination className="w-auto" aria-label={`Paginação: ${title}`}>
           <ButtonGroup>
             {renderArrow("Primeira página", <ChevronsLeftIcon />, 0, canGoBack)}
             {renderArrow(

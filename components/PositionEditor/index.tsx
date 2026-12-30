@@ -1,180 +1,130 @@
 "use client";
 
-import { useState } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useForm, useWatch } from "react-hook-form";
 import { IdCardLanyard, Save } from "lucide-react";
-import AdminBackButton from "@/components/AdminBackButton";
+
 import AccessFallback from "@/components/AccessFallback";
+import AdminShell from "@/components/AdminShell";
+import ErrorAlert from "@/components/ErrorAlert";
+import Form, { SubmitButton } from "@/components/Form";
+import FormTextField from "@/components/FormTextField";
 import { Button } from "@/components/ui/button";
-import Layout from "@/components/Layout";
-import FieldError from "@/components/FieldError";
-import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
 import useRecord from "@/hooks/use-record.ts";
 import requestAPI, { type PositionItem } from "@/lib/client/api.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import { showError } from "@/lib/client/feedback.ts";
 
-// O navegador também indexa os campos pelo `id` e pelo `name`.
-type NamedElements = HTMLFormControlsCollection & Record<string, HTMLElement>;
+const NAME_MAX_LENGTH = 60;
 
 function PositionEditor({ recordId }: { recordId?: string }) {
   const router = useRouter();
   const isEditing = Boolean(recordId);
-  const requiredFeature = isEditing ? "read:position" : "create:position";
   const access = useAccessGate({
-    checks: [featureCheck(requiredFeature)],
+    checks: [featureCheck(isEditing ? "read:position" : "create:position")],
   });
-  const { user } = access;
-  const [name, setName] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [nameError, setNameError] = useState("");
-  const canUpdate = user?.features?.includes("update:position");
+  const form = useForm({ defaultValues: { name: "" } });
+  const name = useWatch({ control: form.control, name: "name" });
+  const [isLeaving, startLeaving] = useTransition();
 
   const { record, isLoadingRecord } = useRecord<PositionItem>({
     endpoint: "/api/v1/admin/positions",
     recordId,
-    enabled: Boolean(user?.features?.includes("read:position")),
-    onLoad: (data) => setName(data.name),
-    onError: (requestError) => setFeedback(feedbackFromError(requestError)),
+    enabled: access.state === "allowed",
+    onLoad: (data) => form.reset({ name: data.name }),
+    onError: showError,
   });
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const normalizedName = name.trim();
-
-    setFeedback(null);
-
-    if (!normalizedName || normalizedName.length > 60) {
-      setNameError("Informe um nome de cargo com até 60 caracteres.");
-      (event.currentTarget.elements as NamedElements)["position-name"]?.focus();
-      return;
-    }
-
-    setNameError("");
-    setIsSaving(true);
-
-    try {
-      await requestAPI(
-        isEditing
-          ? "/api/v1/admin/positions/" + encodeURIComponent(recordId!)
-          : "/api/v1/admin/positions",
-        {
-          method: isEditing ? "PATCH" : "POST",
-          body: JSON.stringify({ name: normalizedName }),
-        },
-      );
-      router.push("/admin/positions");
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  const title = isEditing
-    ? canUpdate
-      ? "Editar cargo"
-      : "Consultar cargo"
-    : "Cadastrar cargo";
-
-  if (access.state !== "allowed" || (isEditing && isLoadingRecord)) {
+  if (access.state !== "allowed" || isLoadingRecord) {
     return (
       <AccessFallback
         access={access}
-        isBusy={isEditing && isLoadingRecord}
+        isBusy={isLoadingRecord && access.state === "allowed"}
         loadingMessage="Carregando dados..."
       />
     );
   }
 
+  const canSave =
+    !isEditing || access.user.features.includes("update:position");
+
+  function goToList() {
+    startLeaving(() => router.push("/admin/positions"));
+  }
+
+  async function handleSubmit(values: { name: string }) {
+    await requestAPI(
+      isEditing
+        ? `/api/v1/admin/positions/${encodeURIComponent(recordId!)}`
+        : "/api/v1/admin/positions",
+      {
+        method: isEditing ? "PATCH" : "POST",
+        body: JSON.stringify({ name: values.name.trim() }),
+      },
+    );
+    goToList();
+  }
+
   return (
-    <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section className={shared.card + " " + styles.card}>
-          <AdminBackButton href="/admin/positions" label="Voltar aos cargos" />
-          <header className={styles.header}>
-            <div className={shared.icon} aria-hidden="true">
-              <IdCardLanyard />
-            </div>
-            <span className={shared.badge}>ADMINISTRAÇÃO</span>
-            <h1>{title}</h1>
-            <p>
-              {isEditing
-                ? "Consulte os dados do cargo ou altere seu nome."
-                : "Informe o nome do novo cargo. O limite é de 60 caracteres."}
-            </p>
-          </header>
-
-          {feedback && (
-            <div className={styles.feedback}>
-              <StatusMessage
-                type="inline-error"
-                name={feedback.name}
-                action={feedback.action}
+    <AdminShell
+      className="max-w-155"
+      back={{ href: "/admin/positions", label: "Voltar aos cargos" }}
+      icon={IdCardLanyard}
+      title={
+        !isEditing
+          ? "Cadastrar cargo"
+          : canSave
+            ? "Editar cargo"
+            : "Consultar cargo"
+      }
+      intro={
+        isEditing
+          ? "Consulte os dados do cargo ou altere seu nome."
+          : `Informe o nome do novo cargo. O limite é de ${NAME_MAX_LENGTH} caracteres.`
+      }
+    >
+      {isEditing && !record ? (
+        <ErrorAlert>Não foi possível carregar o cargo informado.</ErrorAlert>
+      ) : (
+        <Form form={form} onSubmit={handleSubmit}>
+          <FormTextField
+            name="name"
+            label="Nome do cargo *"
+            description={`${name.length}/${NAME_MAX_LENGTH}`}
+            rules={{
+              validate: (value: string) =>
+                (value.trim() !== "" &&
+                  value.trim().length <= NAME_MAX_LENGTH) ||
+                `Informe um nome de cargo com até ${NAME_MAX_LENGTH} caracteres.`,
+            }}
+            maxLength={NAME_MAX_LENGTH}
+            autoComplete="off"
+            required
+            readOnly={!canSave}
+          />
+          <div className="flex justify-end gap-3 max-sm:flex-col-reverse">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={goToList}
+              disabled={form.formState.isSubmitting}
+            >
+              Voltar
+            </Button>
+            {canSave && (
+              <SubmitButton
+                icon={Save}
+                pendingLabel="Salvando..."
+                disabled={isLeaving}
               >
-                {feedback.message}
-              </StatusMessage>
-            </div>
-          )}
-
-          {isEditing && !record ? (
-            <p className={styles.empty}>
-              Não foi possível carregar o cargo informado.
-            </p>
-          ) : (
-            <form className={styles.form} onSubmit={handleSubmit} noValidate>
-              <div>
-                <label className={shared.label} htmlFor="position-name">
-                  Nome do cargo *
-                </label>
-                <input
-                  className={`${shared.input} ${nameError ? shared.inputInvalid : ""}`}
-                  id="position-name"
-                  type="text"
-                  value={name}
-                  maxLength={60}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                    setNameError("");
-                  }}
-                  disabled={isSaving || (isEditing && !canUpdate)}
-                  required
-                  autoComplete="off"
-                  aria-invalid={Boolean(nameError)}
-                  aria-describedby={
-                    nameError ? "position-name-error" : undefined
-                  }
-                />
-                <FieldError id="position-name-error">{nameError}</FieldError>
-                <span className={styles.counter}>{name.length}/60</span>
-              </div>
-              <div className={styles.actions}>
-                <Button
-                  variant="outline"
-                  onClick={() => router.push("/admin/positions")}
-                  disabled={isSaving}
-                >
-                  Voltar
-                </Button>
-                {(!isEditing || canUpdate) && (
-                  <Button type="submit" disabled={isSaving}>
-                    <Save />
-                    {isSaving
-                      ? "Salvando..."
-                      : isEditing
-                        ? "Salvar alterações"
-                        : "Cadastrar cargo"}
-                  </Button>
-                )}
-              </div>
-            </form>
-          )}
-        </section>
-      </main>
-    </Layout>
+                {isEditing ? "Salvar alterações" : "Cadastrar cargo"}
+              </SubmitButton>
+            )}
+          </div>
+        </Form>
+      )}
+    </AdminShell>
   );
 }
 

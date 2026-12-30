@@ -2,55 +2,148 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CircleCheck, ListChecks, Save } from "lucide-react";
+
 import AccessFallback from "@/components/AccessFallback";
-import AdminBackButton from "@/components/AdminBackButton";
-import DataTable from "@/components/legacy/DataTable";
+import AdminShell from "@/components/AdminShell";
+import BusyButton from "@/components/BusyButton";
+import DataTable from "@/components/DataTable";
+import ErrorAlert from "@/components/ErrorAlert";
+import StatCard from "@/components/StatCard";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import Layout from "@/components/Layout";
-import StatusMessage from "@/components/StatusMessage";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { NativeSelect } from "@/components/ui/native-select";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
-import getGroupingIssues from "@/lib/client/real-estate-property-grouping.ts";
+import { createColumns } from "@/lib/client/data-table.ts";
 import type { PropertyImportRecord } from "@/lib/client/real-estate-property-csv.ts";
-import useSortableData from "@/hooks/use-sortable-data.ts";
-import { sortRecords } from "@/lib/client/sort-records.ts";
+import getGroupingIssues, {
+  changeGrouping,
+  getPositionsToReview,
+} from "@/lib/client/real-estate-property-grouping.ts";
 import {
   getRealEstatePropertyImportDraft,
   saveRealEstatePropertyImportDraft,
 } from "@/lib/client/real-estate-property-import-draft.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
 
-// `ctm` entre as propriedades conhecidas: é por ele que getGroupingIssues agrupa.
-// Ordenar o arquivo inteiro a cada mudança travaria a tela.
-const NO_RECORDS: PropertyImportRecord[] = [];
+const LIST_PATH = "/admin/real-estate-properties";
+
+const GROUPINGS = [
+  { value: "I", label: "I — Individual" },
+  { value: "P", label: "P — Principal" },
+  { value: "A", label: "A — Agregado" },
+];
+
+// O cadastro do arquivo, a posição dele e o que falta corrigir no CTM.
+type ReviewRow = {
+  position: number;
+  record: PropertyImportRecord;
+  issues: string[];
+};
+
+const column = createColumns<ReviewRow>();
+
+function getColumns(onChange: (positions: number[], grouping: string) => void) {
+  return column.columns([
+    column.accessor(({ record }) => record.ctm, { id: "ctm", header: "CTM" }),
+    column.accessor(({ record }) => record.physical_registration, {
+      id: "physical_registration",
+      header: "Cadastro do imóvel",
+      enableHiding: false,
+    }),
+    column.accessor(({ record }) => record.physical_property_id, {
+      id: "physical_property_id",
+      header: "ID físico",
+    }),
+    column.accessor(({ record }) => record.ctm_count, {
+      id: "ctm_count",
+      header: "CTM Count",
+    }),
+    column.accessor(({ record }) => record.grouping, {
+      id: "grouping",
+      header: "Englobamento",
+      cell: ({
+        row: {
+          original: { position, record },
+        },
+      }) => {
+        const grouping = String(record.grouping);
+        return (
+          <NativeSelect
+            size="sm"
+            className="w-40"
+            value={grouping}
+            onChange={(event) => onChange([position], event.target.value)}
+            aria-label={`Englobamento do cadastro ${record.physical_registration}`}
+          >
+            {/* O arquivo pode trazer uma letra que não existe. */}
+            {!GROUPINGS.some(({ value }) => value === grouping) && (
+              <option value={grouping}>{grouping} — Inválido</option>
+            )}
+            {GROUPINGS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        );
+      },
+    }),
+    column.accessor(({ issues }) => (issues.length ? "Revisar" : "Correto"), {
+      id: "status",
+      header: "Situação",
+      cell: ({
+        getValue,
+        row: {
+          original: { issues },
+        },
+      }) => (
+        <div className="flex min-w-70 items-start gap-2 whitespace-normal">
+          <Badge variant={issues.length ? "warning" : "success"}>
+            {getValue()}
+          </Badge>
+          <span className="text-xs">{issues.join(" ")}</span>
+        </div>
+      ),
+    }),
+  ]);
+}
 
 function RealEstatePropertyGroupingReviewPage() {
   const router = useRouter();
   const access = useAccessGate({
     checks: [adminSectionCheck("real-estate-properties")],
   });
-  const [records, setRecords] = useState<PropertyImportRecord[]>([]);
-  const [isLoadingDraft, setIsLoadingDraft] = useState(true);
+  const [draft, setDraft] = useState<PropertyImportRecord[]>([]);
+  // Só os cadastros que chegaram com problema. Os corrigidos continuam na lista, para a
+  // linha não sumir debaixo do mouse.
+  const [positions, setPositions] = useState<number[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
-  // Cada grupo é uma tabela ordenada à parte, todas na mesma ordem.
-  const { sortState, handleSort, sortAnnouncement } =
-    useSortableData(NO_RECORDS);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     let active = true;
     getRealEstatePropertyImportDraft()
-      .then((draft) => {
+      .then((savedDraft) => {
         if (!active) {
           return;
         }
-        if (!draft) {
+        if (!savedDraft) {
           setLoadError(
             "A prévia da importação não foi encontrada. Volte à página de imóveis e leia o CSV novamente.",
           );
           return;
         }
-        setRecords(draft);
+        setDraft(savedDraft);
+        setPositions(getPositionsToReview(savedDraft));
       })
       .catch(() => {
         if (active) {
@@ -59,7 +152,7 @@ function RealEstatePropertyGroupingReviewPage() {
       })
       .finally(() => {
         if (active) {
-          setIsLoadingDraft(false);
+          setIsLoading(false);
         }
       });
     return () => {
@@ -67,30 +160,35 @@ function RealEstatePropertyGroupingReviewPage() {
     };
   }, []);
 
-  const groups = useMemo(() => getGroupingIssues(records), [records]);
-
-  function updateGrouping(
-    physicalPropertyId: PropertyImportRecord["physical_property_id"],
-    grouping: string,
-  ) {
-    setRecords((current) =>
-      current.map((record) =>
-        record.physical_property_id === physicalPropertyId
-          ? { ...record, grouping }
-          : record,
+  const groups = useMemo(
+    () => getGroupingIssues(positions.map((position) => draft[position]!)),
+    [draft, positions],
+  );
+  const rows = useMemo(() => {
+    const issuesByRecord = new Map(
+      groups.flatMap(({ properties, issues }) =>
+        properties.map((property) => [property, issues] as const),
       ),
     );
+    return positions.map((position) => {
+      const record = draft[position]!;
+      return { position, record, issues: issuesByRecord.get(record) ?? [] };
+    });
+  }, [draft, groups, positions]);
+  const columns = useMemo(() => getColumns(handleChange), []);
+
+  function handleChange(changed: number[], grouping: string) {
+    setDraft((current) => changeGrouping(current, changed, grouping));
   }
 
   async function handleSave() {
     setIsSaving(true);
-    setLoadError("");
+    setSaveError("");
     try {
-      await saveRealEstatePropertyImportDraft(records);
-      router.push("/admin/real-estate-properties");
+      await saveRealEstatePropertyImportDraft(draft);
+      router.push(LIST_PATH);
     } catch {
-      setLoadError("Não foi possível salvar as correções no navegador.");
-    } finally {
+      setSaveError("Não foi possível salvar as correções no navegador.");
       setIsSaving(false);
     }
   }
@@ -100,142 +198,108 @@ function RealEstatePropertyGroupingReviewPage() {
   }
 
   return (
-    <Layout>
-      <main
-        id="content"
-        tabIndex={-1}
-        className={shared.container + " " + shared.containerUltraWide}
-      >
-        <section
-          className={
-            shared.card + " " + shared.cardUltraWide + " " + styles.card
-          }
-        >
-          <AdminBackButton />
-          <header className={styles.header}>
-            <span className={shared.badge}>IMPORTAÇÃO DE IMÓVEIS</span>
-            <h1>Revisar englobamento</h1>
-            <p>
-              Confira os cadastros agrupados por CTM e ajuste a classificação de
-              englobamento. As alterações serão aplicadas somente à prévia do
-              CSV, antes do envio ao banco de dados.
-            </p>
-          </header>
-          {loadError && (
-            <div className={styles.feedback}>
-              <StatusMessage type="inline-error">{loadError}</StatusMessage>
-            </div>
-          )}
-          {isLoadingDraft ? (
-            <p className={styles.empty}>Carregando dados da importação...</p>
-          ) : records.length === 0 ? (
-            <p className={styles.empty}>
-              Nenhum registro disponível para revisão.
-            </p>
-          ) : groups.length === 0 ? (
-            <div className={styles.success}>
-              <strong>
-                Nenhuma inconsistência de englobamento encontrada.
-              </strong>
-              <p>Você pode salvar e retornar à importação.</p>
-            </div>
-          ) : (
-            <>
-              <div className={styles.summary}>
-                <strong>{groups.length} CTM(s) com inconsistências</strong>
-                <span>
-                  {groups.reduce(
-                    (total, group) => total + group.properties.length,
-                    0,
-                  )}{" "}
-                  cadastro(s) para revisar
-                </span>
-              </div>
-              {groups.map((group) => (
-                <section className={styles.group} key={group.ctm}>
-                  <header className={styles.groupHeader}>
-                    <div>
-                      <h2>CTM {group.properties[0]!.ctm}</h2>
-                      <span>
-                        {group.properties.length} cadastro(s) no arquivo
-                      </span>
-                    </div>
-                  </header>
-                  <ul className={styles.issueList}>
-                    {group.issues.map((issue) => (
-                      <li key={issue}>{issue}</li>
-                    ))}
-                  </ul>
-                  <DataTable
-                    records={sortRecords(group.properties, sortState)}
-                    columns={[
-                      { key: "physical_property_id", label: "ID físico" },
-                      {
-                        key: "physical_registration",
-                        label: "Cadastro do imóvel",
-                      },
-                      { key: "ctm", label: "CTM" },
-                      { key: "ctm_count", label: "CTM Count" },
-                      {
-                        key: "grouping",
-                        label: "Englobamento",
-                        render: (record) => (
-                          <select
-                            className={shared.input}
-                            value={record.grouping as string}
-                            onChange={(event) =>
-                              updateGrouping(
-                                record.physical_property_id!,
-                                event.target.value,
-                              )
-                            }
-                            aria-label={
-                              "Englobamento do cadastro " +
-                              record.physical_registration
-                            }
-                          >
-                            <option value="I">I — Individual</option>
-                            <option value="P">P — Principal</option>
-                            <option value="A">A — Agregado</option>
-                          </select>
-                        ),
-                      },
-                    ]}
-                    getRowKey={(record) => String(record.physical_property_id)}
-                    sort={{
-                      sortState,
-                      handleSort,
-                      sortAnnouncement:
-                        group.ctm === groups[0]?.ctm ? sortAnnouncement : "",
-                    }}
-                    caption={"Cadastros do CTM " + group.ctm}
-                  />
-                </section>
-              ))}
-            </>
-          )}
-          <footer className={styles.actions}>
-            <Button
-              variant="outline"
-              onClick={() => router.push("/admin/real-estate-properties")}
-              disabled={isSaving}
-            >
-              Voltar sem salvar
-            </Button>
-            <Button
-              onClick={handleSave}
-              disabled={isSaving || isLoadingDraft || Boolean(loadError)}
-            >
-              {isSaving ? "Salvando..." : "Salvar correções"}
-            </Button>
-          </footer>
-          <p className={styles.note}>
-            A revisão é opcional. Mesmo que ainda existam inconsistências, a
-            importação continuará disponível na página anterior.
-          </p>
-        </section>
-      </main>
-    </Layout>
+    <AdminShell
+      back={{ href: LIST_PATH, label: "Voltar sem salvar" }}
+      icon={ListChecks}
+      tag="IMPORTAÇÃO DE IMÓVEIS"
+      title="Revisar englobamento"
+      intro="Confira os cadastros agrupados por CTM e ajuste a classificação de englobamento. As alterações serão aplicadas somente à prévia do CSV, antes do envio ao banco de dados."
+    >
+      <div className="grid grid-cols-1 gap-6">
+        {loadError && <ErrorAlert>{loadError}</ErrorAlert>}
+
+        {!isLoading && !loadError && groups.length === 0 && (
+          <Alert role="status">
+            <CircleCheck />
+            <AlertTitle>
+              Nenhuma inconsistência de englobamento encontrada.
+            </AlertTitle>
+            <AlertDescription>
+              Você pode salvar e retornar à importação.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {groups.length > 0 && (
+          <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+            <StatCard
+              label="CTMs com inconsistências"
+              value={groups.length.toLocaleString("pt-BR")}
+            />
+            <StatCard
+              label="Cadastros para revisar"
+              value={rows
+                .filter(({ issues }) => issues.length > 0)
+                .length.toLocaleString("pt-BR")}
+            />
+          </div>
+        )}
+
+        {(isLoading || rows.length > 0) && (
+          <DataTable
+            title="Cadastros por CTM"
+            columns={columns}
+            records={rows}
+            isLoading={isLoading}
+            getRowId={({ position }) => String(position)}
+            getRowLabel={({ record }) =>
+              `o cadastro ${record.physical_registration}`
+            }
+            keepPage
+            renderSelection={(ids, clear) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button variant="outline" size="sm" />}
+                >
+                  <ListChecks />
+                  Mudar englobamento ({ids.length})
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto">
+                  {GROUPINGS.map(({ value, label }) => (
+                    <DropdownMenuItem
+                      key={value}
+                      onClick={() => {
+                        handleChange(ids.map(Number), value);
+                        clear();
+                      }}
+                    >
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          />
+        )}
+
+        {saveError && <ErrorAlert>{saveError}</ErrorAlert>}
+
+        <div className="flex justify-end gap-3 max-sm:flex-col-reverse">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => router.push(LIST_PATH)}
+            disabled={isSaving}
+          >
+            Voltar sem salvar
+          </Button>
+          <BusyButton
+            size="lg"
+            icon={Save}
+            isBusy={isSaving}
+            busyLabel="Salvando..."
+            onClick={handleSave}
+            disabled={isLoading || Boolean(loadError)}
+          >
+            Salvar correções
+          </BusyButton>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          A revisão é opcional. Mesmo que ainda existam inconsistências, a
+          importação continuará disponível na página anterior.
+        </p>
+      </div>
+    </AdminShell>
   );
 }
 

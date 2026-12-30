@@ -94,17 +94,7 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["--input", "--background", 3],
   ["--code-fg", "--code-bg", 4.5],
   ["--on-media", "--media-bg", 4.5],
-  // Botão que exclui e selo de sucesso das telas ainda não convertidas.
-  ["--primary-foreground", "--destructive", 4.5],
-  ["--primary-foreground", "--success", 4.5],
 ];
-
-// Das telas que ainda usam `index.module.css`.
-const BREAKPOINTS = [360, 400, 480, 600, 768, 900, 901, 1023, 1024, 1100, 1280];
-// Iguais nos dois temas: branco e o verde de sucesso com texto branco.
-const FIXED_COLORS = ["#ffffff", "#137a52"];
-// Medidas passadas pelo `style={{ ... }}` do componente que usa o módulo.
-const STYLE_VARIABLES = ["--progress-width"];
 
 // Medidas que o Base UI escreve no elemento enquanto a página roda.
 const RUNTIME_VARIABLE =
@@ -127,9 +117,6 @@ function listFiles(folder: string, extension: string) {
 
 const FOLDERS = ["app", "components", "features"];
 const screens = FOLDERS.flatMap((folder) => listFiles(folder, ".tsx"));
-const modules = [...FOLDERS, "styles"].flatMap((folder) =>
-  listFiles(folder, ".module.css"),
-);
 const read = (file: string) =>
   fs.readFileSync(path.join(process.cwd(), file), "utf8");
 
@@ -258,71 +245,6 @@ describe("styles/globals.css", () => {
         }
       }
       expect(invalid).toEqual([]);
-    });
-  });
-
-  describe("arquivos `.module.css`", () => {
-    test("Com `@media` só nos tamanhos da escala", () => {
-      const invalid = [];
-      for (const file of modules) {
-        for (const [, width] of read(file).matchAll(
-          /@media[^{]*\((?:max|min)-width:\s*(\d+)px\)/g,
-        )) {
-          if (!BREAKPOINTS.includes(Number(width))) {
-            invalid.push(`${file}: ${width}px`);
-          }
-        }
-      }
-      expect(invalid).toEqual([]);
-    });
-
-    test("Sem cor escrita direto no arquivo", () => {
-      const invalid = [];
-      for (const file of modules) {
-        for (const [color] of read(file).matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
-          if (!FIXED_COLORS.includes(color)) {
-            invalid.push(`${file}: ${color}`);
-          }
-        }
-      }
-      expect(invalid).toEqual([]);
-    });
-
-    // `--accent` é o fundo suave. A cor da marca é `--primary`.
-    test("Sem `--accent` no texto nem no fundo de texto claro", () => {
-      const invalid = [];
-      for (const file of modules) {
-        for (const [, rule] of read(file).matchAll(/\{([^{}]*)\}/g)) {
-          if (
-            /(?<![\w-])color:\s*var\(--accent\)/.test(rule!) ||
-            (/background(?:-color)?:\s*var\(--accent\)/.test(rule!) &&
-              /(?<![\w-])color:\s*var\(--primary-foreground\)/.test(rule!))
-          ) {
-            invalid.push(`${file}: ${rule!.trim()}`);
-          }
-        }
-      }
-      expect(invalid).toEqual([]);
-    });
-
-    // O Tailwind só escreve no CSS final as variáveis do tema que alguém usa.
-    test("Com toda variável existente no CSS final ou no próprio arquivo", async () => {
-      const compiler = await compile(globalsCss, { loadStylesheet });
-      const css = compiler.build([]);
-      const unknown = new Set<string>();
-      for (const file of modules) {
-        const source = read(file);
-        for (const [, name] of source.matchAll(/var\((--[\w-]+)/g)) {
-          if (
-            !STYLE_VARIABLES.includes(name!) &&
-            !css.includes(`${name}:`) &&
-            !source.includes(`${name}:`)
-          ) {
-            unknown.add(`${file}: ${name}`);
-          }
-        }
-      }
-      expect([...unknown]).toEqual([]);
     });
   });
 });

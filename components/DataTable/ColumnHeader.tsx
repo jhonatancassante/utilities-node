@@ -39,7 +39,25 @@ function ColumnHeader<Item extends RowData>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="sm" className="-ml-2.5" />}
+        // `scroll-m*`: o título que recebe o foco não fica atrás da coluna de ações nem
+        // esconde a caixa de seleção.
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2.5 scroll-mr-24 scroll-ml-12"
+          />
+        }
+        // O navegador não rola sozinho quando o título já aparece em parte. Só no teclado:
+        // com o mouse, a tabela andaria no meio do clique.
+        onFocus={({ currentTarget }) => {
+          if (currentTarget.matches(":focus-visible")) {
+            currentTarget.scrollIntoView({
+              block: "nearest",
+              inline: "nearest",
+            });
+          }
+        }}
       >
         {title}
         <Icon className="text-muted-foreground" />

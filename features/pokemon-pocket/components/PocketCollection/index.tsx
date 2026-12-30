@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronsDownUp, ChevronsUpDown, WalletCards } from "lucide-react";
 
 import Container from "@/components/Container";
+import ErrorAlert from "@/components/ErrorAlert";
 import ImageDialog, { type EnlargedImage } from "@/components/ImageDialog";
 import PageHeader from "@/components/PageHeader";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import StatusMessage from "@/components/StatusMessage";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +25,7 @@ import {
   getRarities,
   sortSets,
 } from "@/features/pokemon-pocket/lib/filters.ts";
-import { feedbackFromError } from "@/lib/client/feedback.ts";
+import { showErrorDialog } from "@/lib/client/feedback.ts";
 import type { PocketCardItem } from "@/lib/client/api.ts";
 
 const INITIAL_FILTERS: PocketFilterValues = Object.freeze({
@@ -116,7 +116,14 @@ function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
     ]);
   }
 
-  const feedback = error ? feedbackFromError(error) : null;
+  // O erro da API abre em diálogo, porque a carta marcada pode estar longe do topo. O
+  // resto fica na página, como o da lista de coleções que não carregou.
+  useEffect(() => {
+    if (error?.statusCode) {
+      return showErrorDialog(error);
+    }
+  }, [error]);
+
   const areAllCollapsed = visibleSets.every((set) =>
     collapsedIds.includes(set.id),
   );
@@ -132,15 +139,9 @@ function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
           intro={`Acompanhe as cartas que você já tem e as que ainda faltam em cada coleção. Toque em uma carta para vê-la maior${canUpdate ? " ou libere a marcação para dizer quais você já tem" : ""}.`}
         />
 
-        {feedback && (
+        {error && (!error.statusCode || !sets) && (
           <div className="mb-6 grid gap-2">
-            <StatusMessage
-              type="inline-error"
-              name={feedback.name}
-              action={feedback.action}
-            >
-              {feedback.message}
-            </StatusMessage>
+            <ErrorAlert action={error.action}>{error.message}</ErrorAlert>
             <Button
               variant="outline"
               size="sm"

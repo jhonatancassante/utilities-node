@@ -48,7 +48,7 @@ O caminho do endereço vira pasta em `app/`, e o arquivo dentro dela tem o nome 
 | `/api/v1/users`            | `app/api/v1/users/route.ts`            | `app/api/v1/users.ts`            |
 | `/api/v1/users/{username}` | `app/api/v1/users/[username]/route.ts` | `app/api/v1/users/[username].ts` |
 
-- **Página com estado, clique ou formulário:** o `page.tsx` guarda o `metadata` (título e descrição) e a tela fica em `client.tsx`, ao lado, começando com `"use client"`. O CSS fica em `page.module.css`.
+- **Página com estado, clique ou formulário:** o `page.tsx` guarda o `metadata` (título e descrição) e a tela fica em `client.tsx`, ao lado, começando com `"use client"`.
 - **API:** exporte sempre todos os métodos, mesmo os que a rota não aceita. É o que faz o `405` sair no formato padrão:
 
 ```ts
@@ -869,7 +869,7 @@ describe("models/authorization.ts", () => {
 | Orchestrator, nos testes                  | `"@/tests/orchestrator.ts"`         | `"tests/orchestrator.ts"`             |
 | Componente (é uma pasta, com `index.tsx`) | `"@/components/LinkCard"`           | `"@/components/LinkCard/index.tsx"`   |
 | Peça do shadcn/ui                         | `"@/components/ui/button"`          | `"@/components/ui/button.tsx"`        |
-| CSS e JSON                                | `"@/styles/shared.module.css"`      | Sem a extensão                        |
+| CSS e JSON                                | `"@/styles/globals.css"`            | Sem a extensão                        |
 | Só o tipo                                 | `import type { User } from ...`     | `import { User } from ...`            |
 | Dependência                               | `"swr"`, `"next/link"`, `"node:fs"` | `"next/link.js"`                      |
 
@@ -992,8 +992,8 @@ npm install --save-exact package-name
 ## 16. Telas e textos
 
 - Reaproveite `components/ui/` e `components/` antes de criar.
-- **O visual está passando de CSS Modules para o Tailwind CSS**, uma área por vez. Em tela já convertida, use classes. Em tela que ainda tem um `.module.css`, continue nele até a vez dela. `tests/unit/styles/globals.test.ts` confere os dois.
-- As cores vêm das variáveis de `styles/globals.css`, para funcionar no tema claro e no escuro: `bg-card` no Tailwind e `var(--card)` no CSS. `--accent` é o fundo suave de destaque; a cor da marca é `--primary`.
+- **O visual é todo em classes do Tailwind CSS**, dentro do componente. O único arquivo de CSS é `styles/globals.css`. `tests/unit/styles/globals.test.ts` confere as classes e as cores.
+- As cores vêm das variáveis de `styles/globals.css`, para funcionar no tema claro e no escuro: `bg-card`, e não a cor escrita na tela. `--accent` é o fundo suave de destaque; a cor da marca é `--primary`.
 - **O que apaga ou bloqueia pede confirmação**, com `ConfirmDialog`. O texto diz o que vai acontecer, e o botão diz a ação ("Banir", "Excluir nota"), não "OK".
 - Funciona no celular, só com o teclado e com leitor de tela: todo campo tem rótulo, e botão só com ícone tem `aria-label` e a dica do `Hint`.
 - Textos diretos. Na tela, use "suspensão", não "timeout". **Cargo** é a função da pessoa, que sai na certidão (`positions`); o conjunto de permissões é o **perfil de acesso** (`roles`).
@@ -1008,7 +1008,7 @@ npm install --save-exact package-name
 - Uma peça por pasta, em minúsculas: `components/ui/button/index.tsx`, importada como `"@/components/ui/button"`.
 - **Precisa de outra?** Rode `npx shadcn@latest add <nome>` e confira o `git diff` antes de aceitar, inclusive o de `styles/globals.css`. Depois, mova `components/ui/<nome>.tsx` para `components/ui/<nome>/index.tsx`, traduza os textos (`Close` é `Fechar`) e troque as cores que não existem aqui.
 - **Botão:** a ação principal é o padrão, `outline` é a secundária e `destructive` é a que apaga. Largura e posição vão no `className`; cor, não.
-- **Avisos:** `showSuccess` e `showError`, de `lib/client/feedback.ts`. O que precisa ficar na tela usa `components/ErrorAlert` (erro) ou `ui/alert`. `StatusMessage` só serve às telas ainda não convertidas.
+- **Avisos:** `showSuccess` e `showError`, de `lib/client/feedback.ts`. O que precisa ficar na tela usa `components/ErrorAlert` (erro) ou `ui/alert`.
 
 | Preciso de                 | Uso                                                                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -1018,7 +1018,8 @@ npm install --save-exact package-name
 | Ligar e desligar           | `ui/switch`; marcar vários, `ui/checkbox`                                                               |
 | Janela                     | `ui/dialog`; painel lateral, `ui/sheet`; pergunta, `ConfirmDialog`                                      |
 | Separar conteúdo           | `ui/tabs`; recolher, `ui/accordion` ou `ui/collapsible`                                                 |
-| Tabela                     | `DataTable`; lista de cartões, `ui/item`                                                                |
+| Tabela                     | `DataTable`, com `RowLink` na linha e `DeleteSelected` na seleção; lista de cartões, `ui/item`          |
+| Página de cadastro longa   | `AdminShell` com `hasCards`, um `FormCard` por assunto e `FormActions` para os botões                   |
 | Lista vazia e carregamento | `ui/empty`, `ui/skeleton` e, em botão, `BusyButton`                                                     |
 
 ### Ícones

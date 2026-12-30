@@ -9,7 +9,10 @@ import {
   validateUsername,
 } from "@/lib/shared/user-validation.ts";
 
-export type FieldRules = Pick<RegisterOptions, "validate" | "deps">;
+export type FieldRules = Pick<
+  RegisterOptions,
+  "validate" | "deps" | "onChange"
+>;
 
 const NAME_MAX_LENGTH = 150;
 

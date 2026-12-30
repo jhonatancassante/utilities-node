@@ -12,7 +12,7 @@ components/ToolPage/                          estrutura compartilhada das págin
 components/ui/                                peças do shadcn/ui: botão, campo, diálogo...
 app/tools/page.tsx                             catálogo de ferramentas (/tools)
 app/tools/<slug>/page.tsx                      página da ferramenta (/tools/<slug>)
-features/<slug>/components/                   componentes React e CSS Modules da ferramenta
+features/<slug>/components/                   componentes React da ferramenta
 features/<slug>/lib/                           lógica auxiliar independente de React
 tests/unit/features/<slug>/                   testes unitários da lógica
 ```

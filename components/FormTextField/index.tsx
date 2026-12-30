@@ -20,6 +20,8 @@ type FormTextFieldProps = Omit<ComponentProps<"input">, "name"> & {
   // Ver lib/client/form-rules.ts.
   rules?: FieldRules;
   multiline?: boolean;
+  // A máscara do campo: recebe o que foi digitado e devolve o que aparece.
+  format?: (value: string) => string;
 };
 
 // Campo de texto de um `Form`, com rótulo, dica e mensagem de erro. As demais
@@ -31,12 +33,18 @@ function FormTextField({
   description,
   rules,
   multiline = false,
+  format,
+  readOnly = false,
   type = "text",
   ...inputProps
 }: FormTextFieldProps) {
   // O mesmo `name` pode aparecer em dois formulários da página, como nas abas do perfil.
   const id = useId();
-  const { field, fieldState, formState } = useController({ name, rules });
+  const { field, fieldState, formState } = useController({
+    name,
+    // Quem só consulta não corrige: um dado antigo fora da regra não acusa erro.
+    rules: readOnly ? undefined : rules,
+  });
   const Control = (multiline ? Textarea : Input) as typeof Input;
 
   return (
@@ -47,9 +55,12 @@ function FormTextField({
         type={multiline ? undefined : type}
         aria-invalid={fieldState.invalid}
         aria-describedby={`${id}-error ${id}-description`}
-        readOnly={formState.isSubmitting}
+        readOnly={readOnly || formState.isSubmitting}
         {...inputProps}
         {...field}
+        onChange={(event) =>
+          field.onChange(format ? format(event.target.value) : event)
+        }
       />
       <FieldError id={`${id}-error`} errors={[fieldState.error]} />
       {description && (

@@ -1,7 +1,6 @@
 /* styles/globals.css
    Cores e medidas do site, base das páginas e animações. O resto do visual fica
-   nas classes do Tailwind, dentro dos componentes. Enquanto a troca não termina,
-   as telas que faltam ainda usam um `index.module.css` com estas variáveis. */
+   nas classes do Tailwind, dentro dos componentes. */
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -241,6 +240,11 @@
   /* Dentro do próprio cabeçalho, a folga rolaria a página a cada Tab */
   html:has(header:not(main header) :focus) {
     scroll-padding-top: 0;
+  }
+
+  /* O mesmo para a barra do `FormActions`, presa ao pé da tela */
+  html:has([data-slot="form-actions"]:not(:focus-within)) {
+    scroll-padding-bottom: 96px;
   }
 
   body {

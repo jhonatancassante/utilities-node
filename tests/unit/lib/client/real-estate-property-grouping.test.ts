@@ -1,4 +1,7 @@
-import getGroupingIssues from "@/lib/client/real-estate-property-grouping.ts";
+import getGroupingIssues, {
+  changeGrouping,
+  getPositionsToReview,
+} from "@/lib/client/real-estate-property-grouping.ts";
 
 function createProperty(
   physicalRegistration: string,
@@ -93,5 +96,20 @@ describe("lib/client/real-estate-property-grouping.ts", () => {
         getGroupingIssues([createProperty("123456.01", "X", 1)])[0]!.issues,
       ).toEqual(["Há cadastro com classificação diferente de I, P ou A."]);
     });
+  });
+
+  test("Corrigindo só a linha escolhida quando o ID físico se repete", () => {
+    const records = [
+      { ...createProperty("999999.01", "I", 1), ctm: "999999" },
+      createProperty("123456.01", "P", 2),
+      createProperty("123456.02", "I", 2),
+    ];
+
+    expect(getPositionsToReview(records)).toEqual([1, 2]);
+    expect(changeGrouping(records, [2], "A")).toEqual([
+      records[0],
+      records[1],
+      { ...records[2], grouping: "A" },
+    ]);
   });
 });

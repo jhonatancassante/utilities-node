@@ -27,6 +27,7 @@ describe("components/DataTable", () => {
     const html = render(false);
 
     expect(html).toContain("Santos");
+    expect(html).toContain('aria-label="Paginação: Cidades"');
     expect(html.match(/<(?:th|td)[^>]*first:pl-4 w-full/g)).toHaveLength(2);
   });
 

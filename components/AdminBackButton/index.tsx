@@ -12,14 +12,16 @@ type AdminBackButtonProps = {
   href?: string;
   label?: string;
   onClick?: () => void;
+  isSticky?: boolean;
 };
 
 // Sem `onClick`, é um link para `href` (por padrão, o painel administrativo).
-// Com `onClick`, vira um botão, para voltar por histórico.
+// Com `onClick`, vira um botão, para voltar por histórico. `isSticky`: segue a rolagem.
 function AdminBackButton({
   href = "/admin",
   label = "Voltar ao painel administrativo",
   onClick,
+  isSticky = true,
 }: AdminBackButtonProps) {
   const buttonRef = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const [isStuck, setIsStuck] = useState(false);
@@ -50,12 +52,11 @@ function AdminBackButton({
     // Preso no topo durante a rolagem, vai para fora do cartão.
     className: cn(
       buttonVariants({ variant: "outline", size: "icon-lg" }),
-      "sticky top-[calc(clamp(64px,9vw,76px)+12px)] z-20 -mb-10 flex rounded-full bg-card text-primary shadow-md dark:bg-card",
-      isStuck && "-translate-x-12 max-md:-translate-x-6",
+      "relative z-20 -mb-10 flex rounded-full bg-card text-primary shadow-md dark:bg-card print:hidden",
+      isSticky && "sticky top-[calc(clamp(64px,9vw,76px)+12px)]",
+      isSticky && isStuck && "-translate-x-12 max-md:-translate-x-6",
     ),
     "aria-label": label,
-    // As telas ainda não convertidas escondem o botão na impressão por aqui.
-    "data-admin-back-button": true,
   };
 
   return (
