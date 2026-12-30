@@ -8,11 +8,11 @@ import { ChevronRight, Tag, UserCog } from "lucide-react";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
 import Layout from "@/components/Layout";
-import Pagination from "@/components/Pagination";
+import Pagination from "@/components/legacy/Pagination";
 import StatusMessage from "@/components/StatusMessage";
 import UserEditor from "@/components/UserEditor";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
-import usePagedRecords from "@/hooks/use-paged-records.ts";
+import usePagedRecords from "@/hooks/legacy/use-paged-records.ts";
 import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
 import requestAPI, { type ManagedUser } from "@/lib/client/api.ts";
 import {

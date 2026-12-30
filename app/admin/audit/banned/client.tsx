@@ -6,8 +6,8 @@ import { UserX } from "lucide-react";
 
 import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
-import DataTable from "@/components/DataTable";
-import usePagedRecords from "@/hooks/use-paged-records.ts";
+import DataTable from "@/components/legacy/DataTable";
+import usePagedRecords from "@/hooks/legacy/use-paged-records.ts";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
 import type { BanEventItem, BanEventsPage } from "@/lib/client/api.ts";

@@ -3,7 +3,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
-import Pagination from "@/components/Pagination";
+import Pagination from "@/components/legacy/Pagination";
 import type useRowSelection from "@/hooks/use-row-selection.ts";
 import type { SortState } from "@/lib/client/sort-records.ts";
 import RowAction from "./RowAction.tsx";

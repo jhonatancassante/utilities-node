@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
-import DataTable from "@/components/DataTable";
+import DataTable from "@/components/legacy/DataTable";
 import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";

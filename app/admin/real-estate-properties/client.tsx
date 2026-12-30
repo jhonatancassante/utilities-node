@@ -8,13 +8,13 @@ import { House, Plus, Trash2 } from "lucide-react";
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
 import { Button } from "@/components/ui/button";
-import DataTable from "@/components/DataTable";
-import usePagedRecords from "@/hooks/use-paged-records.ts";
+import DataTable from "@/components/legacy/DataTable";
+import usePagedRecords from "@/hooks/legacy/use-paged-records.ts";
 import useRowSelection from "@/hooks/use-row-selection.ts";
 import Layout from "@/components/Layout";
 import RealEstatePropertyBulkModal from "@/components/RealEstatePropertyBulkModal";
 import StatusMessage from "@/components/StatusMessage";
-import TableSection from "@/components/TableSection";
+import TableSection from "@/components/legacy/TableSection";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
 import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
 import requestAPI, {

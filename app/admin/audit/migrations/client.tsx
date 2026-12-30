@@ -5,7 +5,7 @@ import { Database } from "lucide-react";
 
 import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
-import DataTable from "@/components/DataTable";
+import DataTable from "@/components/legacy/DataTable";
 import useSortableData from "@/hooks/use-sortable-data.ts";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";

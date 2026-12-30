@@ -15,12 +15,12 @@ import {
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
 import BarList from "@/components/BarList";
-import DataTable from "@/components/DataTable";
+import DataTable from "@/components/legacy/DataTable";
 import Layout from "@/components/Layout";
 import MonthlyChart from "@/components/MonthlyChart";
 import StatCard from "@/components/StatCard";
 import StatusMessage from "@/components/StatusMessage";
-import TableSection from "@/components/TableSection";
+import TableSection from "@/components/legacy/TableSection";
 import usePagination from "@/hooks/use-pagination.ts";
 import useSortableData from "@/hooks/use-sortable-data.ts";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";

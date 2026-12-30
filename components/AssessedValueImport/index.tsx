@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Download, Eye, FileInput, FileSpreadsheet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import DataTable from "@/components/DataTable";
+import DataTable from "@/components/legacy/DataTable";
 import FileDropzone from "@/components/FileDropzone";
 import useSortableData from "@/hooks/use-sortable-data.ts";
 import requestAPI, { type AssessedValueItem } from "@/lib/client/api.ts";
