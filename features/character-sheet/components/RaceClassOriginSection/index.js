@@ -6,14 +6,14 @@ import {
   getClassGuide,
   getOriginGuide,
   getRaceGuide,
-} from "@/features/character-sheet/lib/choice-guide.js";
-import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
-import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
-import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
-import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+} from "@/features/character-sheet/lib/choice-guide.ts";
+import { sortedOptions } from "@/features/character-sheet/lib/creation-view.ts";
+import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.ts";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 
 import SheetSection, {
   SheetFieldGrid,

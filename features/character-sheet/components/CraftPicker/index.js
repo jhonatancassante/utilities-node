@@ -2,7 +2,7 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import {
   CRAFT_OPTIONS,
   normalizeCraftSpecialization,
-} from "@/features/character-sheet/lib/rules/craft.js";
+} from "@/features/character-sheet/lib/rules/craft.ts";
 
 // Lista suspensa pesquisável de Ofícios. Aceita ofícios criados na hora e
 // bloqueia os que o personagem já escolheu em outro treinamento.

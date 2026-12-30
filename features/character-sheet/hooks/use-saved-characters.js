@@ -4,7 +4,7 @@ import {
   SAVED_CHARACTERS_KEY,
   deleteSavedCharacter,
   fetchSavedCharacters,
-} from "@/features/character-sheet/lib/saved-characters-api.js";
+} from "@/features/character-sheet/lib/saved-characters-api.ts";
 import useUser from "@/hooks/use-user.ts";
 
 // Personagens salvos da conta. Sem login (ou sem a feature), nada é buscado.

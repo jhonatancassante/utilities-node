@@ -1,21 +1,28 @@
-import { buildCreationView } from "@/features/character-sheet/lib/creation-view.js";
+import {
+  buildCreationView,
+  type ProgressionSummary,
+} from "@/features/character-sheet/lib/creation-view.ts";
 import {
   draftReducer,
   initialDraft,
-} from "@/features/character-sheet/lib/rules/creation-draft.js";
-import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+  type CharacterDraft,
+  type ClassChoices,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 
 // Personagem no formato que `useCharacterDraft` entrega às telas e ao PDF: por
 // padrão, uma maga humana de 1º nível. As demais opções alteram o rascunho.
 export function makeSheetCharacter({
   progressionSummary = null,
   ...draftOverrides
+}: Partial<CharacterDraft> & {
+  progressionSummary?: ProgressionSummary | null;
 } = {}) {
-  const draft = {
+  const draft: CharacterDraft = {
     ...draftReducer(initialDraft, { type: "changeClass", classId: "arcanist" }),
     name: "Aelindra",
     baseAttributes: {
@@ -31,7 +38,11 @@ export function makeSheetCharacter({
     classSkills: ["diplomacy", "perception"],
     intelligenceSkills: ["stealth", "insight", "investigation", "survival"],
     originSkills: ["medicine", "religion"],
-    classChoices: { magicPath: "wizard", keyAttribute: "intelligence" },
+    // Nenhuma regra lê `keyAttribute`; o tipo não o tem.
+    classChoices: {
+      magicPath: "wizard",
+      keyAttribute: "intelligence",
+    } as ClassChoices,
     equipment: {
       armorId: "",
       shieldId: "",

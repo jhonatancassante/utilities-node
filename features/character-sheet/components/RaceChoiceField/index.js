@@ -10,20 +10,20 @@ import RacePowerOptionFields from "@/features/character-sheet/components/RacePow
 import {
   powerOptions,
   skillOptions,
-} from "@/features/character-sheet/lib/creation-view.js";
+} from "@/features/character-sheet/lib/creation-view.ts";
 import {
   getRaceChoiceLabel,
   getRaceChoiceValueLabel,
-} from "@/features/character-sheet/lib/labels.js";
+} from "@/features/character-sheet/lib/labels.ts";
 import {
   getRaceChoiceCount,
   raceAllowsOrigin,
   SPELL_PAIR_RACE_CHOICES,
-} from "@/features/character-sheet/lib/rules/choices.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
-import { getRacePowerMissingRequirements } from "@/features/character-sheet/lib/rules/race-powers.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+} from "@/features/character-sheet/lib/rules/choices.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
+import { getRacePowerMissingRequirements } from "@/features/character-sheet/lib/rules/race-powers.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
 import { SheetFieldGrid } from "@/features/character-sheet/components/SheetSection";
 

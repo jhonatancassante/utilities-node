@@ -6,7 +6,7 @@ import {
   getEnchantmentCost,
   getEnchantmentOptions,
   validateEnchantments,
-} from "@/features/character-sheet/lib/rules/enchantments.js";
+} from "@/features/character-sheet/lib/rules/enchantments.ts";
 
 import styles from "./index.module.css";
 

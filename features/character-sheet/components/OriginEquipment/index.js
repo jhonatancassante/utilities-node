@@ -3,11 +3,11 @@ import HelpToggle from "@/components/HelpToggle";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   getWeaponOptions,
   toWeaponOption,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";

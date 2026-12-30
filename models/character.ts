@@ -8,23 +8,14 @@ import {
   buildCharacterSnapshot,
   MAX_FILE_BYTES,
   validateSnapshot,
-} from "@/features/character-sheet/lib/character-file.js";
+  type CharacterSnapshot,
+} from "@/features/character-sheet/lib/character-file.ts";
 import { assertRecordId } from "@/lib/server/record-helpers.ts";
 
 // Todas as consultas de escrita são restritas ao dono (`user_id`), além da
 // checagem de autorização feita na API.
 export const MAX_CHARACTERS_PER_USER = 10;
 export const MAX_CONTENT_BYTES = MAX_FILE_BYTES;
-
-// O JSON exportado pela ficha (`buildCharacterSnapshot`).
-type CharacterSnapshot = ReturnType<typeof buildCharacterSnapshot>;
-
-// O que `validateSnapshot` já conferiu do JSON recebido.
-type ValidatedSnapshot = {
-  draft: CharacterSnapshot["draft"];
-  progression: CharacterSnapshot["progression"];
-  money?: { initialMoneyState?: object | null; originMoneyBonus?: unknown };
-};
 
 export type Character = {
   id: string;
@@ -76,7 +67,7 @@ function prepareContent(content: unknown) {
     });
   }
 
-  const { draft, progression, money } = result.snapshot as ValidatedSnapshot;
+  const { draft, progression, money } = result.snapshot;
   const snapshot = buildCharacterSnapshot({
     draft,
     progression,

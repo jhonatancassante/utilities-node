@@ -1,9 +1,9 @@
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import {
   toArmorOption,
   toWeaponOption,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 
 import InventorySection, {
   InventoryGrid,

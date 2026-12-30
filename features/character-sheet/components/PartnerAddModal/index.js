@@ -11,7 +11,7 @@ import {
   PARTNER_KIND_LABELS,
   PARTNER_LEVELS,
   PARTNER_LEVEL_LABELS,
-} from "@/features/character-sheet/lib/rules/data/partners.js";
+} from "@/features/character-sheet/lib/rules/data/partners.ts";
 
 import styles from "./index.module.css";
 

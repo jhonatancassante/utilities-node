@@ -1,7 +1,7 @@
 import Button from "@/components/Button";
 import NumberField from "@/components/NumberField";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
-import { initialMoneyByLevel } from "@/features/character-sheet/lib/rules/starting-money.js";
+import { initialMoneyByLevel } from "@/features/character-sheet/lib/rules/starting-money.ts";
 
 import SheetSection, {
   SheetHelper,

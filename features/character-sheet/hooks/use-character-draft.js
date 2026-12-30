@@ -1,26 +1,26 @@
 import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 
-import { buildCreationView } from "@/features/character-sheet/lib/creation-view.js";
-import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute-rolling.js";
-import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import { buildCreationView } from "@/features/character-sheet/lib/creation-view.ts";
+import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute-rolling.ts";
+import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   draftReducer,
   initialDraft,
-} from "@/features/character-sheet/lib/rules/creation-draft.js";
-import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 import {
   getSpellcastingProgress,
   resolveSpellcastingLoadout,
-} from "@/features/character-sheet/lib/rules/spellcasting.js";
+} from "@/features/character-sheet/lib/rules/spellcasting.ts";
 import {
   initialMoneyByLevel,
   resolveMoneyForLevel,
   rollInitialMoneyDetailed,
-} from "@/features/character-sheet/lib/rules/starting-money.js";
+} from "@/features/character-sheet/lib/rules/starting-money.ts";
 
 // Estado da criação de personagem: o rascunho (reducer puro em
 // `lib/rules/creation-draft.js`), o que a tela mostra a partir dele (validação,

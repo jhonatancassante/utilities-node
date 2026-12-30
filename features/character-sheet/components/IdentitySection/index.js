@@ -1,7 +1,7 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
-import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.js";
+import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.ts";
 
 import SheetSection, {
   SheetFieldGrid,

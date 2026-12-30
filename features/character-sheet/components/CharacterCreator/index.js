@@ -16,15 +16,15 @@ import {
   serializeCharacter,
   snapshotToState,
   validateSnapshot,
-} from "@/features/character-sheet/lib/character-file.js";
+} from "@/features/character-sheet/lib/character-file.ts";
 import {
   createSavedCharacter,
   fetchSavedCharacter,
   updateSavedCharacter,
-} from "@/features/character-sheet/lib/saved-characters-api.js";
-import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.js";
-import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
-import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
+} from "@/features/character-sheet/lib/saved-characters-api.ts";
+import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.ts";
+import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.ts";
+import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.ts";
 import { downloadBlob } from "@/lib/client/files.ts";
 import { trackCharacterCreated } from "@/lib/client/usage.ts";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
@@ -155,7 +155,7 @@ function CharacterCreator() {
     try {
       // O pdf-lib é pesado: só é baixado quando o PDF é pedido.
       const { generateCharacterPdf, getCharacterPdfFileName } =
-        await import("@/features/character-sheet/lib/character-pdf.js");
+        await import("@/features/character-sheet/lib/character-pdf.ts");
       const bytes = await generateCharacterPdf(
         buildCharacterPdfModel(character),
         { mode },

@@ -1,14 +1,14 @@
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import { getRaceChoiceValueLabel } from "@/features/character-sheet/lib/labels.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { canBorrowClassPower } from "@/features/character-sheet/lib/rules/race-powers.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { getRaceChoiceValueLabel } from "@/features/character-sheet/lib/labels.ts";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { canBorrowClassPower } from "@/features/character-sheet/lib/rules/race-powers.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   spellsByName,
   toSpellChoiceOptions,
-} from "@/features/character-sheet/lib/spell-options.js";
+} from "@/features/character-sheet/lib/spell-options.ts";
 
 // Informações extras de um poder de raça (perícia, magia ou opção fixa), na
 // criação e ao escolhê-lo no lugar de um poder de classe.

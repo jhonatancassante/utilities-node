@@ -1,18 +1,18 @@
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import StatusMessage from "@/components/StatusMessage";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import {
   spellsByName as spells,
   toSpellChoiceOptions,
-} from "@/features/character-sheet/lib/spell-options.js";
+} from "@/features/character-sheet/lib/spell-options.ts";
 import {
   getBloodlineAllowedSpellIds,
   getSpellChoicesForClass,
-} from "@/features/character-sheet/lib/rules/progression-selections.js";
+} from "@/features/character-sheet/lib/rules/progression-selections.ts";
 import {
   isSpellAllowedForDeity,
   getSpellcastingProgress,
-} from "@/features/character-sheet/lib/rules/spellcasting.js";
+} from "@/features/character-sheet/lib/rules/spellcasting.ts";
 
 import SchoolSelection from "@/features/character-sheet/components/SchoolSelection";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";

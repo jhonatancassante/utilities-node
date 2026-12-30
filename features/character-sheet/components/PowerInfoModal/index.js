@@ -1,6 +1,6 @@
 import Modal from "@/components/Modal";
-import { getPowerName } from "@/features/character-sheet/lib/labels.js";
-import { getPowerDescription } from "@/features/character-sheet/lib/sheet-view.js";
+import { getPowerName } from "@/features/character-sheet/lib/labels.ts";
+import { getPowerDescription } from "@/features/character-sheet/lib/sheet-view.ts";
 
 import styles from "./index.module.css";
 

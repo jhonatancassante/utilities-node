@@ -2,7 +2,7 @@ import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import {
   getCraftErrorIndex,
   toCraftList,
-} from "@/features/character-sheet/lib/rules/craft.js";
+} from "@/features/character-sheet/lib/rules/craft.ts";
 
 // Especialização de Ofício para fontes que não usam interruptores (perícias
 // fixas, escolhas únicas). Mostra um seletor por treinamento em Ofício.

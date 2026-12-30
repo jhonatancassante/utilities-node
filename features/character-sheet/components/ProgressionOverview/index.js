@@ -3,9 +3,9 @@
 import { useId, useState } from "react";
 
 import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
-import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.js";
+import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.ts";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 

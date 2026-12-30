@@ -9,8 +9,8 @@ import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButt
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
-import { skillOptions } from "@/features/character-sheet/lib/creation-view.js";
-import { getSkillName } from "@/features/character-sheet/lib/labels.js";
+import { skillOptions } from "@/features/character-sheet/lib/creation-view.ts";
+import { getSkillName } from "@/features/character-sheet/lib/labels.ts";
 
 import SheetSection, {
   SheetHelper,

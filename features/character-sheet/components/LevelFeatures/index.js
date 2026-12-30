@@ -1,7 +1,7 @@
-import { getFeatureLabel } from "@/features/character-sheet/lib/labels.js";
-import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { getFeatureLabel } from "@/features/character-sheet/lib/labels.ts";
+import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
 

@@ -5,7 +5,7 @@ import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.
 import {
   SOURCE_BASE_BOOK,
   bookSources,
-} from "@/features/character-sheet/lib/rules/data/sources.js";
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 import SheetSection from "@/features/character-sheet/components/SheetSection";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";

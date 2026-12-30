@@ -7,31 +7,31 @@ import HelpToggle from "@/components/HelpToggle";
 import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";
 import TextField from "@/components/TextField";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
-import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
+import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   getInventoryItemName,
   inventoryOptions,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
   describeEquipmentUse,
   getItemUseSlot,
-} from "@/features/character-sheet/lib/rules/equipment-use.js";
-import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
+} from "@/features/character-sheet/lib/rules/equipment-use.ts";
+import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.ts";
 import {
   collectProficiencies,
   isWeaponProficient,
-} from "@/features/character-sheet/lib/rules/proficiency.js";
-import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.js";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
-import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.js";
+} from "@/features/character-sheet/lib/rules/proficiency.ts";
+import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
+import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.ts";
 import {
   getOriginStartingItems,
   startingCommonItems,
-} from "@/features/character-sheet/lib/rules/starting-items.js";
+} from "@/features/character-sheet/lib/rules/starting-items.ts";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import EquippedGear from "@/features/character-sheet/components/EquippedGear";

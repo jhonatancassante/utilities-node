@@ -1,8 +1,8 @@
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
 

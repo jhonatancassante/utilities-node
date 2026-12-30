@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 import Button from "@/components/Button";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 
 import styles from "./index.module.css";
 

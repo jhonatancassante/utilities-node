@@ -12,7 +12,7 @@ import ProgressionNote from "@/features/character-sheet/components/ProgressionNo
 import {
   getAddablePartners,
   newPartnerEntry,
-} from "@/features/character-sheet/lib/partner-options.js";
+} from "@/features/character-sheet/lib/partner-options.ts";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
 import {
@@ -20,8 +20,8 @@ import {
   PARTNER_LEVEL_LABELS,
   PARTNER_LEVELS,
   partners as partnerCatalog,
-} from "@/features/character-sheet/lib/rules/data/partners.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+} from "@/features/character-sheet/lib/rules/data/partners.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   ALIKUNHA_ELEMENTS,
   ALIKUNHA_ERROR,
@@ -33,7 +33,7 @@ import {
   resolvePartnerEntries,
   SACRED_MOUNT_MINIMUM_LEVEL,
   validatePartners,
-} from "@/features/character-sheet/lib/rules/partners.js";
+} from "@/features/character-sheet/lib/rules/partners.ts";
 
 import styles from "./index.module.css";
 
