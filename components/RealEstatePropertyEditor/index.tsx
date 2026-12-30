@@ -1,572 +1,211 @@
 "use client";
 
-import { useState } from "react";
-import Switch from "@/components/Switch";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
 import { House, Save } from "lucide-react";
-import AdminBackButton from "@/components/AdminBackButton";
+
 import AccessFallback from "@/components/AccessFallback";
+import AdminShell from "@/components/AdminShell";
+import ErrorAlert from "@/components/ErrorAlert";
+import Form, { SubmitButton } from "@/components/Form";
+import FormActions from "@/components/FormActions";
+import FormCard from "@/components/FormCard";
+import FormTextField from "@/components/FormTextField";
 import { Button } from "@/components/ui/button";
-import Layout from "@/components/Layout";
-import FieldError from "@/components/FieldError";
-import StatusMessage from "@/components/StatusMessage";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Switch } from "@/components/ui/switch";
 import useAccessGate, {
   adminSectionCheck,
   featureCheck,
 } from "@/hooks/use-access-gate.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
 import useRecord from "@/hooks/use-record.ts";
 import requestAPI, { type RealEstatePropertyItem } from "@/lib/client/api.ts";
-import { hasAdminSectionAccess } from "@/models/authorization.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import { showError } from "@/lib/client/feedback.ts";
+import {
+  MASKS,
+  parsePropertyField,
+  SECTIONS,
+  toPropertyForm,
+  toPropertyPayload,
+  type PropertyField,
+  type PropertyForm,
+} from "@/lib/client/real-estate-property-form.ts";
 
-type PropertyForm = ReturnType<typeof initialForm>;
-type FieldName = Exclude<keyof PropertyForm, "annual">;
-type FieldType = "integer" | "decimal" | "registration" | "ctm";
-type Field = {
-  name: FieldName;
-  label: string;
-  type?: FieldType;
-  required?: boolean;
-  nullable?: boolean;
-  maxLength?: number;
-  width: "quarter" | "third" | "half";
+const LIST_PATH = "/admin/real-estate-properties";
+const API_PATH = "/api/v1/admin/real-estate-properties";
+
+const WIDTHS = {
+  quarter: "col-span-3 max-md:col-span-6 max-xs:col-span-full",
+  third: "col-span-4 max-md:col-span-6 max-xs:col-span-full",
+  half: "col-span-6 max-md:col-span-full",
 };
 
-// O navegador também indexa os campos pelo `id` e pelo `name`.
-type NamedElements = HTMLFormControlsCollection & Record<string, HTMLElement>;
-
-const SECTIONS: { title: string; description: string; fields: Field[] }[] = [
-  {
-    title: "Identificação do imóvel",
-    description: "Códigos e inscrições utilizados para localizar o cadastro.",
-    fields: [
-      {
-        name: "year",
-        label: "Ano",
-        type: "integer",
-        required: true,
-        width: "quarter",
-      },
-      {
-        name: "physical_property_id",
-        label: "Código do imóvel",
-        type: "integer",
-        required: true,
-        width: "quarter",
-      },
-      {
-        name: "physical_registration",
-        label: "Inscrição física",
-        type: "registration",
-        required: true,
-        width: "half",
-      },
-      { name: "ctm", label: "CTM", type: "ctm", required: true, width: "half" },
-      {
-        name: "ctm_count",
-        label: "Contador CTM",
-        type: "integer",
-        required: true,
-        width: "quarter",
-      },
-      {
-        name: "grouping",
-        label: "Agrupamento",
-        required: true,
-        maxLength: 1,
-        width: "quarter",
-      },
-    ],
-  },
-  {
-    title: "Localização",
-    description: "Endereço e identificação territorial do imóvel.",
-    fields: [
-      {
-        name: "property_street",
-        label: "Logradouro",
-        required: true,
-        maxLength: 150,
-        width: "half",
-      },
-      {
-        name: "property_number",
-        label: "Número",
-        type: "decimal",
-        nullable: true,
-        width: "quarter",
-      },
-      {
-        name: "property_complement",
-        label: "Complemento",
-        nullable: true,
-        maxLength: 150,
-        width: "quarter",
-      },
-      {
-        name: "property_neighborhood",
-        label: "Bairro",
-        required: true,
-        maxLength: 70,
-        width: "half",
-      },
-      {
-        name: "property_block",
-        label: "Quadra",
-        nullable: true,
-        maxLength: 20,
-        width: "quarter",
-      },
-      {
-        name: "property_lots",
-        label: "Lote",
-        nullable: true,
-        maxLength: 20,
-        width: "quarter",
-      },
-      {
-        name: "land_sector",
-        label: "Setor do terreno",
-        required: true,
-        maxLength: 4,
-        width: "quarter",
-      },
-    ],
-  },
-  {
-    title: "Áreas e características",
-    description: "Dimensões e características físicas cadastradas.",
-    fields: [
-      {
-        name: "land_area",
-        label: "Área do terreno (m²)",
-        type: "decimal",
-        required: true,
-        width: "third",
-      },
-      {
-        name: "built_area",
-        label: "Área construída (m²)",
-        type: "decimal",
-        nullable: true,
-        width: "third",
-      },
-      {
-        name: "construction_type",
-        label: "Tipo de construção",
-        type: "integer",
-        nullable: true,
-        width: "third",
-      },
-      {
-        name: "ideal_fraction",
-        label: "Fração ideal",
-        type: "decimal",
-        nullable: true,
-        width: "third",
-      },
-      {
-        name: "points",
-        label: "Pontuação",
-        type: "integer",
-        nullable: true,
-        width: "third",
-      },
-    ],
-  },
-  {
-    title: "Responsáveis",
-    description: "Titularidade e compromisso de compra, quando houver.",
-    fields: [
-      {
-        name: "owner_name",
-        label: "Proprietário",
-        required: true,
-        maxLength: 150,
-        width: "half",
-      },
-      {
-        name: "promissory_buyer",
-        label: "Compromissário comprador",
-        nullable: true,
-        maxLength: 150,
-        width: "half",
-      },
-    ],
-  },
-];
-
-function digitsOnly(value: unknown) {
-  return String(value ?? "").replace(/\D/g, "");
-}
-function formatRegistration(value: unknown) {
-  const digits = digitsOnly(value).slice(0, 15);
-  return [
-    digits.slice(0, 2),
-    digits.slice(2, 7),
-    digits.slice(7, 11),
-    digits.slice(11, 15),
-  ]
-    .filter(Boolean)
-    .join(".");
-}
-function formatCtm(value: unknown) {
-  const digits = digitsOnly(value).slice(0, 11);
-  return [digits.slice(0, 2), digits.slice(2, 7), digits.slice(7, 11)]
-    .filter(Boolean)
-    .join(".");
-}
-function decimalDisplay(value: unknown) {
-  if (value === null || value === undefined || value === "") {
-    return "";
+function getInputMode(type: PropertyField["type"]) {
+  if (!type) {
+    return "text";
   }
-  const number = Number(value);
-  return Number.isFinite(number) ? number.toFixed(2).replace(".", ",") : "";
+  return type === "decimal" ? "decimal" : "numeric";
 }
-function maskDecimal(value: string) {
-  const digits = digitsOnly(value).slice(0, 12);
-  if (!digits) {
-    return "";
-  }
-  const cents = digits.slice(-2).padStart(2, "0");
-  const integer = digits.slice(0, -2).replace(/^0+(?=\d)/, "") || "0";
-  return integer + "," + cents;
-}
-function initialForm(record: RealEstatePropertyItem | null) {
-  return {
-    year: String(record?.year ?? new Date().getFullYear()),
-    physical_property_id: String(record?.physical_property_id ?? ""),
-    physical_registration: formatRegistration(record?.physical_registration),
-    ctm: formatCtm(record?.ctm),
-    ctm_count: String(record?.ctm_count ?? ""),
-    grouping: record?.grouping ?? "",
-    property_block: record?.property_block ?? "",
-    property_lots: record?.property_lots ?? "",
-    land_area: decimalDisplay(record?.land_area),
-    built_area: decimalDisplay(record?.built_area ?? 0),
-    property_neighborhood: record?.property_neighborhood ?? "",
-    owner_name: record?.owner_name ?? "",
-    promissory_buyer: record?.promissory_buyer ?? "",
-    land_sector: String(record?.land_sector ?? ""),
-    property_street: record?.property_street ?? "",
-    property_number: decimalDisplay(record?.property_number),
-    property_complement: record?.property_complement ?? "",
-    construction_type: String(record?.construction_type ?? ""),
-    ideal_fraction: decimalDisplay(record?.ideal_fraction),
-    points: String(record?.points ?? ""),
-    annual: record?.annual ?? false,
-  };
-}
+
 function RealEstatePropertyEditor({ recordId }: { recordId?: string }) {
   const router = useRouter();
   const isEditing = Boolean(recordId);
-  const requiredFeature = isEditing
-    ? "read:real_estate_property"
-    : "create:real_estate_property";
   const access = useAccessGate({
     checks: [
       adminSectionCheck("real-estate-properties"),
-      featureCheck(requiredFeature, "/admin/real-estate-properties"),
+      featureCheck(
+        isEditing ? "read:real_estate_property" : "create:real_estate_property",
+        LIST_PATH,
+      ),
     ],
   });
-  const { user } = access;
-  const [form, setForm] = useState(() => initialForm(null));
-  const [isSaving, setIsSaving] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<FieldName, string>>
-  >({});
-  const canUpdate = user?.features?.includes("update:real_estate_property");
+  const form = useForm<PropertyForm>({ defaultValues: toPropertyForm() });
+  const { isSubmitting } = form.formState;
+  const [isLeaving, startLeaving] = useTransition();
 
   const { record, isLoadingRecord } = useRecord<RealEstatePropertyItem>({
-    endpoint: "/api/v1/admin/real-estate-properties",
+    endpoint: API_PATH,
     recordId,
-    enabled: Boolean(
-      user && hasAdminSectionAccess(user, "real-estate-properties"),
-    ),
-    onLoad: (data) => setForm(initialForm(data)),
-    onError: (requestError) => setFeedback(feedbackFromError(requestError)),
+    enabled: access.state === "allowed",
+    onLoad: (data) => form.reset(toPropertyForm(data)),
+    onError: showError,
   });
 
-  function updateField(name: FieldName, value: string, type?: FieldType) {
-    let next = value;
-    if (type === "registration") {
-      next = formatRegistration(value);
-    }
-    if (type === "ctm") {
-      next = formatCtm(value);
-    }
-    if (type === "decimal") {
-      next = maskDecimal(value);
-    }
-    setForm((current) => ({ ...current, [name]: next }));
-    setFieldErrors((current) => {
-      if (!current[name]) {
-        return current;
-      }
-      const rest = { ...current };
-      delete rest[name];
-      return rest;
-    });
-  }
-
-  function validateForm() {
-    const errors: Partial<Record<FieldName, string>> = {};
-    const payload: Record<string, string | number | boolean | null> = {};
-
-    for (const section of SECTIONS) {
-      for (const field of section.fields) {
-        const raw = String(form[field.name] ?? "").trim();
-
-        if (!raw && field.nullable) {
-          payload[field.name] = null;
-          continue;
-        }
-        if (!raw && field.required) {
-          errors[field.name] = "Preencha o campo " + field.label + ".";
-          continue;
-        }
-        if (!raw) {
-          continue;
-        }
-
-        if (field.type === "registration") {
-          if (![13, 14, 15].includes(digitsOnly(raw).length)) {
-            errors[field.name] =
-              "A inscrição física deve seguir um dos formatos 12.12345.1234.12, 12.12345.1234.123 ou 12.12345.1234.1234.";
-            continue;
-          }
-          payload[field.name] = digitsOnly(raw);
-        } else if (field.type === "ctm") {
-          if (digitsOnly(raw).length !== 11) {
-            errors[field.name] =
-              "O CTM deve conter 11 dígitos, no formato 12.12345.1234.";
-            continue;
-          }
-          payload[field.name] = digitsOnly(raw);
-        } else if (field.type === "decimal") {
-          const number = Number(raw.replace(",", "."));
-          if (
-            !Number.isFinite(number) ||
-            Math.round(number * 100) / 100 !== number
-          ) {
-            errors[field.name] =
-              "Informe um valor válido no campo " + field.label + ".";
-            continue;
-          }
-          payload[field.name] = number;
-        } else if (field.type === "integer") {
-          const number = Number(raw);
-          if (!Number.isInteger(number) || number < 0) {
-            errors[field.name] =
-              "Informe um número inteiro válido no campo " + field.label + ".";
-            continue;
-          }
-          payload[field.name] = number;
-        } else {
-          payload[field.name] = raw;
-        }
-      }
-    }
-
-    return { errors, payload };
-  }
-
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFeedback(null);
-    const { errors, payload } = validateForm();
-    setFieldErrors(errors);
-
-    const firstInvalid = Object.keys(errors)[0];
-    if (firstInvalid) {
-      (event.currentTarget.elements as NamedElements)[firstInvalid]?.focus();
-      return;
-    }
-
-    payload.annual = Boolean(form.annual);
-    setIsSaving(true);
-    try {
-      await requestAPI(
-        isEditing
-          ? "/api/v1/admin/real-estate-properties/" +
-              encodeURIComponent(recordId!)
-          : "/api/v1/admin/real-estate-properties",
-        { method: isEditing ? "PATCH" : "POST", body: JSON.stringify(payload) },
-      );
-      router.push("/admin/real-estate-properties");
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  const title = isEditing
-    ? canUpdate
-      ? "Editar imóvel"
-      : "Consultar imóvel"
-    : "Cadastrar imóvel";
-  if (access.state !== "allowed" || (isEditing && isLoadingRecord)) {
+  if (access.state !== "allowed" || isLoadingRecord) {
     return (
       <AccessFallback
         access={access}
-        isBusy={isEditing && isLoadingRecord}
+        isBusy={isLoadingRecord && access.state === "allowed"}
         loadingMessage="Carregando dados..."
       />
     );
   }
 
-  const isReadOnly = isEditing && !canUpdate;
+  const canSave =
+    !isEditing || access.user.features.includes("update:real_estate_property");
+
+  function goToList() {
+    startLeaving(() => router.push(LIST_PATH));
+  }
+
+  async function handleSubmit(values: PropertyForm) {
+    await requestAPI(
+      isEditing ? `${API_PATH}/${encodeURIComponent(recordId!)}` : API_PATH,
+      {
+        method: isEditing ? "PATCH" : "POST",
+        body: JSON.stringify(toPropertyPayload(values)),
+      },
+    );
+    goToList();
+  }
+
   return (
-    <Layout>
-      <main
-        id="content"
-        tabIndex={-1}
-        className={shared.container + " " + shared.containerUltraWide}
-      >
-        <section
-          className={
-            shared.card + " " + shared.cardUltraWide + " " + styles.card
-          }
-        >
-          <AdminBackButton
-            href="/admin/real-estate-properties"
-            label="Voltar aos imóveis"
-          />
-          <header className={styles.header}>
-            <div className={shared.icon} aria-hidden="true">
-              <House />
-            </div>
-            <span className={shared.badge}>ADMINISTRAÇÃO</span>
-            <h1>{title}</h1>
-            <p>
-              {isReadOnly
-                ? "Consulta dos dados cadastrais deste imóvel."
-                : "Preencha os dados do imóvel. Os campos estão organizados por identificação, localização, características e responsáveis."}
-            </p>
-          </header>
-          {feedback && (
-            <div className={styles.feedback}>
-              <StatusMessage
-                type="inline-error"
-                name={feedback.name}
-                action={feedback.action}
-              >
-                {feedback.message}
-              </StatusMessage>
-            </div>
-          )}
-          {isEditing && !record ? (
-            <p className={styles.empty}>
-              Não foi possível carregar o imóvel informado.
-            </p>
-          ) : (
-            <form className={styles.form} onSubmit={handleSubmit} noValidate>
-              {SECTIONS.map((section) => (
-                <section className={styles.formSection} key={section.title}>
-                  <div className={styles.sectionHeading}>
-                    <h2>{section.title}</h2>
-                    <p>{section.description}</p>
-                  </div>
-                  <div className={styles.grid}>
-                    {section.fields.map((field) => (
-                      <label
-                        className={styles[field.width] + " " + styles.field}
-                        key={field.name}
-                      >
-                        <span className={shared.label}>
-                          {field.label}
-                          {field.required ? " *" : ""}
-                        </span>
-                        <input
-                          className={`${shared.input} ${fieldErrors[field.name] ? shared.inputInvalid : ""}`}
-                          name={field.name}
-                          type="text"
-                          inputMode={
-                            field.type === "decimal"
-                              ? "decimal"
-                              : (
-                                    ["integer", "ctm", "registration"] as (
-                                      string | undefined
-                                    )[]
-                                  ).includes(field.type)
-                                ? "numeric"
-                                : "text"
-                          }
-                          maxLength={field.maxLength}
-                          value={form[field.name]}
-                          onChange={(event) =>
-                            updateField(
-                              field.name,
-                              event.target.value,
-                              field.type,
-                            )
-                          }
-                          disabled={isSaving || isReadOnly}
-                          required={field.required}
-                          aria-invalid={Boolean(fieldErrors[field.name])}
-                          aria-describedby={
-                            fieldErrors[field.name]
-                              ? field.name + "-error"
-                              : undefined
-                          }
-                        />
-                        <FieldError id={field.name + "-error"}>
-                          {fieldErrors[field.name]}
-                        </FieldError>
-                      </label>
-                    ))}
-                  </div>
-                </section>
-              ))}
-              <div className={styles.options}>
-                <label className={styles.switchField}>
-                  <span>
-                    <strong>Atualizado</strong>
-                    <small>
-                      Indica que este cadastro representa a situação atual do
-                      imóvel.
-                    </small>
-                  </span>
-                  <Switch
-                    checked={!form.annual}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        annual: !event.target.checked,
-                      }))
-                    }
-                    disabled={isSaving || isReadOnly}
+    <AdminShell
+      hasCards
+      back={{ href: LIST_PATH, label: "Voltar aos imóveis" }}
+      icon={House}
+      title={
+        !isEditing
+          ? "Cadastrar imóvel"
+          : canSave
+            ? "Editar imóvel"
+            : "Consultar imóvel"
+      }
+      intro={
+        canSave
+          ? "Preencha os dados do imóvel. Os campos estão organizados por identificação, localização, características e responsáveis."
+          : "Consulta dos dados cadastrais deste imóvel."
+      }
+    >
+      {isEditing && !record ? (
+        <ErrorAlert>Não foi possível carregar o imóvel informado.</ErrorAlert>
+      ) : (
+        <Form form={form} onSubmit={handleSubmit}>
+          {SECTIONS.map((section) => (
+            <FormCard
+              key={section.title}
+              title={section.title}
+              description={section.description}
+            >
+              {section.fields.map((field) => (
+                <div key={field.name} className={WIDTHS[field.width]}>
+                  <FormTextField
+                    name={field.name}
+                    label={field.label + (field.required ? " *" : "")}
+                    rules={{
+                      validate: (value: string) => {
+                        const result = parsePropertyField(field, value);
+                        return "error" in result ? result.error : true;
+                      },
+                    }}
+                    format={field.type && MASKS[field.type]}
+                    inputMode={getInputMode(field.type)}
+                    maxLength={field.maxLength}
+                    required={field.required}
+                    readOnly={!canSave}
                   />
-                </label>
-              </div>
-              <div className={styles.actions}>
-                <Button
-                  variant="outline"
-                  onClick={() => router.push("/admin/real-estate-properties")}
-                  disabled={isSaving}
-                >
-                  Cancelar
-                </Button>
-                {!isReadOnly && (
-                  <Button type="submit" disabled={isSaving}>
-                    <Save />
-                    {isSaving
-                      ? "Salvando..."
-                      : isEditing
-                        ? "Salvar alterações"
-                        : "Cadastrar imóvel"}
-                  </Button>
+                </div>
+              ))}
+            </FormCard>
+          ))}
+          <Card>
+            <CardContent>
+              <Controller
+                name="annual"
+                control={form.control}
+                render={({ field: { value, onChange } }) => (
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldLabel htmlFor="property-updated">
+                        Atualizado
+                      </FieldLabel>
+                      <FieldDescription>
+                        Indica que este cadastro representa a situação atual do
+                        imóvel.
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      id="property-updated"
+                      checked={!value}
+                      onCheckedChange={(checked) => onChange(!checked)}
+                      readOnly={isSubmitting}
+                      disabled={!canSave}
+                    />
+                  </Field>
                 )}
-              </div>
-            </form>
-          )}
-        </section>
-      </main>
-    </Layout>
+              />
+            </CardContent>
+          </Card>
+          <FormActions>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={goToList}
+              disabled={isSubmitting}
+            >
+              {canSave ? "Cancelar" : "Voltar"}
+            </Button>
+            {canSave && (
+              <SubmitButton
+                icon={Save}
+                pendingLabel="Salvando..."
+                disabled={isLeaving}
+              >
+                {isEditing ? "Salvar alterações" : "Cadastrar imóvel"}
+              </SubmitButton>
+            )}
+          </FormActions>
+        </Form>
+      )}
+    </AdminShell>
   );
 }
+
 export default RealEstatePropertyEditor;

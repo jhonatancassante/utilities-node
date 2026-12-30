@@ -26,7 +26,7 @@ function StatCard({
     <Card className="h-full gap-3 [--card-spacing:--spacing(5)]">
       <CardHeader>
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl font-semibold tabular-nums">
+        <CardTitle className="text-2xl font-semibold wrap-anywhere tabular-nums">
           {value}
         </CardTitle>
         {Icon && (

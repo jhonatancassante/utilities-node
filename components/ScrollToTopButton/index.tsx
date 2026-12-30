@@ -57,6 +57,8 @@ function ScrollToTopButton({
         size="icon-lg"
         className={cn(
           "fixed right-6 bottom-6 z-30 size-11 rounded-full bg-card text-primary shadow-md transition-all max-md:right-4 max-md:bottom-4 print:hidden",
+          // Acima da barra de botões do `FormActions`, que também fica no pé da tela.
+          "[body:has([data-slot=form-actions])_&]:bottom-24",
           !isVisible && "invisible translate-y-3 opacity-0",
         )}
         onClick={handleClick}
