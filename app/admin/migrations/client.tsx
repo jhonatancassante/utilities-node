@@ -1,200 +1,114 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Database, Play, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import useSWR from "swr";
+import {
+  CircleCheck,
+  Database,
+  Play,
+  RefreshCw,
+  TriangleAlert,
+} from "lucide-react";
 
-import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import { Button } from "@/components/ui/button";
-import Layout from "@/components/Layout";
-import Modal from "@/components/Modal";
-import StatusMessage from "@/components/StatusMessage";
+import AdminShell from "@/components/AdminShell";
+import BusyButton from "@/components/BusyButton";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import StatCard from "@/components/StatCard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { showError, showSuccess } from "@/lib/client/feedback.ts";
 import requestAPI, {
-  type APIError,
+  APIError,
   type PendingMigration,
 } from "@/lib/client/api.ts";
-import { hasAdminSectionAccess } from "@/models/authorization.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
 
-type LoadResult =
-  | { success: true; migrations: PendingMigration[] }
-  | { success: false; error: APIError };
+const ENVIRONMENT_LABELS: Record<string, string> = {
+  development: "Desenvolvimento",
+  production: "Produção",
+  test: "Testes",
+};
+
+const MIGRATIONS_PATH = "/api/v1/migrations";
 
 function AdminMigrationsPage() {
   const access = useAccessGate({
     checks: [adminSectionCheck("migrations")],
   });
-  const { user, isLoading } = access;
-  const [pendingMigrations, setPendingMigrations] = useState<
-    PendingMigration[]
-  >([]);
-  const [isLoadingMigrations, setIsLoadingMigrations] = useState(false);
-  const [hasLoadError, setHasLoadError] = useState(false);
-  const [isExecuting, setIsExecuting] = useState(false);
+  const [action, setAction] = useState<"refresh" | "run" | null>(null);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  // A lista na tela pode não valer mais: a última consulta depois dela falhou.
+  const [isOutdated, setIsOutdated] = useState(false);
+  const {
+    data: pendingMigrations = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR(
+    access.state === "allowed" ? MIGRATIONS_PATH : null,
+    (path: string) => requestAPI<PendingMigration[]>(path),
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      shouldRetryOnError: false,
+      onError: showError,
+    },
+  );
+  const hasLoadError = Boolean(error) || isOutdated;
+  const isBusy = isLoading || action !== null;
 
-  const hasMigrationAccess =
-    !isLoading && Boolean(user) && hasAdminSectionAccess(user, "migrations");
-  const canExecute = user?.features?.includes("create:migration") ?? false;
-
-  async function loadPendingMigrations({
-    showFeedback = true,
-  } = {}): Promise<LoadResult> {
-    setIsLoadingMigrations(true);
-
+  async function reload() {
     try {
-      const migrations =
-        await requestAPI<PendingMigration[]>("/api/v1/migrations");
-      setPendingMigrations(migrations);
-      setHasLoadError(false);
-      return { success: true, migrations };
-    } catch (requestError) {
-      setHasLoadError(true);
-      if (showFeedback) {
-        setFeedback(feedbackFromError(requestError));
-      }
-
-      return { success: false, error: requestError as APIError };
-    } finally {
-      setIsLoadingMigrations(false);
+      const migrations = await requestAPI<PendingMigration[]>(MIGRATIONS_PATH);
+      setIsOutdated(false);
+      await mutate(migrations, { revalidate: false });
+      return migrations;
+    } catch (reloadError) {
+      setIsOutdated(true);
+      throw reloadError;
     }
   }
-
-  useEffect(() => {
-    if (!hasMigrationAccess) {
-      return undefined;
-    }
-
-    let active = true;
-
-    async function loadInitialState() {
-      setIsLoadingMigrations(true);
-
-      try {
-        const migrations =
-          await requestAPI<PendingMigration[]>("/api/v1/migrations");
-        if (active) {
-          setPendingMigrations(migrations);
-          setHasLoadError(false);
-        }
-      } catch (requestError) {
-        if (!active) {
-          return;
-        }
-
-        setHasLoadError(true);
-        setFeedback(feedbackFromError(requestError));
-      } finally {
-        if (active) {
-          setIsLoadingMigrations(false);
-        }
-      }
-    }
-
-    loadInitialState();
-
-    return () => {
-      active = false;
-    };
-  }, [hasMigrationAccess]);
 
   async function handleRefresh() {
-    setFeedback(null);
-    const result = await loadPendingMigrations();
+    setAction("refresh");
 
-    if (result.success) {
-      setFeedback({
-        type: "success",
-        message: result.migrations.length
+    try {
+      const migrations = await reload();
+      showSuccess(
+        migrations.length
           ? "Verificação concluída. Há migrations pendentes."
           : "Verificação concluída. O banco está atualizado.",
-      });
+      );
+    } catch (refreshError) {
+      showError(refreshError);
+    } finally {
+      setAction(null);
     }
   }
 
-  async function handleExecute() {
-    const migrationsBeforeExecution = pendingMigrations;
-    setIsConfirmationOpen(false);
-    setIsExecuting(true);
-    setFeedback(null);
+  async function handleRun() {
+    setAction("run");
 
     try {
-      const appliedMigrations = await requestAPI<PendingMigration[]>(
-        "/api/v1/migrations",
-        {
-          method: "POST",
-        },
-      );
-      const refreshResult = await loadPendingMigrations({
-        showFeedback: false,
-      });
-
-      if (!refreshResult.success) {
-        setFeedback({
-          type: "error",
-          name: refreshResult.error.statusCode
-            ? refreshResult.error.name
-            : undefined,
-          message:
-            "A API confirmou a execução, mas não foi possível consultar o estado atual das migrations.",
-          action:
-            "Não repita a operação antes de verificar o estado do banco de dados.",
-        });
-        return;
-      }
-
-      setFeedback({
-        type: "success",
-        message: appliedMigrations.length
-          ? `${appliedMigrations.length} migration(s) aplicada(s) com sucesso.`
-          : "Não havia migrations pendentes para executar.",
-      });
-    } catch (caught) {
-      const requestError = caught as APIError;
-      const refreshResult = await loadPendingMigrations({
-        showFeedback: false,
-      });
-
-      if (!refreshResult.success) {
-        setFeedback({
-          type: "error",
-          name: requestError.statusCode ? requestError.name : undefined,
-          message:
-            "A execução não foi confirmada e não foi possível consultar novamente o estado do banco. O resultado é indeterminado.",
-          action:
-            "Não tente executar novamente até que a conexão com o banco seja restabelecida e as migrations sejam verificadas.",
-        });
-        return;
-      }
-
-      const remainingPaths = new Set(
-        refreshResult.migrations.map((migration) => migration.path),
-      );
-      const noLongerPending = migrationsBeforeExecution.filter(
-        (migration) => !remainingPaths.has(migration.path),
-      );
-      const appliedNames = noLongerPending.map((migration) => migration.name);
-      const pendingNames = refreshResult.migrations.map(
-        (migration) => migration.name,
-      );
-
-      setFeedback({
-        type: "error",
-        name: requestError.statusCode ? requestError.name : undefined,
-        message: noLongerPending.length
-          ? `A execução foi interrompida. Deixaram de constar como pendentes: ${appliedNames.join(", ")}. Ainda pendentes: ${pendingNames.join(", ") || "nenhuma"}.`
-          : requestError.message,
-        action: noLongerPending.length
-          ? "O estado foi consultado novamente. Confira a lista atual antes de qualquer nova tentativa."
-          : requestError.action ||
-            "Verifique o estado do banco antes de tentar novamente.",
-      });
+      showSuccess(await runMigrations(pendingMigrations, reload));
+    } catch (runError) {
+      showError(runError);
     } finally {
-      setIsExecuting(false);
+      setAction(null);
     }
   }
 
@@ -202,193 +116,184 @@ function AdminMigrationsPage() {
     return <AccessFallback access={access} />;
   }
 
+  const canRun = access.user.features.includes("create:migration");
+  const databaseState = hasLoadError
+    ? "Indisponível"
+    : pendingMigrations.length === 0
+      ? "Em dia"
+      : "Ação necessária";
+
   return (
-    <>
-      <Layout>
-        <main
-          id="content"
-          tabIndex={-1}
-          className={`${shared.container} ${shared.containerUltraWide}`}
-        >
-          <section
-            className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
+    <AdminShell
+      icon={Database}
+      title="Gerenciar migrations"
+      intro="Consulte as alterações de banco de dados disponíveis no código e aplique as migrations pendentes no ambiente atual."
+    >
+      <div className="mb-6 grid grid-cols-3 gap-4 max-md:grid-cols-1">
+        <StatCard
+          label="Migrations pendentes"
+          value={
+            isLoading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : hasLoadError ? (
+              "—"
+            ) : (
+              pendingMigrations.length
+            )
+          }
+        />
+        <StatCard
+          label="Estado da base de dados"
+          value={isLoading ? <Skeleton className="h-8 w-24" /> : databaseState}
+        />
+        <StatCard
+          label="Ambiente da aplicação"
+          value={
+            ENVIRONMENT_LABELS[process.env.NODE_ENV ?? ""] ?? "Desconhecido"
+          }
+          hint="Vem da configuração de execução. Não identifica o banco de dados."
+        />
+      </div>
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-center gap-2.5">
+          <h2 className="mr-auto text-lg">Migrations pendentes</h2>
+          <BusyButton
+            variant="outline"
+            icon={RefreshCw}
+            isBusy={action === "refresh"}
+            busyLabel="Verificando..."
+            disabled={isBusy}
+            onClick={handleRefresh}
           >
-            <AdminBackButton />
+            Verificar pendências
+          </BusyButton>
+          {canRun && (
+            <BusyButton
+              icon={Play}
+              isBusy={action === "run"}
+              busyLabel="Executando..."
+              disabled={
+                isBusy || hasLoadError || pendingMigrations.length === 0
+              }
+              onClick={() => setIsConfirmationOpen(true)}
+            >
+              Executar migrations
+            </BusyButton>
+          )}
+        </div>
 
-            <header className={styles.header}>
-              <div className={shared.icon} aria-hidden="true">
-                <Database />
-              </div>
-              <span className={shared.badge}>ADMINISTRAÇÃO</span>
-              <h1>Gerenciar migrations</h1>
-              <p>
-                Consulte as alterações de banco de dados disponíveis no código e
-                aplique as migrations pendentes no ambiente atual.
-              </p>
-            </header>
+        {isLoading ? (
+          <Skeleton className="h-32" />
+        ) : hasLoadError || pendingMigrations.length === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                {hasLoadError ? <TriangleAlert /> : <CircleCheck />}
+              </EmptyMedia>
+              <EmptyDescription>
+                {hasLoadError
+                  ? "Não foi possível consultar o estado das migrations."
+                  : "Nenhuma migration pendente. O banco está atualizado."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ItemGroup className="gap-2.5">
+            {pendingMigrations.map(({ name, path }) => (
+              <Item key={path} variant="outline" size="sm" role="listitem">
+                <ItemContent className="wrap-anywhere">
+                  <ItemTitle>{name}</ItemTitle>
+                  <ItemDescription className="line-clamp-none">
+                    <code className="text-xs">{path}</code>
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
+            ))}
+          </ItemGroup>
+        )}
+      </section>
 
-            <div className={styles.environment}>
-              <span className={styles.environmentDot} aria-hidden="true"></span>
-              <span>
-                Ambiente da aplicação:{" "}
-                <strong>
-                  {{
-                    development: "Desenvolvimento",
-                    production: "Produção",
-                    test: "Testes",
-                  }[process.env.NODE_ENV] || "Desconhecido"}
-                </strong>
-              </span>
-              <small>
-                O ambiente é definido pela configuração de execução da aplicação
-                e não identifica diretamente o banco de dados utilizado.
-              </small>
-            </div>
+      <Alert variant="warning" className="mt-6">
+        <TriangleAlert />
+        <AlertDescription>
+          A execução altera o banco de dados do ambiente conectado. Faça backup
+          antes de aplicar alterações e não encerre a operação enquanto ela
+          estiver em andamento.
+        </AlertDescription>
+      </Alert>
 
-            <div className={styles.summary}>
-              <div>
-                <strong>
-                  {isLoadingMigrations
-                    ? "..."
-                    : hasLoadError
-                      ? "—"
-                      : pendingMigrations.length}
-                </strong>
-                <span>Migrations pendentes</span>
-              </div>
-              <div>
-                <strong>
-                  {isLoadingMigrations
-                    ? "..."
-                    : hasLoadError
-                      ? "Indisponível"
-                      : pendingMigrations.length === 0
-                        ? "Em dia"
-                        : "Ação necessária"}
-                </strong>
-                <span>Estado da base de dados</span>
-              </div>
-            </div>
-
-            {feedback && (
-              <StatusMessage
-                type={feedback.type}
-                name={feedback.name}
-                action={feedback.action}
-                resetKey={feedback}
-              >
-                {feedback.message}
-              </StatusMessage>
-            )}
-
-            <div className={styles.actions}>
-              <Button
-                variant="outline"
-                onClick={handleRefresh}
-                disabled={isLoadingMigrations || isExecuting}
-              >
-                <RefreshCw />
-                {isLoadingMigrations
-                  ? "Verificando..."
-                  : "Verificar pendências"}
-              </Button>
-              {canExecute && (
-                <Button
-                  onClick={() => setIsConfirmationOpen(true)}
-                  disabled={
-                    isLoadingMigrations ||
-                    isExecuting ||
-                    pendingMigrations.length === 0 ||
-                    hasLoadError
-                  }
-                >
-                  <Play />
-                  Executar migrations
-                </Button>
-              )}
-            </div>
-
-            <section className={styles.migrations}>
-              <div className={styles.sectionHeading}>
-                <h2>Migrations pendentes</h2>
-                <span>
-                  {hasLoadError
-                    ? "Estado indisponível"
-                    : `${pendingMigrations.length} item(ns)`}
-                </span>
-              </div>
-
-              {isLoadingMigrations ? (
-                <p className={styles.empty}>Consultando o banco de dados...</p>
-              ) : hasLoadError ? (
-                <p className={styles.empty}>
-                  Não foi possível consultar o estado das migrations.
-                </p>
-              ) : pendingMigrations.length === 0 ? (
-                <p className={styles.empty}>
-                  Nenhuma migration pendente. O banco está atualizado.
-                </p>
-              ) : (
-                <ol className={styles.list}>
-                  {pendingMigrations.map((migration) => (
-                    <li key={migration.path}>
-                      <div className={styles.migrationDetails}>
-                        <strong>{migration.name}</strong>
-                        <code>{migration.path}</code>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-
-            <p className={styles.warning}>
-              A execução altera o banco de dados do ambiente conectado. Faça
-              backup antes de aplicar alterações e não encerre a operação
-              enquanto ela estiver em andamento.
-            </p>
-          </section>
-        </main>
-      </Layout>
-
-      {isConfirmationOpen && (
-        <Modal
-          title="Confirmar execução das migrations"
-          onClose={() => setIsConfirmationOpen(false)}
-          closeOnBackdrop={!isExecuting}
-          closeOnEscape={!isExecuting}
-          showCloseButton={!isExecuting}
-        >
-          <div className={styles.confirmation}>
-            <p>
-              Você está prestes a aplicar{" "}
-              <strong>{pendingMigrations.length} migration(s)</strong> no banco
-              de dados do ambiente conectado.
-            </p>
-            <p>
-              Essa operação pode alterar estruturas e dados. Certifique-se de
-              que existe um backup recente antes de continuar.
-            </p>
-            <div className={styles.confirmationActions}>
-              <Button
-                onClick={handleExecute}
-                disabled={isExecuting || pendingMigrations.length === 0}
-              >
-                {isExecuting ? "Executando..." : "Confirmar e executar"}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setIsConfirmationOpen(false)}
-                disabled={isExecuting}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      )}
-    </>
+      <ConfirmDialog
+        open={isConfirmationOpen}
+        onOpenChange={setIsConfirmationOpen}
+        title={`Executar ${pendingMigrations.length} migration(s)?`}
+        confirmLabel="Executar migrations"
+        onConfirm={handleRun}
+      >
+        Essa operação pode alterar estruturas e dados do ambiente conectado.
+        Certifique-se de que existe um backup recente antes de continuar.
+      </ConfirmDialog>
+    </AdminShell>
   );
+}
+
+// Executa as pendentes e consulta de novo o banco, que é quem diz o que de fato mudou.
+// Devolve a mensagem de sucesso ou lança o erro que a tela mostra.
+async function runMigrations(
+  before: PendingMigration[],
+  reload: () => Promise<PendingMigration[]>,
+) {
+  let applied: PendingMigration[];
+
+  try {
+    applied = await requestAPI<PendingMigration[]>(MIGRATIONS_PATH, {
+      method: "POST",
+    });
+  } catch (error) {
+    const { message, action, statusCode = 500 } = error as APIError;
+    const after = await reload().catch(() => {
+      throw new APIError({
+        statusCode,
+        message:
+          "A execução não foi confirmada e não foi possível consultar novamente o estado do banco. O resultado é indeterminado.",
+        action:
+          "Não tente executar novamente até que a conexão com o banco seja restabelecida e as migrations sejam verificadas.",
+      });
+    });
+    const pending = after.map(({ name }) => name);
+    const noLongerPending = before
+      .map(({ name }) => name)
+      .filter((name) => !pending.includes(name));
+
+    if (noLongerPending.length > 0) {
+      throw new APIError({
+        statusCode,
+        message: `A execução foi interrompida. Deixaram de constar como pendentes: ${noLongerPending.join(", ")}. Ainda pendentes: ${pending.join(", ") || "nenhuma"}.`,
+        action:
+          "O estado foi consultado novamente. Confira a lista atual antes de qualquer nova tentativa.",
+      });
+    }
+    throw new APIError({
+      statusCode,
+      message,
+      action:
+        action ?? "Verifique o estado do banco antes de tentar novamente.",
+    });
+  }
+
+  await reload().catch(() => {
+    throw new APIError({
+      statusCode: 500,
+      message:
+        "A API confirmou a execução, mas não foi possível consultar o estado atual das migrations.",
+      action:
+        "Não repita a operação antes de verificar o estado do banco de dados.",
+    });
+  });
+
+  return applied.length > 0
+    ? `${applied.length} migration(s) aplicada(s) com sucesso.`
+    : "Não havia migrations pendentes para executar.";
 }
 
 export default AdminMigrationsPage;
