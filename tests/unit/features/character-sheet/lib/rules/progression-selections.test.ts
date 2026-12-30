@@ -4,6 +4,7 @@ import {
   getSelectedPowers,
   getStartingGeneralPowers,
   getSpellChoicesForClass,
+  trimKnownSpells,
   withCreationFeatureChoices,
 } from "@/features/character-sheet/lib/rules/progression-selections.ts";
 import type { ProgressionLevel } from "@/features/character-sheet/lib/rules/progression.ts";
@@ -178,6 +179,48 @@ describe("features/character-sheet/lib/rules/progression-selections.ts", () => {
       expect(
         getSelectedKnownSpellIds({ arcanist: ["alarme"] }, levels),
       ).toEqual(["alarme", "luz", "caminhos-da-natureza"]);
+    });
+  });
+
+  describe(".trimKnownSpells()", () => {
+    const cleric = ["bencao", "luz", "santuario", "comando"];
+
+    test("Com o nível removido, tira só a magia que ele dava", () => {
+      expect(trimKnownSpells({ cleric }, {}, [{ classId: "cleric" }])).toEqual({
+        cleric: cleric.slice(0, 3),
+      });
+    });
+
+    test("Com a classe removida, tira todas as magias dela", () => {
+      expect(
+        trimKnownSpells({ cleric, bard: ["luz"] }, {}, [
+          { classId: "cleric" },
+          { classId: "cleric" },
+        ]),
+      ).toEqual({ cleric });
+    });
+
+    test("Com poder que ensina magias, conta também as dele", () => {
+      const levels: ProgressionLevel[] = [
+        { classId: "arcanist" },
+        {
+          classId: "arcanist",
+          power: { type: "class", id: "magical-knowledge" },
+        },
+      ];
+      const known = { arcanist: ["a", "b", "c", "d", "e", "f", "g"] };
+      const choices = { arcanist: { magicPath: "witch" } };
+
+      expect(trimKnownSpells(known, {}, levels, choices).arcanist).toHaveLength(
+        6,
+      );
+    });
+
+    test.each([
+      ["sem magias a mais", { cleric: cleric.slice(0, 3) }, "cleric"],
+      ["sem as escolas escolhidas", { bard: ["a", "b", "c"] }, "bard"],
+    ])("Com ficha %s, devolve o mesmo objeto", (_, known, classId) => {
+      expect(trimKnownSpells(known, {}, [{ classId }])).toBe(known);
     });
   });
 

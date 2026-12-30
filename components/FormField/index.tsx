@@ -1,38 +1,29 @@
 import type { ReactNode } from "react";
 
-import FieldError from "@/components/FieldError";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 
-import styles from "./index.module.css";
-
-// Estrutura comum dos campos de formulário: rótulo, controle e mensagem de
-// erro. Use por meio de SelectField, TextField, NumberField; `compact` serve
-// para campos dentro de cartões e listas, onde o espaçamento é menor.
 // O que todo campo com rótulo aceita, além das propriedades do próprio controle.
 export type FieldProps = {
   label: ReactNode;
   error?: string | null;
   errorId?: string;
-  compact?: boolean;
 };
 
+// Estrutura comum dos campos: rótulo, controle e mensagem de erro. Use por meio de
+// SelectField, TextField e NumberField.
 function FormField({
+  id,
   label,
   error,
   errorId,
-  compact = false,
-  className = "",
   children,
-}: FieldProps & { className?: string; children: ReactNode }) {
-  const classNames = [styles.field, compact ? styles.compact : "", className]
-    .filter(Boolean)
-    .join(" ");
-
+}: FieldProps & { id: string; children: ReactNode }) {
   return (
-    <label className={classNames}>
-      <span>{label}</span>
+    <Field data-invalid={Boolean(error)} className="gap-2">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children}
       <FieldError id={errorId}>{error}</FieldError>
-    </label>
+    </Field>
   );
 }
 

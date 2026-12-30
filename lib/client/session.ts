@@ -1,13 +1,17 @@
+import { rememberUser } from "@/lib/client/remembered-user.ts";
 import requestAPI, { APIError, type CurrentUser } from "@/lib/client/api.ts";
 
 async function getCurrentUser() {
   try {
-    return await requestAPI<CurrentUser>("/api/v1/user");
+    const user = await requestAPI<CurrentUser>("/api/v1/user");
+    rememberUser(user);
+    return user;
   } catch (error) {
     if (
       error instanceof APIError &&
       (error.statusCode === 401 || error.statusCode === 403)
     ) {
+      rememberUser(null);
       return null;
     }
     throw error;
@@ -32,7 +36,11 @@ async function confirmLogin(loginCodeId: string, code: string) {
 }
 
 async function logout() {
-  return requestAPI("/api/v1/sessions", { method: "DELETE" });
+  const expiredSession = await requestAPI("/api/v1/sessions", {
+    method: "DELETE",
+  });
+  rememberUser(null);
+  return expiredSession;
 }
 
 const session = { getCurrentUser, login, confirmLogin, logout };

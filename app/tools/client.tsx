@@ -5,7 +5,7 @@ import { tools } from "@/configs/tools.ts";
 import useUser from "@/hooks/use-user.ts";
 
 function ToolsPage() {
-  const { user } = useUser();
+  const { expectedUser } = useUser();
 
   return (
     <Catalog
@@ -18,7 +18,7 @@ function ToolsPage() {
       items={tools.filter(
         (tool) =>
           !tool.requiredFeature ||
-          user?.features?.includes(tool.requiredFeature),
+          expectedUser?.features.includes(tool.requiredFeature),
       )}
     />
   );

@@ -2,7 +2,7 @@ import * as cookie from "cookie";
 
 import { ANONYMOUS_USER_FEATURES, type Feature } from "@/configs/features.ts";
 import rateLimit from "@/models/rate-limit.ts";
-import session from "@/models/session.ts";
+import session, { type Session } from "@/models/session.ts";
 import user, { type AnonymousUser, type User } from "@/models/user.ts";
 import authorization from "@/models/authorization.ts";
 import {
@@ -31,7 +31,7 @@ export type ControllerRequest = {
   // recebe como `unknown`. Só aqui o projeto usa `any`.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
-  context: { user: User | AnonymousUser };
+  context: { user: User | AnonymousUser; session?: Session };
 };
 
 export type ControllerResponse = ReturnType<typeof createResponse>;
@@ -293,6 +293,7 @@ async function injectAuthenticatedUser(request: ControllerRequest) {
   request.context = {
     ...request.context,
     user: userObject,
+    session: sessionObject,
   };
 }
 

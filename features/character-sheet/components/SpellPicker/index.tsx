@@ -1,5 +1,5 @@
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import StatusMessage from "@/components/StatusMessage";
+import ErrorAlert from "@/components/ErrorAlert";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.ts";
@@ -17,8 +17,11 @@ import {
 } from "@/features/character-sheet/lib/rules/spellcasting.ts";
 
 import SchoolSelection from "@/features/character-sheet/components/SchoolSelection";
+import {
+  SheetFieldGrid,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
-import styles from "./index.module.css";
 
 type SpellcastingProgress = ReturnType<typeof getSpellcastingProgress>;
 
@@ -37,7 +40,7 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
   return (
     <>
       {spellcastingClasses.length > 0 && (
-        <div className={styles.spellSection}>
+        <SheetSubSection>
           <h3>Magias dos níveis seguintes</h3>
           <ProgressionNote>
             As magias iniciais são escolhidas na criação da ficha. Aqui aparecem
@@ -95,8 +98,13 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
 
             if (!spellProgress || !initialSpellProgress) {
               return (
-                <div className={styles.spellClass} key={classId}>
-                  <h4>{classes[classId]!.name}</h4>
+                <div
+                  className="flex flex-col gap-3 rounded-lg border p-3"
+                  key={classId}
+                >
+                  <h4 className="text-sm font-semibold">
+                    {classes[classId]!.name}
+                  </h4>
                   <ProgressionNote>
                     {classId === "arcanist"
                       ? "Defina o caminho do Arcanista na criação inicial."
@@ -112,9 +120,7 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
                     />
                   )}
                   {spellProgressError && (
-                    <StatusMessage type="inline-error">
-                      {spellProgressError}
-                    </StatusMessage>
+                    <ErrorAlert>{spellProgressError}</ErrorAlert>
                   )}
                 </div>
               );
@@ -155,8 +161,11 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
               currentManualSpellCount - initialManualSpellCount,
             );
             return (
-              <div className={styles.spellClass} key={classId}>
-                <h4>
+              <div
+                className="flex flex-col gap-3 rounded-lg border p-3"
+                key={classId}
+              >
+                <h4 className="text-sm font-semibold">
                   {classes[classId]!.name} — {classLevel}º nível de classe
                 </h4>
                 <ProgressionNote>
@@ -170,7 +179,7 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
                   />
                 )}
                 {additionalManualSpellCount > 0 && (
-                  <div className={styles.spellGrid}>
+                  <SheetFieldGrid>
                     {Array.from(
                       { length: additionalManualSpellCount },
                       (_, index) => {
@@ -182,7 +191,6 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
                             label={<>Nova magia conhecida {index + 1}</>}
                             name={`Nova magia conhecida ${index + 1}`}
                             key={selectionIndex}
-                            compact
                             allowEmpty={false}
                             emptyLabel="Selecione uma magia"
                             error={
@@ -209,7 +217,7 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
                         );
                       },
                     )}
-                  </div>
+                  </SheetFieldGrid>
                 )}
                 {additionalManualSpellCount === 0 && (
                   <ProgressionNote>
@@ -219,7 +227,7 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
               </div>
             );
           })}
-        </div>
+        </SheetSubSection>
       )}
     </>
   );

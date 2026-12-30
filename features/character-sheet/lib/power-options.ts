@@ -1,3 +1,4 @@
+import { POWER_CATEGORY_LABELS } from "@/features/character-sheet/lib/labels.ts";
 import {
   describeClassPowerRequirement,
   formatGeneralPowerRequirement,
@@ -46,6 +47,7 @@ export type PowerOption = {
   id: string;
   name: string;
   description: string;
+  group?: string;
   repeatable?: boolean;
   missingRequirements: string[];
 };
@@ -129,7 +131,15 @@ export function getPowerOptions({
         missingRequirements.push("Já escolhido em um nível anterior");
       }
 
-      return { ...power, missingRequirements };
+      return {
+        ...power,
+        // Só os gerais têm tipo; nas outras listas seria um grupo só.
+        group:
+          type === "general"
+            ? POWER_CATEGORY_LABELS[power.category]
+            : undefined,
+        missingRequirements,
+      };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }

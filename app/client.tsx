@@ -12,11 +12,12 @@ import { tools } from "@/configs/tools.ts";
 import useUser from "@/hooks/use-user.ts";
 
 function Home() {
-  const { user } = useUser();
+  const { expectedUser } = useUser();
   const visibleTools = tools.filter(
     (tool) =>
       tool.isAvailable &&
-      (!tool.requiredFeature || user?.features?.includes(tool.requiredFeature)),
+      (!tool.requiredFeature ||
+        expectedUser?.features.includes(tool.requiredFeature)),
   );
 
   return (
@@ -70,7 +71,7 @@ function Home() {
               href="/entertainment"
               linkLabel="Ver todos"
             />
-            <CardGrid items={getVisibleEntertainmentApps(user)} />
+            <CardGrid items={getVisibleEntertainmentApps(expectedUser)} />
           </section>
         </div>
       </Container>

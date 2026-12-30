@@ -1,3 +1,9 @@
+import type { ReactNode } from "react";
+import { CheckIcon, GraduationCapIcon, ShieldIcon } from "lucide-react";
+
+import Hint from "@/components/Hint";
+import StatCard from "@/components/StatCard";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   ATTRIBUTE_IDS,
@@ -5,7 +11,36 @@ import {
 } from "@/features/character-sheet/lib/rules/constants.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
-import styles from "./index.module.css";
+const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
+
+function SummaryCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card size="sm" className="shrink-0">
+      <CardHeader>
+        <CardTitle className="font-semibold">
+          <h3>{title}</h3>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
+function NameList({ names }: { names: string[] }) {
+  return (
+    <ul className="list-disc space-y-1 gap-x-6 pl-5 sm:columns-2">
+      {names.map((name, index) => (
+        <li key={`${name}-${index}`}>{name}</li>
+      ))}
+    </ul>
+  );
+}
 
 function CharacterSummary({ character }: { character: CharacterCreation }) {
   const { draft, view, selectedRace, selectedDeity } = character;
@@ -24,136 +59,133 @@ function CharacterSummary({ character }: { character: CharacterCreation }) {
   } = view;
 
   return (
-    <aside className={styles.sidebar}>
-      <div className={styles.summary}>
-        <span className={styles.summaryEyebrow}>Resumo da ficha</span>
-        <h2>{draft.name.trim() || "Personagem sem nome"}</h2>
-        <p>
+    <>
+      <div>
+        <h2 className="text-2xl font-semibold wrap-anywhere">
+          {draft.name.trim() || "Personagem sem nome"}
+        </h2>
+        <p className="text-muted-foreground">
           {selectedRace?.name || "Raça"} · {summaryClassLabel}
         </p>
-        <div className={styles.statGrid}>
-          <div>
-            <span>Pontos de vida</span>
-            <strong>{summaryHitPoints ?? "—"}</strong>
-          </div>
-          <div>
-            <span>Pontos de mana</span>
-            <strong>{summaryMana ?? "—"}</strong>
-          </div>
-          <div>
-            <span>Defesa</span>
-            <strong>{summaryDefense ?? "—"}</strong>
-          </div>
-          <div>
-            <span>Carga</span>
-            <strong>
-              {summaryEquipmentLoad
-                ? `${summaryEquipmentLoad.carriedSpaces}/${summaryEquipmentLoad.carryingCapacity}`
-                : "—"}
-            </strong>
-          </div>
-          <div>
-            <span>Nível</span>
-            <strong>{summaryLevel}</strong>
-          </div>
-        </div>
-        <div className={styles.summaryDivider} />
-        <h3>Atributos finais</h3>
-        <ul className={styles.summaryAttributes}>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StatCard label="Pontos de vida" value={summaryHitPoints ?? "—"} />
+        <StatCard label="Pontos de mana" value={summaryMana ?? "—"} />
+        <StatCard label="Defesa" value={summaryDefense ?? "—"} />
+        <StatCard
+          label="Carga"
+          value={
+            summaryEquipmentLoad
+              ? `${summaryEquipmentLoad.carriedSpaces}/${summaryEquipmentLoad.carryingCapacity}`
+              : "—"
+          }
+        />
+        <StatCard label="Nível" value={summaryLevel} />
+      </div>
+      <SummaryCard title="Atributos finais">
+        <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
           {ATTRIBUTE_IDS.map((attribute) => (
-            <li key={attribute}>
-              <span>{ATTRIBUTE_LABELS[attribute]}</span>
-              <strong>
-                {summaryAttributes && summaryAttributes?.[attribute]
-                  ? (summaryAttributes[attribute] > 0 ? "+" : "") +
-                    summaryAttributes[attribute]
+            <li key={attribute} className="flex justify-between gap-2">
+              {ATTRIBUTE_LABELS[attribute]}
+              <strong className="tabular-nums">
+                {summaryAttributes
+                  ? signed(summaryAttributes[attribute]!)
                   : "—"}
               </strong>
             </li>
           ))}
         </ul>
-        <div className={styles.summaryDivider} />
-        <h3>Perícias</h3>
-        <ul className={styles.summarySkillList}>
+      </SummaryCard>
+      <SummaryCard title="Perícias">
+        <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
           {summarySkillRows.map((skill) => (
-            <li key={skill.id}>
-              <span className={styles.summarySkillName}>
-                <input
-                  type="checkbox"
-                  checked={skill.trained}
-                  disabled
-                  readOnly
-                  aria-label={
-                    skill.trained
-                      ? skill.name + " treinada"
-                      : skill.name + " não treinada"
-                  }
+            <li
+              key={skill.id}
+              className="flex items-center gap-1.5 border-b py-1.5"
+            >
+              {skill.trained ? (
+                <CheckIcon
+                  role="img"
+                  className="size-4 shrink-0 text-success"
+                  aria-label="Treinada:"
                 />
-                <span>
-                  {skill.name}
-                  {skill.trainedOnly && (
-                    <span title="Exige treinamento"> ⭐</span>
-                  )}
-                  {skills[skill.id]?.armorPenalty && (
-                    <span title="Sofre penalidade de armadura"> 🛡️</span>
-                  )}
-                </span>
+              ) : (
+                <span
+                  role="img"
+                  className="size-4 shrink-0"
+                  aria-label="Não treinada:"
+                />
+              )}
+              <span className={skill.trained ? "font-medium" : ""}>
+                {skill.name}
               </span>
-              <strong>
+              {skill.trainedOnly && (
+                <Hint label="Exige treinamento">
+                  <GraduationCapIcon
+                    role="img"
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-label="Exige treinamento"
+                  />
+                </Hint>
+              )}
+              {skills[skill.id]?.armorPenalty && (
+                <Hint label="Sofre penalidade de armadura">
+                  <ShieldIcon
+                    role="img"
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-label="Sofre penalidade de armadura"
+                  />
+                </Hint>
+              )}
+              <strong className="ml-auto tabular-nums">
                 {skill.score === null || skill.score === undefined
                   ? "—"
-                  : (skill.score > 0 ? "+" : "") + skill.score}
+                  : signed(skill.score)}
               </strong>
             </li>
           ))}
         </ul>
-        <p className={styles.skillLegend}>
-          ⭐ Exige treinamento · 🛡️ Sofre penalidade de armadura
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <CheckIcon className="size-3.5 text-success" />
+            Treinada
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <GraduationCapIcon className="size-3.5" />
+            Exige treinamento
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ShieldIcon className="size-3.5" />
+            Sofre penalidade de armadura
+          </span>
         </p>
-        <div className={styles.summaryDivider} />
-        <h3>Habilidades raciais</h3>
-        <ul className={styles.summaryPowerList}>
-          {raceFeatureNames.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
-        <div className={styles.summaryDivider} />
-        <h3>Habilidades de classe</h3>
-        <ul className={styles.summaryPowerList}>
-          {summaryClassFeatureNames.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
-        <div className={styles.summaryDivider} />
-        <h3>Benefícios e poderes escolhidos</h3>
+      </SummaryCard>
+      <SummaryCard title="Habilidades raciais">
+        <NameList names={raceFeatureNames} />
+      </SummaryCard>
+      <SummaryCard title="Habilidades de classe">
+        <NameList names={summaryClassFeatureNames} />
+      </SummaryCard>
+      <SummaryCard title="Benefícios e poderes escolhidos">
         {summaryPowerNames.length ? (
-          <ul className={styles.summaryPowerList}>
-            {summaryPowerNames.map((name, index) => (
-              <li key={`${name}-${index}`}>{name}</li>
-            ))}
-          </ul>
+          <NameList names={summaryPowerNames} />
         ) : (
-          <p className={styles.summarySkills}>
+          <p className="text-muted-foreground">
             Os benefícios escolhidos aparecerão aqui.
           </p>
         )}
-        {draft.deityId && (
-          <>
-            <div className={styles.summaryDivider} />
-            <h3>Devoção</h3>
-            <p>{selectedDeity?.name}</p>
-          </>
-        )}
-      </div>
-      <div className={styles.rulesNote}>
-        <strong>Regras aplicadas</strong>
-        <p>
-          Cálculos e requisitos são consultados no motor de regras da edição
-          Jogo do Ano v1.3. A ficha inicial pode ser evoluída na seção de
-          progressão logo abaixo.
-        </p>
-      </div>
-    </aside>
+      </SummaryCard>
+      {draft.deityId && (
+        <SummaryCard title="Devoção">
+          <p>{selectedDeity?.name}</p>
+        </SummaryCard>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Cálculos e requisitos são consultados no motor de regras da edição Jogo
+        do Ano v1.3. A ficha inicial pode ser evoluída na seção de progressão
+        logo abaixo.
+      </p>
+    </>
   );
 }
 

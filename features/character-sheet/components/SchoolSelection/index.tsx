@@ -1,6 +1,5 @@
 import CheckboxField from "@/components/CheckboxField";
-import FieldGroup from "@/components/FieldGroup";
-
+import { FieldLegend, FieldSet } from "@/components/ui/field";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { spellSchoolOptions } from "@/features/character-sheet/lib/progression-options.ts";
 
@@ -16,26 +15,27 @@ function SchoolSelection({
   onChange,
 }: SchoolSelectionProps) {
   return (
-    <FieldGroup
-      variant="boxed"
-      legend={<>Escolas de magia ({selectedSchools.length}/3)</>}
-    >
-      {spellSchoolOptions.map(([schoolId, label]) => (
-        <CheckboxField
-          variant="inline"
-          key={schoolId}
-          checked={selectedSchools.includes(schoolId)}
-          disabled={
-            !selectedSchools.includes(schoolId) && selectedSchools.length >= 3
-          }
-          onChange={(event) =>
-            onChange(classId, schoolId, event.target.checked)
-          }
-        >
-          {label}
-        </CheckboxField>
-      ))}
-    </FieldGroup>
+    <FieldSet className="gap-0">
+      <FieldLegend variant="label">
+        Escolas de magia ({selectedSchools.length}/3)
+      </FieldLegend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {spellSchoolOptions.map(([schoolId, label]) => {
+          const selected = selectedSchools.includes(schoolId);
+
+          return (
+            <CheckboxField
+              key={schoolId}
+              checked={selected}
+              disabled={!selected && selectedSchools.length >= 3}
+              onChange={(checked) => onChange(classId, schoolId, checked)}
+            >
+              {label}
+            </CheckboxField>
+          );
+        })}
+      </div>
+    </FieldSet>
   );
 }
 

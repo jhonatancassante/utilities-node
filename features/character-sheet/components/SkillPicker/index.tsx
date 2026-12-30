@@ -2,8 +2,15 @@
 
 import { useState } from "react";
 
-import FieldError from "@/components/FieldError";
-import FieldGroup from "@/components/FieldGroup";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
@@ -17,7 +24,6 @@ import SheetSection, {
   SheetHelper,
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
-import styles from "./index.module.css";
 
 function SkillPicker({ character }: { character: CharacterCreation }) {
   const { draft, actions, view, validation, getFieldErrors } = character;
@@ -51,25 +57,25 @@ function SkillPicker({ character }: { character: CharacterCreation }) {
     >
       <SheetSubSection>
         <h3>Perícias fixas da classe</h3>
-        <div className={styles.pillList}>
+        <div className="flex flex-wrap gap-2">
           {fixedSkills.map((id) => (
-            <span className={styles.pill} key={id}>
+            <span
+              className="inline-flex items-center rounded-full border pl-3 text-sm"
+              key={id}
+            >
               {getSkillName(id)}
               <SkillInfoButton
-                inline
                 label={getSkillName(id)}
                 onClick={() => setUsesSkillId(id)}
               />
             </span>
           ))}
         </div>
-        {
-          <CraftSpecializationField
-            character={character}
-            source={"fixedClassSkills"}
-            selected={fixedSkills}
-          />
-        }
+        <CraftSpecializationField
+          character={character}
+          source={"fixedClassSkills"}
+          selected={fixedSkills}
+        />
         <SheetHelper>
           Os poderes específicos da classe são escolhas de evolução. Esta ficha
           inicial representa o 1º nível, antes dessas escolhas.
@@ -80,42 +86,44 @@ function SkillPicker({ character }: { character: CharacterCreation }) {
           );
 
           return (
-            <FieldGroup
+            <FieldSet
               key={index}
+              className="gap-0"
               aria-describedby={
                 getFieldErrors("classSkillGroups").length
                   ? "class-skill-groups-error"
                   : undefined
               }
-              legend={<>Perícia obrigatória {index + 1} — escolha uma opção</>}
             >
-              <div className={styles.radioGroup}>
+              <FieldLegend variant="label">
+                Perícia obrigatória {index + 1} — escolha uma opção
+              </FieldLegend>
+              <RadioGroup
+                className="gap-2 sm:grid-cols-2"
+                value={draft.classSkillGroupSelections?.[index] ?? ""}
+                onValueChange={(id: string) =>
+                  actions.setNested("classSkillGroupSelections", index, id)
+                }
+              >
                 {group.map((id) => (
-                  <label key={id}>
-                    <input
-                      type="radio"
-                      name={`class-skill-group-${index}`}
-                      value={id}
-                      checked={draft.classSkillGroupSelections?.[index] === id}
-                      disabled={unavailableGroupSkills.includes(id)}
-                      onChange={() =>
-                        actions.setNested(
-                          "classSkillGroupSelections",
-                          index,
-                          id,
-                        )
-                      }
-                    />
-                    {getSkillName(id)}
+                  <div className="flex items-center gap-1" key={id}>
+                    <FieldLabel>
+                      <Field orientation="horizontal">
+                        <RadioGroupItem
+                          value={id}
+                          disabled={unavailableGroupSkills.includes(id)}
+                        />
+                        <FieldTitle>{getSkillName(id)}</FieldTitle>
+                      </Field>
+                    </FieldLabel>
                     <SkillInfoButton
-                      inline
                       label={getSkillName(id)}
                       onClick={() => setUsesSkillId(id)}
                     />
-                  </label>
+                  </div>
                 ))}
-              </div>
-            </FieldGroup>
+              </RadioGroup>
+            </FieldSet>
           );
         })}
         <FieldError id="class-skill-groups-error">
@@ -128,7 +136,6 @@ function SkillPicker({ character }: { character: CharacterCreation }) {
         <SkillToggleList
           character={character}
           source="classSkills"
-
           name="Perícias da classe"
           error={getFieldErrors("classSkills").join(" ")}
           errorId="class-skills-error"
@@ -150,22 +157,19 @@ function SkillPicker({ character }: { character: CharacterCreation }) {
           {draft.intelligenceSkills.length}/{intelligenceCount})
         </h3>
         {intelligenceCount > 0 ? (
-          <>
-            <SkillToggleList
-              character={character}
-              source="intelligenceSkills"
-
-              name="Perícias de Inteligência"
-              error={getFieldErrors("intelligenceSkills").join(" ")}
-              errorId="intelligence-skills-error"
-              options={intelligenceOptions}
-              selected={draft.intelligenceSkills}
-              disabledIds={getUnavailableSkillIds("intelligenceSkills")}
-              maxSelection={intelligenceCount}
-              onToggle={(id) => actions.changeArray("intelligenceSkills", id)}
-              skillInfo
-            />
-          </>
+          <SkillToggleList
+            character={character}
+            source="intelligenceSkills"
+            name="Perícias de Inteligência"
+            error={getFieldErrors("intelligenceSkills").join(" ")}
+            errorId="intelligence-skills-error"
+            options={intelligenceOptions}
+            selected={draft.intelligenceSkills}
+            disabledIds={getUnavailableSkillIds("intelligenceSkills")}
+            maxSelection={intelligenceCount}
+            onToggle={(id) => actions.changeArray("intelligenceSkills", id)}
+            skillInfo
+          />
         ) : (
           <SheetHelper>
             O modificador final de Inteligência não concede perícias adicionais.

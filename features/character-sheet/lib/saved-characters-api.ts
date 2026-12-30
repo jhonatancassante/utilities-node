@@ -1,4 +1,5 @@
 import requestAPI, {
+  type APIError,
   type CharacterDetail,
   type CharacterItem,
 } from "@/lib/client/api.ts";
@@ -35,4 +36,17 @@ export function deleteSavedCharacter(id: string) {
   return requestAPI<CharacterItem>(`${BASE_PATH}/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
+}
+
+// O texto do erro ao salvar ou abrir um personagem.
+export function describeCharacterError(error: unknown) {
+  const { message, action, statusCode } = error as APIError;
+
+  // 401: sessão vencida. 403: o navegador já apagou o cookie dela, e a API trata a
+  // pessoa como visitante, ou a conta perdeu a permissão.
+  if (statusCode === 401 || statusCode === 403) {
+    return "Sua sessão terminou ou sua conta perdeu a permissão. Entre de novo em outra aba e tente outra vez aqui.";
+  }
+
+  return [message, action].filter(Boolean).join(" ");
 }

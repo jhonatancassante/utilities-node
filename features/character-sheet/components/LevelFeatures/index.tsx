@@ -5,8 +5,6 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import type { LevelFeatureChoice } from "@/features/character-sheet/lib/rules/progression-validation.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
-import styles from "./index.module.css";
-
 type LevelFeaturesProps = {
   progression: CharacterProgressionState["progression"];
   characterLevel: number;
@@ -75,7 +73,7 @@ function LevelFeatures({ progression, characterLevel }: LevelFeaturesProps) {
   }
 
   return (
-    <div className={styles.features}>
+    <div className="grid gap-1 rounded-md bg-muted px-3 py-2.5 text-sm [&>span]:text-muted-foreground">
       <strong>Habilidades de classe adquiridas</strong>
       <span>
         {entry.features.length

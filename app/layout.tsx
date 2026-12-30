@@ -56,6 +56,13 @@ export default function RootLayout({
     <html lang="pt-BR" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Toda tela pergunta quem entrou: o pedido sai antes do JavaScript. */}
+        <link
+          rel="preload"
+          href="/api/v1/user"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
       </head>
       <body>
         <TooltipProvider>{children}</TooltipProvider>

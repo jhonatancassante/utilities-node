@@ -9,6 +9,7 @@ import {
   type ComponentProps,
 } from "react";
 import {
+  CircleCheckIcon,
   FileInput,
   FileOutput,
   FileText,
@@ -16,10 +17,17 @@ import {
   Pencil,
   Plus,
   Save,
+  ScrollTextIcon,
+  TriangleAlertIcon,
 } from "lucide-react";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ErrorAlert from "@/components/ErrorAlert";
+import PageHeader from "@/components/PageHeader";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import ActionsMenu, {
   type ActionItem,
 } from "@/features/character-sheet/components/ActionsMenu";
@@ -41,6 +49,7 @@ import {
 } from "@/features/character-sheet/lib/character-file.ts";
 import {
   createSavedCharacter,
+  describeCharacterError,
   fetchSavedCharacter,
   updateSavedCharacter,
 } from "@/features/character-sheet/lib/saved-characters-api.ts";
@@ -54,8 +63,6 @@ import { trackCharacterCreated } from "@/lib/client/usage.ts";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.ts";
 import useLocalDraft from "@/features/character-sheet/hooks/use-local-draft.ts";
 import useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.ts";
-
-import styles from "./index.module.css";
 
 // Espera a pessoa parar de mexer antes de gravar o rascunho.
 const DRAFT_SAVE_DELAY_IN_MILLISECONDS = 800;
@@ -79,6 +86,8 @@ type Confirmation = {
   run: () => void;
 };
 
+type LoadErrors = { title: string; messages: string[] };
+
 type ImportedProgression = CharacterState["progression"] & { id: number };
 
 function CharacterCreator() {
@@ -94,7 +103,7 @@ function CharacterCreator() {
   );
   // Ficha importada: alimenta a evolução (níveis e escolhas) na remontagem.
   const [imported, setImported] = useState<ImportedProgression | null>(null);
-  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [loadErrors, setLoadErrors] = useState<LoadErrors | null>(null);
   const [pdfStatus, setPdfStatus] = useState<
     CharacterPdfMode | "idle" | "error"
   >("idle");
@@ -234,7 +243,10 @@ function CharacterCreator() {
     const result = parseCharacterFile(await file.text());
 
     if (!result.ok) {
-      setImportErrors(result.errors);
+      setLoadErrors({
+        title: "Não foi possível importar a ficha",
+        messages: result.errors,
+      });
       return;
     }
 
@@ -249,7 +261,7 @@ function CharacterCreator() {
   // Carrega uma ficha já validada (importada, salva ou do rascunho local).
   function applySnapshot(snapshot: ImportedSnapshot, id: string | null) {
     const state = snapshotToState(snapshot);
-    setImportErrors([]);
+    setLoadErrors(null);
     setImported({
       id: (imported?.id ?? 0) + 1,
       levels: state.progression.levels,
@@ -332,14 +344,13 @@ function CharacterCreator() {
 
       setSaveState({
         status: "error",
-        message: [(error as APIError).message, (error as APIError).action]
-          .filter(Boolean)
-          .join(" "),
+        message: describeCharacterError(error),
       });
     }
   }
 
   async function openSaved(id: string) {
+    const title = "Não foi possível abrir o personagem";
     setOpeningId(id);
 
     try {
@@ -347,14 +358,14 @@ function CharacterCreator() {
       const result = validateSnapshot(record.content);
 
       if (!result.ok) {
-        setImportErrors(result.errors);
+        setLoadErrors({ title, messages: result.errors });
         return;
       }
 
       applySnapshot(result.snapshot, record.id);
       setSavedPanelOpen(false);
     } catch (error) {
-      setImportErrors([(error as Error).message]);
+      setLoadErrors({ title, messages: [describeCharacterError(error)] });
     } finally {
       setOpeningId(null);
     }
@@ -481,24 +492,25 @@ function CharacterCreator() {
   );
 
   return (
-    <main id="content" tabIndex={-1} className={styles.main}>
-      <header className={styles.header}>
-        <span className={styles.eyebrow}>
-          Tormenta20 · Edição Jogo do Ano v1.3
-        </span>
-        <h1>Criação de personagem</h1>
-        <p>
-          Monte seu personagem passo a passo: o sistema só avança quando a etapa
-          está completa e você pode voltar para refazer qualquer escolha.
-        </p>
-      </header>
+    <main
+      id="content"
+      tabIndex={-1}
+      className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-5 px-4 py-8 sm:px-6"
+    >
+      <PageHeader
+        icon={ScrollTextIcon}
+        tag="Tormenta20 · Edição Jogo do Ano v1.3"
+        title="Criação de personagem"
+        intro="Monte seu personagem passo a passo: o sistema só avança quando a etapa está completa e você pode voltar para refazer qualquer escolha."
+      />
 
       {!completed && (
-        <section className={styles.start}>
-          <Button onClick={handleStartCreation}>
+        <section className="mb-4 flex flex-wrap justify-center gap-3">
+          <Button size="lg" onClick={handleStartCreation}>
             {character.hasStarted ? "Continuar criação" : "Criar ficha"}
           </Button>
           <Button
+            size="lg"
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
           >
@@ -506,6 +518,7 @@ function CharacterCreator() {
           </Button>
           {saved.isLoggedIn && (
             <Button
+              size="lg"
               variant="outline"
               onClick={() => setSavedPanelOpen((open) => !open)}
               aria-expanded={savedPanelOpen}
@@ -517,17 +530,25 @@ function CharacterCreator() {
       )}
 
       {!completed && localDraft.stored && (
-        <section className={styles.notice} aria-label="Ficha neste navegador">
-          <p>
-            Há uma ficha em andamento guardada neste navegador:{" "}
-            <strong>{localDraft.stored.draft.name || "sem nome"}</strong>.
-          </p>
-          <div className={styles.actions}>
-            <Button onClick={handleRestoreLocalDraft}>Retomar</Button>
-            <Button variant="outline" onClick={handleDiscardLocalDraft}>
-              Descartar
-            </Button>
-          </div>
+        <section
+          className="mx-auto w-full max-w-215"
+          aria-label="Ficha neste navegador"
+        >
+          <Alert role="note" className="items-center sm:grid-cols-[1fr_auto]">
+            <AlertDescription className="text-foreground">
+              Há uma ficha em andamento guardada neste navegador:{" "}
+              <strong className="wrap-anywhere">
+                {localDraft.stored.draft.name || "sem nome"}
+              </strong>
+              .
+            </AlertDescription>
+            <div className="flex gap-2 max-sm:mt-2">
+              <Button onClick={handleRestoreLocalDraft}>Retomar</Button>
+              <Button variant="outline" onClick={handleDiscardLocalDraft}>
+                Descartar
+              </Button>
+            </div>
+          </Alert>
         </section>
       )}
 
@@ -565,28 +586,35 @@ function CharacterCreator() {
         tabIndex={-1}
       />
 
-      {importErrors.length > 0 && (
-        <section className={styles.importErrors} role="alert">
-          <h2>Não foi possível importar a ficha</h2>
-          <ul>
-            {importErrors.slice(0, 10).map((error, index) => (
-              <li key={index}>{error}</li>
-            ))}
-          </ul>
-        </section>
+      {loadErrors && (
+        <Alert
+          variant="destructive"
+          className={completed ? "" : "mx-auto max-w-215"}
+        >
+          <TriangleAlertIcon />
+          <AlertTitle>{loadErrors.title}</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc pl-5">
+              {loadErrors.messages.slice(0, 10).map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
       )}
 
       {completed && (
-        <section className={styles.sheet}>
-          <div
-            className={styles.toolbar}
+        <section className="flex flex-col gap-4">
+          {/* Abaixo de 1280 px os oito botões não cabem numa linha. */}
+          <Card
+            className="flex-row flex-wrap items-center gap-2 p-3 max-[1281px]:hidden"
             role="toolbar"
             aria-label="Ações da ficha"
           >
             {actionItems.map((item, index) => (
               <Fragment key={item.id}>
                 {index > 0 && actionItems[index - 1]!.group !== item.group && (
-                  <span className={styles.toolbarDivider} aria-hidden="true" />
+                  <Separator orientation="vertical" className="mx-1" />
                 )}
                 <Button
                   variant={item.variant}
@@ -599,11 +627,11 @@ function CharacterCreator() {
                 </Button>
               </Fragment>
             ))}
-          </div>
+          </Card>
           {/* Em telas estreitas a barra vira "Nova" à esquerda e o menu (com
               Salvar e as demais ações) à direita. */}
-          <div
-            className={styles.compactActions}
+          <Card
+            className="flex-row items-center justify-between gap-2 overflow-visible p-3 min-[1281px]:hidden"
             role="toolbar"
             aria-label="Ações da ficha"
           >
@@ -618,49 +646,54 @@ function CharacterCreator() {
             <ActionsMenu
               items={actionItems.filter((item) => item.id !== "new")}
             />
-          </div>
+          </Card>
           {saveState.status === "saved" && (
-            <p className={styles.saveMessage} role="status">
+            <p className="text-sm text-success" role="status">
               &quot;{saveState.name}&quot; foi salvo na sua conta.
             </p>
           )}
           {saveState.status === "error" && (
-            <p className={styles.pdfError} role="alert">
-              {saveState.message}
-            </p>
+            <ErrorAlert>{saveState.message}</ErrorAlert>
           )}
           {pdfStatus === "error" && (
-            <p className={styles.pdfError} role="alert">
+            <ErrorAlert>
               Não foi possível gerar o PDF. Tente novamente ou exporte o JSON.
-            </p>
+            </ErrorAlert>
           )}
           <CharacterSheet
             character={character}
             onLevelUp={() => requestLevelUp(1)}
             onPartnersChange={(next) => actions.set("partners", next)}
           />
-          <section
-            className={characterValid ? styles.success : styles.errors}
-            aria-live="polite"
+          <Alert
+            role="status"
+            variant={characterValid ? "default" : "destructive"}
           >
-            <h2>
+            {characterValid ? (
+              <CircleCheckIcon className="text-success" />
+            ) : (
+              <TriangleAlertIcon />
+            )}
+            <AlertTitle>
               {characterValid
                 ? "Ficha consistente"
                 : "Há escolhas que precisam de atenção"}
-            </h2>
-            {characterValid ? (
-              <p>
-                A ficha de {draft.name} está consistente com as regras de
-                criação verificadas.
-              </p>
-            ) : (
-              <ul>
-                {pendingErrors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            )}
-          </section>
+            </AlertTitle>
+            <AlertDescription>
+              {characterValid ? (
+                <>
+                  A ficha de {draft.name} está consistente com as regras de
+                  criação verificadas.
+                </>
+              ) : (
+                <ul className="list-disc pl-5">
+                  {pendingErrors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              )}
+            </AlertDescription>
+          </Alert>
         </section>
       )}
 

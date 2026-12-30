@@ -1,17 +1,25 @@
 "use client";
 
 import { Fragment, useId, useState, type ReactNode } from "react";
+import { LockIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { cn } from "cn";
 
 import CheckboxField from "@/components/CheckboxField";
-import FieldError from "@/components/FieldError";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { FieldError } from "@/components/ui/field";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemTitle,
+} from "@/components/ui/item";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.ts";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import PowerInfoModal from "@/features/character-sheet/components/PowerInfoModal";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
-
-import styles from "./index.module.css";
 
 type ToggleOption = {
   id: string;
@@ -85,40 +93,51 @@ function ToggleList({
   }, new Map<string, number>());
   const limitReached = selected.length >= maxSelection;
 
-  // O motivo fica fora da opção apagada, para manter o contraste do texto.
-  const withReason = (
-    option: ToggleOption,
-    reason: string,
-    content: ReactNode,
-  ) => (
-    <div className={styles.option} key={option.id}>
-      {content}
-      {reason && (
-        <small
-          className={
-            styles.reason +
-            (option.missingRequirements?.length
-              ? " " + styles.missingRequirements
-              : "")
-          }
-          id={`${listId}-${option.id}`}
-        >
-          {reason}
-        </small>
-      )}
-    </div>
-  );
+  const renderReason = (option: ToggleOption, reason: string) =>
+    reason && (
+      <span
+        className="flex items-start gap-1.5 font-medium text-foreground"
+        id={`${listId}-${option.id}`}
+      >
+        <LockIcon className="mt-0.5 size-3 shrink-0" />
+        {reason}
+      </span>
+    );
+  // O "?" fica fora do cartão: dentro dele, o clique mudaria a opção.
+  const withInfo = (option: ToggleOption, field: ReactNode, key?: number) =>
+    skillInfo || powerInfo ? (
+      <div
+        className="flex min-w-0 gap-1 *:last:self-center"
+        key={key ?? option.id}
+      >
+        {field}
+        <SkillInfoButton
+          label={option.name}
+          verb={powerInfo ? "Ver descrição de" : "Ver usos de"}
+          onClick={() => setInfoSkillId(option.id)}
+        />
+      </div>
+    ) : (
+      <Fragment key={key ?? option.id}>{field}</Fragment>
+    );
 
   return (
     <>
       <div
-        className={styles.optionGrid}
+        className="grid gap-2 sm:grid-cols-2"
         role="group"
         aria-label={name}
         aria-describedby={error ? errorId : undefined}
       >
-        {limitReached && (
-          <p className={styles.limit} id={limitId}>
+        {/* O lugar fica reservado: ao aparecer, o aviso não empurra as opções. */}
+        {maxSelection < Infinity && (
+          <p
+            className={cn(
+              "text-sm text-muted-foreground sm:col-span-full",
+              !limitReached && "invisible",
+            )}
+            id={limitId}
+          >
             Você já fez todas as escolhas. Desmarque uma para trocar.
           </p>
         )}
@@ -151,40 +170,51 @@ function ToggleList({
               : undefined;
 
           if (option.repeatable) {
-            return withReason(
-              option,
-              reason,
-              <div
-                className={
-                  styles.repeatableOption +
-                  (isSelected ? " " + styles.switchSelected : "") +
-                  (disabled ? " " + styles.disabled : "")
-                }
+            return (
+              <Item
+                key={option.id}
+                size="xs"
+                variant="outline"
+                className={isSelected ? "border-primary/30 bg-primary/5" : ""}
               >
-                <span>{option.name}</span>
-                <div className={styles.repeatableControls}>
-                  <button
-                    type="button"
-                    className={styles.repeatableButton}
+                <ItemContent>
+                  <ItemTitle className="line-clamp-none">
+                    {option.name}
+                  </ItemTitle>
+                  <span className="text-xs">
+                    {renderReason(option, reason)}
+                  </span>
+                </ItemContent>
+                <ItemActions>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    focusableWhenDisabled
                     disabled={!isSelected}
                     onClick={() => onToggle(option.id, "remove")}
                     aria-label={"Remover uma escolha de " + option.name}
                   >
-                    −
-                  </button>
-                  <strong aria-live="polite">{selectedCount}</strong>
-                  <button
-                    type="button"
-                    className={styles.repeatableButton}
+                    <MinusIcon />
+                  </Button>
+                  <strong
+                    className="min-w-4 text-center tabular-nums"
+                    aria-live="polite"
+                  >
+                    {selectedCount}
+                  </strong>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    focusableWhenDisabled
                     disabled={cannotAdd}
                     onClick={() => onToggle(option.id, "add")}
                     aria-label={"Adicionar uma escolha de " + option.name}
                     aria-describedby={describedBy}
                   >
-                    +
-                  </button>
-                </div>
-              </div>,
+                    <PlusIcon />
+                  </Button>
+                </ItemActions>
+              </Item>
             );
           }
 
@@ -192,29 +222,25 @@ function ToggleList({
             const fieldFor = (
               checked: boolean,
               onChange: () => void,
-              key: string | number,
-              blocked = false,
-            ) => (
-              <div className={styles.withInfo} key={key}>
+              key?: number,
+              description?: ReactNode,
+            ) =>
+              withInfo(
+                option,
                 <CheckboxField
                   checked={checked}
                   disabled={
                     !checked && (blocked || limitReached || unavailable)
                   }
                   onChange={onChange}
+                  description={description}
                   aria-label={option.name}
-                  aria-describedby={describedBy}
+                  aria-describedby={checked ? undefined : describedBy}
                 >
                   {option.name}
-                </CheckboxField>
-                {skillInfo && (
-                  <SkillInfoButton
-                    label={option.name}
-                    onClick={() => setInfoSkillId(option.id)}
-                  />
-                )}
-              </div>
-            );
+                </CheckboxField>,
+                key,
+              );
             const allChosen = Array.from(
               { length: selectedCount },
               (_, index) => craft.values[index],
@@ -223,53 +249,41 @@ function ToggleList({
             return (
               <Fragment key={option.id}>
                 {Array.from({ length: selectedCount }, (_, index) => (
-                  <div className={styles.craftEntry} key={index}>
+                  <div className="flex flex-col gap-2" key={index}>
                     {fieldFor(true, () => craft.onRemove(index), index)}
                     {craft.renderPicker(index)}
                   </div>
                 ))}
                 {(selectedCount === 0 || (craft.multiple && allChosen)) &&
-                  withReason(
-                    option,
-                    reason,
-                    fieldFor(false, craft.onAdd, "add", limitReached),
+                  fieldFor(
+                    false,
+                    craft.onAdd,
+                    undefined,
+                    renderReason(option, reason),
                   )}
               </Fragment>
             );
           }
 
-          const field = (
+          return withInfo(
+            option,
             <CheckboxField
               checked={isSelected}
               disabled={disabled}
               onChange={() => onToggle(option.id)}
+              description={renderReason(option, reason)}
               aria-label={option.name}
               aria-describedby={describedBy}
             >
               {option.name}
               {powerInfo && <SourceBadge source={option.source} />}
-            </CheckboxField>
-          );
-
-          if (!skillInfo && !powerInfo) {
-            return withReason(option, reason, field);
-          }
-
-          return withReason(
-            option,
-            reason,
-            <div className={styles.withInfo}>
-              {field}
-              <SkillInfoButton
-                label={option.name}
-                verb={powerInfo ? "Ver descrição de" : "Ver usos de"}
-                onClick={() => setInfoSkillId(option.id)}
-              />
-            </div>,
+            </CheckboxField>,
           );
         })}
         {visibleOptions.length === 0 && (
-          <p className={styles.muted}>Não há opções disponíveis.</p>
+          <Empty className="p-6 sm:col-span-full">
+            <EmptyDescription>Não há opções disponíveis.</EmptyDescription>
+          </Empty>
         )}
         {infoSkillId && powerInfo && (
           <PowerInfoModal

@@ -156,14 +156,16 @@ function PdfSplitter() {
         )}
       </form>
 
-      <WarningList
-        title={
-          warnings.length === 1
-            ? "1 arquivo tem menos páginas que o intervalo pedido:"
-            : `${warnings.length} arquivos têm menos páginas que o intervalo pedido:`
-        }
-        items={warnings}
-      />
+      <div className="mt-5 empty:hidden">
+        <WarningList
+          title={
+            warnings.length === 1
+              ? "1 arquivo tem menos páginas que o intervalo pedido:"
+              : `${warnings.length} arquivos têm menos páginas que o intervalo pedido:`
+          }
+          items={warnings}
+        />
+      </div>
     </div>
   );
 }

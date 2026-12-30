@@ -1,3 +1,9 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
@@ -25,9 +31,9 @@ function MinorGodFields({
     <>
       <CheckboxField
         checked={status > 0}
-        onChange={(event) => {
-          actions.set("divineStatus", event.target.checked ? 1 : 0);
-          if (event.target.checked) {
+        onChange={(checked) => {
+          actions.set("divineStatus", checked ? 1 : 0);
+          if (checked) {
             actions.set("deityId", "");
             actions.set("deityPowers", []);
           }
@@ -57,27 +63,31 @@ function MinorGodFields({
             A ascensão e o aumento de status vêm de buscas (duas recompensas) e
             o mestre decide quando acontecem.
           </SheetHelper>
-          <details>
-            <summary>
-              Desafios divinos (1d10 + status, a cada tempo entre aventuras)
-            </summary>
-            <ul>
-              {divineChallenges.map((challenge) => (
-                <li key={challenge.id}>
-                  <strong>
-                    {challenge.minimum}
-                    {challenge.maximum === Infinity
-                      ? "+"
-                      : challenge.maximum !== challenge.minimum
-                        ? ` a ${challenge.maximum}`
-                        : ""}
-                    . {challenge.name}.
-                  </strong>{" "}
-                  {challenge.description}
-                </li>
-              ))}
-            </ul>
-          </details>
+          <Accordion>
+            <AccordionItem value="challenges">
+              <AccordionTrigger className="py-1">
+                Desafios divinos (1d10 + status, a cada tempo entre aventuras)
+              </AccordionTrigger>
+              <AccordionContent className="pt-2 pb-0">
+                <ul className="list-disc space-y-1.5 pl-5 text-muted-foreground">
+                  {divineChallenges.map((challenge) => (
+                    <li key={challenge.id}>
+                      <strong>
+                        {challenge.minimum}
+                        {challenge.maximum === Infinity
+                          ? "+"
+                          : challenge.maximum !== challenge.minimum
+                            ? ` a ${challenge.maximum}`
+                            : ""}
+                        . {challenge.name}.
+                      </strong>{" "}
+                      {challenge.description}
+                    </li>
+                  ))}
+                </ul>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </>
       )}
     </>

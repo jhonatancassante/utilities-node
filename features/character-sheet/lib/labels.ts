@@ -247,3 +247,10 @@ export function getPowerName(id: string) {
 export function getDistinctionName(id: string) {
   return distinctions[id]?.name ?? id;
 }
+
+// Títulos dos grupos de poderes gerais nas listas de escolha.
+export const POWER_CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  combat: "Poderes de combate",
+  destiny: "Poderes de destino",
+  magic: "Poderes de magia",
+};

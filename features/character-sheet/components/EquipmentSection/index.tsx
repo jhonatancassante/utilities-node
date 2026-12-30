@@ -121,7 +121,7 @@ function EquipmentSection({
           />
         )}
         {characterLevel === 1 && initialMoney === null && (
-          <SheetHelper spaced>
+          <SheetHelper>
             Ao retornar ao 1º nível, o saldo é zerado para uma nova rolagem de
             4d6.
           </SheetHelper>

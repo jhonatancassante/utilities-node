@@ -1,30 +1,30 @@
-import styles from "./index.module.css";
+import { CircleHelp } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 
 type SkillInfoButtonProps = {
   label: string;
-  onClick: React.MouseEventHandler<HTMLButtonElement>;
-  inline?: boolean;
+  onClick: () => void;
   verb?: string;
 };
 
-// Botão "?" que abre a consulta de usos de uma perícia. Fica dentro do campo,
-// alinhado à direita, e nunca alterna a opção em que está.
+// Botão "?" ao lado de uma opção: abre a consulta dela e nunca a escolhe. Sem `Hint`: o
+// nome já está ao lado, e centenas de dicas deixavam a lista lenta.
 function SkillInfoButton({
   label,
   onClick,
-  inline = false,
   verb = "Ver usos de",
 }: SkillInfoButtonProps) {
   return (
-    <button
-      type="button"
-      className={inline ? styles.inline : styles.floating}
-      onClick={onClick}
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      className="text-muted-foreground pointer-coarse:size-11"
       aria-label={`${verb} ${label}`}
-      title={`${verb} ${label}`}
+      onClick={onClick}
     >
-      ?
-    </button>
+      <CircleHelp />
+    </Button>
   );
 }
 

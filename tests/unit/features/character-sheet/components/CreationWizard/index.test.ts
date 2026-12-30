@@ -1,8 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import CreationWizard from "@/features/character-sheet/components/CreationWizard";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.ts";
+import "../dialog-mock.ts";
+
+const { default: CreationWizard } =
+  await import("@/features/character-sheet/components/CreationWizard");
 
 describe("features/character-sheet/components/CreationWizard/index.tsx", () => {
   describe("CreationWizard", () => {
@@ -34,6 +37,24 @@ describe("features/character-sheet/components/CreationWizard/index.tsx", () => {
       expect(renderToStaticMarkup(createElement(Page))).toContain(
         "É a montaria sagrada do paladino",
       );
+    });
+
+    test("Editando com pendência na 1ª etapa, a etapa travada não aparece como concluída", () => {
+      function Page() {
+        return createElement(CreationWizard, {
+          character: useCharacterDraft(),
+          initialStepId: "basics",
+          editing: true,
+          onStartLevelChange: () => {},
+          onCancel: () => {},
+          onFinish: () => {},
+        });
+      }
+
+      const html = renderToStaticMarkup(createElement(Page));
+
+      expect(html).toContain('aria-label="Etapa 2: Atributos"');
+      expect(html).not.toContain("(concluída)");
     });
   });
 });

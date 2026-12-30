@@ -1,16 +1,44 @@
 "use client";
 
 import {
-  useEffect,
+  memo,
+  useCallback,
+  useDeferredValue,
   useId,
   useMemo,
-  useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  LockIcon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
 
-import FieldError from "@/components/FieldError";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import ChoiceGuideModal from "@/features/character-sheet/components/ChoiceGuideModal";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
@@ -19,8 +47,6 @@ import type { ChoiceGuide } from "@/features/character-sheet/lib/choice-guide.ts
 import { chooseOnEnter } from "@/features/character-sheet/lib/option-search.ts";
 import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
-import styles from "./index.module.css";
-
 const SEARCH_THRESHOLD = 6;
 
 export type PowerListOption = {
@@ -28,6 +54,8 @@ export type PowerListOption = {
   name: string;
   source?: string;
   description?: string;
+  // Título sob o qual a opção aparece na lista (círculo da magia, tipo do poder).
+  group?: string;
   guide?: ChoiceGuide;
   disabled?: boolean;
   missingRequirements?: string[];
@@ -37,7 +65,6 @@ export type PowerListOption = {
 type PowerChoiceListProps = {
   // Sem `label`, mostra só a lista, sem a moldura do campo.
   label?: ReactNode;
-  compact?: boolean;
   name: string;
   options: readonly PowerListOption[];
   selected?: string;
@@ -76,11 +103,158 @@ export function filterOptions<Option extends { name: string }>(
   );
 }
 
-// Opções com `guide` (ver `lib/choice-guide.ts`) mostram um resumo na lista e um
-// "?" que abre o guia completo, para comparar antes de escolher.
+// Um cartão da lista. É o que as setas do teclado percorrem.
+function OptionButton({
+  marked,
+  disabled = false,
+  onClick,
+  state,
+  children,
+}: {
+  marked: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  state: Record<string, string | boolean>;
+  children: ReactNode;
+}) {
+  return (
+    <Item
+      size="sm"
+      variant="outline"
+      className="min-w-0 flex-1 flex-nowrap text-left hover:bg-muted disabled:cursor-not-allowed disabled:bg-muted/50 disabled:text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/5 aria-selected:border-primary aria-selected:bg-primary/5"
+      render={
+        <button
+          type="button"
+          data-option=""
+          disabled={disabled}
+          onClick={onClick}
+          {...state}
+        />
+      }
+    >
+      {children}
+      {marked && <CheckIcon className="size-4 shrink-0 text-primary" />}
+    </Item>
+  );
+}
+
+const optionState = (
+  hasGuide: boolean,
+  isSelected: boolean,
+): Record<string, string | boolean> =>
+  hasGuide
+    ? { "aria-pressed": isSelected }
+    : { role: "option", "aria-selected": isSelected };
+
+// `memo`: abrir, fechar e digitar não redesenham as centenas de opções do catálogo.
+const OptionRow = memo(function OptionRow({
+  option,
+  isSelected,
+  blocked,
+  hasGuide,
+  onChoose,
+  onOpenGuide,
+}: {
+  option: PowerListOption;
+  isSelected: boolean;
+  blocked: boolean;
+  hasGuide: boolean;
+  onChoose: (id: string) => void;
+  onOpenGuide: (option: PowerListOption) => void;
+}) {
+  const missing = option.missingRequirements || [];
+  const description = option.description || option.guide?.description;
+  const reasons = [
+    option.unavailableReason,
+    missing.length > 0 && `Pré-requisitos: ${missing.join(", ")}.`,
+  ].filter(Boolean);
+
+  return (
+    <div className="flex items-center gap-1">
+      <OptionButton
+        marked={isSelected}
+        state={optionState(hasGuide, isSelected)}
+        disabled={blocked}
+        onClick={() => onChoose(option.id)}
+      >
+        <ItemContent>
+          <ItemTitle className="line-clamp-none">
+            <span>
+              {option.name}
+              <SourceBadge source={option.source} />
+            </span>
+          </ItemTitle>
+          {option.guide?.summary && (
+            <span className="text-xs">{option.guide.summary}</span>
+          )}
+          {description && (
+            <ItemDescription className="text-xs">{description}</ItemDescription>
+          )}
+          {reasons.map((reason) => (
+            <span
+              className="flex items-start gap-1.5 text-xs font-medium text-foreground"
+              key={reason as string}
+            >
+              <LockIcon className="mt-0.5 size-3 shrink-0" />
+              {reason}
+            </span>
+          ))}
+        </ItemContent>
+      </OptionButton>
+      {option.guide && (
+        <SkillInfoButton
+          label={option.name}
+          verb="Ver detalhes de"
+          onClick={() => onOpenGuide(option)}
+        />
+      )}
+    </div>
+  );
+});
+
+const FIRST_ROWS = 30;
+
+// As linhas da lista, com o título de cada grupo. Abre com as que cabem na tela e põe as
+// outras logo depois: montar as centenas do catálogo de uma vez atrasava a abertura.
+function OptionRows({
+  options,
+  hasGroups,
+  renderRow,
+}: {
+  options: readonly PowerListOption[];
+  hasGroups: boolean;
+  renderRow: (option: PowerListOption) => ReactNode;
+}) {
+  const showAll = useDeferredValue(true, false);
+  const shown = showAll ? options : options.slice(0, FIRST_ROWS);
+  const groups = [...new Set(shown.map(({ group }) => group))];
+
+  return groups.map((group) => {
+    const items = shown.filter((option) => option.group === group);
+
+    return group && hasGroups ? (
+      <div
+        className="flex flex-col gap-2"
+        key={group}
+        role="group"
+        aria-label={group}
+      >
+        <p className="px-1 pt-2 text-xs font-medium text-muted-foreground">
+          {group} ({options.filter((option) => option.group === group).length})
+        </p>
+        {items.map(renderRow)}
+      </div>
+    ) : (
+      items.map(renderRow)
+    );
+  });
+}
+
+// Escolha de uma opção numa lista com pesquisa. As que têm `guide` (ver
+// `lib/choice-guide.ts`) mostram um resumo e um "?" que abre o guia completo, para
+// comparar antes de escolher.
 function PowerChoiceList({
   label,
-  compact = false,
   name,
   options: allOptions,
   selected,
@@ -95,27 +269,28 @@ function PowerChoiceList({
   searchPlaceholder = "Buscar...",
 }: PowerChoiceListProps) {
   const { enabledSources } = useSourceFilter();
-  // Livros desligados saem da lista, mas a opção já escolhida permanece.
+  // Livros desligados saem da lista, mas a opção já escolhida permanece. Os grupos
+  // vêm em ordem, para o Enter da busca escolher a primeira que aparece.
   const options = useMemo(
-    () => filterBySource(allOptions, enabledSources, [selected as string]),
+    () =>
+      [
+        ...filterBySource(allOptions, enabledSources, [selected as string]),
+      ].sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "", "pt-BR")),
     [allOptions, enabledSources, selected],
   );
   const triggerId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // A altura da lista antes da busca: sem ela, a lista encolheria e mudaria de lugar.
+  const [searchHeight, setSearchHeight] = useState<number | null>(null);
   const [guideOption, setGuideOption] = useState<PowerListOption | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  // Um grupo só não precisa de título.
+  const hasGroups = new Set(options.map(({ group }) => group)).size > 1;
   const searchable = allowCustom || options.length >= SEARCH_THRESHOLD;
   const visibleOptions = searchable ? filterOptions(options, query) : options;
   // O "?" não pode ficar dentro de um listbox (ARIA): com guia, a lista vira um
   // grupo de botões.
   const hasGuide = options.some((option) => option.guide);
-  const optionState = (isSelected: boolean) =>
-    hasGuide
-      ? { "aria-pressed": isSelected }
-      : { role: "option", "aria-selected": isSelected };
   const selectedOption: PowerListOption | undefined =
     options.find((option) => option.id === selected) ||
     (allowCustom && selected ? { id: selected, name: selected } : undefined);
@@ -136,13 +311,13 @@ function PowerChoiceList({
     );
   }
 
-  // Fecha a lista e devolve o foco ao botão, para o foco não se perder
-  // quando as opções saem da tela.
-  function close() {
-    setOpen(false);
-    setQuery("");
-    triggerRef.current?.focus();
-  }
+  const choose = useCallback(
+    (id: string) => {
+      onChange(id);
+      setOpen(false);
+    },
+    [onChange],
+  );
 
   // Enter na busca cria o valor digitado (quando a lista aceita valores
   // próprios) ou escolhe a primeira opção; sem texto, só fecha.
@@ -163,11 +338,9 @@ function PowerChoiceList({
     });
 
     if (chosen) {
-      onChange(chosen);
-    }
-
-    if (chosen || !customName) {
-      close();
+      choose(chosen);
+    } else if (!customName) {
+      setOpen(false);
     }
   }
 
@@ -179,7 +352,7 @@ function PowerChoiceList({
 
     const items = [
       ...event.currentTarget.querySelectorAll<HTMLElement>(
-        `input, .${styles.powerChoiceOption}:not([disabled])`,
+        "input, [data-option]:not(:disabled)",
       ),
     ];
     // O foco está dentro da lista: quem trata a tecla é ela.
@@ -196,235 +369,186 @@ function PowerChoiceList({
     items[(next + items.length) % items.length]?.focus();
   }
 
-  // Ao abrir, rola a tela o mínimo necessário para a lista aparecer por
-  // inteiro, em vez de ficar escondida abaixo da dobra.
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const reduceMotion = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    menuRef.current?.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-  }, [open]);
-
-  // Com o guia aberto por cima, o clique e o Escape são dele, não da lista.
-  useEffect(() => {
-    if (!open || guideOption) {
-      return undefined;
-    }
-
-    function handlePointerDown(event: MouseEvent) {
-      // O fundo do guia, clicado para fechá-lo, já saiu da tela: não conta como
-      // clique fora da lista.
-      if (
-        (event.target as Node).isConnected &&
-        rootRef.current &&
-        !rootRef.current.contains(event.target as Node)
-      ) {
-        setOpen(false);
-        setQuery("");
+  const guide = guideOption && (
+    <ChoiceGuideModal
+      // Só opções com guia têm o botão que as põe aqui.
+      option={guideOption as PowerListOption & { guide: ChoiceGuide }}
+      onClose={() => setGuideOption(null)}
+      onChoose={
+        guideOption.id === selected || readOnly || isBlocked(guideOption)
+          ? undefined
+          : () => {
+              setGuideOption(null);
+              choose(guideOption.id);
+            }
       }
-    }
+    />
+  );
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-      }
-    }
+  const renderRow = (option: PowerListOption) => (
+    <OptionRow
+      key={option.id}
+      option={option}
+      isSelected={selected === option.id}
+      blocked={isBlocked(option)}
+      hasGuide={hasGuide}
+      onChoose={choose}
+      onOpenGuide={setGuideOption}
+    />
+  );
 
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, guideOption]);
+  return (
+    <Field className="gap-2" data-invalid={Boolean(error)}>
+      {label && <FieldLabel htmlFor={triggerId}>{label}</FieldLabel>}
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
 
-  const dropdown = (
-    <div className={styles.powerChoiceDropdown} ref={rootRef}>
-      <button
-        ref={triggerRef}
-        id={triggerId}
-        type="button"
-        className={styles.powerChoiceTrigger}
-        aria-haspopup={hasGuide ? undefined : "listbox"}
-        aria-expanded={open}
-        aria-describedby={error ? errorId : undefined}
-        aria-label={name}
-        aria-labelledby={`${triggerId} ${triggerId}-value`}
-        disabled={readOnly || (disabled && !selected)}
-        onClick={() => (open ? close() : setOpen(true))}
+          if (next) {
+            setQuery("");
+            setSearchHeight(null);
+          }
+        }}
       >
-        <span id={`${triggerId}-value`}>
-          {selectedOption?.name || emptyLabel}
-          {selectedOption && <SourceBadge source={selectedOption.source} />}
-        </span>
-        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-      </button>
-      {open && (
-        <div
-          ref={menuRef}
-          className={styles.powerChoiceMenu}
-          role={hasGuide ? "group" : "listbox"}
+        <PopoverTrigger
+          id={triggerId}
+          disabled={readOnly || (disabled && !selected)}
+          render={
+            <Button
+              variant="outline"
+              className="h-auto min-h-9 justify-between gap-2 bg-transparent py-1.5 text-left font-normal whitespace-normal"
+              aria-haspopup={hasGuide ? "dialog" : "listbox"}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+              aria-label={name}
+              aria-labelledby={`${triggerId} ${triggerId}-value`}
+            />
+          }
+        >
+          <span
+            id={`${triggerId}-value`}
+            className={selectedOption ? "" : "text-muted-foreground"}
+          >
+            {selectedOption?.name || emptyLabel}
+            {selectedOption && <SourceBadge source={selectedOption.source} />}
+          </span>
+          <ChevronDownIcon className="text-muted-foreground" />
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
           aria-label={name}
+          className="max-h-[min(--spacing(112),var(--available-height))] w-(--anchor-width) max-w-(--available-width) min-w-72 gap-0 p-0"
+          style={{
+            minHeight:
+              searchHeight === null
+                ? undefined
+                : `min(${searchHeight}px, var(--available-height))`,
+          }}
           onKeyDown={handleMenuKeyDown}
         >
           {searchable && (
-            <input
-              type="search"
-              className={styles.powerChoiceSearch}
-              placeholder={searchPlaceholder}
-              aria-label={`Buscar em ${name}`}
-              value={query}
-              autoFocus
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={handleSearchKeyDown}
-            />
-          )}
-          {allowEmpty && (
-            <button
-              type="button"
-              className={styles.powerChoiceOption}
-              {...optionState(!selected)}
-              onClick={() => {
-                onChange("");
-                close();
-              }}
-            >
-              {emptyLabel}
-            </button>
-          )}
-          {visibleOptions.map((option) => {
-            const missing = option.missingRequirements || [];
-            const description = option.description || option.guide?.description;
-
-            return (
-              <div className={styles.optionRow} key={option.id}>
-                <button
-                  type="button"
-                  className={styles.powerChoiceOption}
-                  {...optionState(selected === option.id)}
-                  disabled={isBlocked(option)}
-                  onClick={() => {
-                    onChange(option.id);
-                    close();
+            <div className="border-b p-2">
+              <InputGroup>
+                <InputGroupAddon>
+                  <SearchIcon />
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="search"
+                  className="[&::-webkit-search-cancel-button]:hidden"
+                  placeholder={searchPlaceholder}
+                  aria-label={`Buscar em ${name}`}
+                  autoComplete="off"
+                  value={query}
+                  onChange={(event) => {
+                    const popup = event.target.closest<HTMLElement>(
+                      "[data-slot=popover-content]",
+                    );
+                    setSearchHeight(
+                      (current) => current ?? popup?.offsetHeight ?? null,
+                    );
+                    setQuery(event.target.value);
                   }}
-                >
-                  <span className={styles.optionDetails}>
-                    <span>
-                      {option.name}
-                      <SourceBadge source={option.source} />
-                    </span>
-                    {option.guide?.summary && (
-                      <small className={styles.optionSummary}>
-                        {option.guide.summary}
-                      </small>
-                    )}
-                    {description && (
-                      <small className={styles.optionDescription}>
-                        {description}
-                      </small>
-                    )}
-                    {option.unavailableReason && (
-                      <small className={styles.missingRequirements}>
-                        {option.unavailableReason}
-                      </small>
-                    )}
-                    {missing.length > 0 && (
-                      <small className={styles.missingRequirements}>
-                        Pré-requisitos: {missing.join(", ")}.
-                      </small>
-                    )}
-                  </span>
-                </button>
-                {option.guide && (
-                  <SkillInfoButton
-                    inline
-                    label={option.name}
-                    verb="Ver detalhes de"
-                    onClick={() => setGuideOption(option)}
-                  />
+                  onKeyDown={handleSearchKeyDown}
+                />
+                {query && (
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      aria-label="Limpar pesquisa"
+                      onClick={(event) => {
+                        setQuery("");
+                        event.currentTarget
+                          .closest("[data-slot=input-group]")
+                          ?.querySelector("input")
+                          ?.focus();
+                      }}
+                    >
+                      <XIcon />
+                    </InputGroupButton>
+                  </InputGroupAddon>
                 )}
-              </div>
-            );
-          })}
-          {canCreate && (
-            <button
-              type="button"
-              className={styles.powerChoiceOption}
-              {...optionState(false)}
-              onClick={() => {
-                onChange(customName);
-                close();
-              }}
-            >
-              Criar “{customName}”
-            </button>
+              </InputGroup>
+            </div>
           )}
-          {searchable && !canCreate && visibleOptions.length === 0 && (
-            <p className={styles.noResults}>Nenhum resultado.</p>
-          )}
-        </div>
+          <div
+            className="flex min-h-0 flex-col gap-2 overflow-y-auto p-2"
+            role={hasGuide ? "group" : "listbox"}
+            aria-label={name}
+            // Um segundo clique, com a lista já se fechando, trocaria a escolha.
+            onClickCapture={(event) => !open && event.stopPropagation()}
+          >
+            {allowEmpty && (
+              <OptionButton
+                marked={!selected}
+                state={optionState(hasGuide, !selected)}
+                onClick={() => choose("")}
+              >
+                <span className="flex-1">{emptyLabel}</span>
+              </OptionButton>
+            )}
+            <OptionRows
+              options={visibleOptions}
+              hasGroups={hasGroups}
+              renderRow={renderRow}
+            />
+            {canCreate && (
+              <OptionButton
+                marked={false}
+                state={optionState(hasGuide, false)}
+                onClick={() => choose(customName)}
+              >
+                <PlusIcon className="size-4 shrink-0" />
+                <span className="flex-1">Criar “{customName}”</span>
+              </OptionButton>
+            )}
+            {!canCreate && visibleOptions.length === 0 && (
+              <Empty className="p-6">
+                <EmptyDescription>
+                  {query ? "Nenhum resultado." : "Não há opções disponíveis."}
+                </EmptyDescription>
+              </Empty>
+            )}
+          </div>
+          {/* Dentro da lista, para fechar o guia não fechar a lista junto. */}
+          {open && guide}
+        </PopoverContent>
+      </Popover>
+      {!open && guide}
+      {selectedOption?.guide && (
+        <p className="text-sm text-muted-foreground">
+          {selectedOption.guide.description}{" "}
+          <Button
+            variant="link"
+            className="inline h-auto min-h-0 p-0 text-left whitespace-normal underline"
+            onClick={() => setGuideOption(selectedOption)}
+          >
+            Ver detalhes de {selectedOption.name}
+          </Button>
+        </p>
       )}
-      {guideOption && (
-        <ChoiceGuideModal
-          // Só opções com guia têm o botão que as põe aqui.
-          option={guideOption as PowerListOption & { guide: ChoiceGuide }}
-          onClose={() => setGuideOption(null)}
-          onChoose={
-            guideOption.id === selected || readOnly || isBlocked(guideOption)
-              ? undefined
-              : () => {
-                  onChange(guideOption.id);
-                  setGuideOption(null);
-                  close();
-                }
-          }
-        />
-      )}
-    </div>
-  );
-
-  const selectedGuide = selectedOption?.guide && (
-    <p className={styles.selectedGuide}>
-      {selectedOption.guide.description}{" "}
-      <button type="button" onClick={() => setGuideOption(selectedOption)}>
-        Ver detalhes de {selectedOption.name}
-      </button>
-    </p>
-  );
-
-  const errorMessage = error ? (
-    <FieldError id={errorId}>{error}</FieldError>
-  ) : null;
-
-  if (!label) {
-    return (
-      <>
-        {dropdown}
-        {selectedGuide}
-        {errorMessage}
-      </>
-    );
-  }
-
-  return (
-    <div
-      className={compact ? `${styles.field} ${styles.compact}` : styles.field}
-    >
-      <span>{label}</span>
-      {dropdown}
-      {selectedGuide}
-      {errorMessage}
-    </div>
+      <FieldError id={errorId}>{error}</FieldError>
+    </Field>
   );
 }
 

@@ -1,6 +1,7 @@
 import { CircleHelp } from "lucide-react";
 
-import styles from "./index.module.css";
+import Hint from "@/components/Hint";
+import { Button } from "@/components/ui/button";
 
 type HelpIconButtonProps = {
   expanded: boolean;
@@ -9,7 +10,7 @@ type HelpIconButtonProps = {
   onClick: () => void;
 };
 
-// Botão "?" (ícone) que mostra ou oculta um texto explicativo.
+// Botão "?" que mostra ou oculta um texto explicativo.
 function HelpIconButton({
   expanded,
   controls,
@@ -17,17 +18,19 @@ function HelpIconButton({
   onClick,
 }: HelpIconButtonProps) {
   return (
-    <button
-      type="button"
-      className={styles.button}
-      aria-expanded={expanded}
-      aria-controls={controls}
-      aria-label={`${expanded ? "Ocultar" : "Mostrar"} explicação sobre ${subject}`}
-      title="Como funciona?"
-      onClick={onClick}
-    >
-      <CircleHelp />
-    </button>
+    <Hint label="Como funciona?">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-muted-foreground"
+        aria-expanded={expanded}
+        aria-controls={controls}
+        aria-label={`${expanded ? "Ocultar" : "Mostrar"} explicação sobre ${subject}`}
+        onClick={onClick}
+      >
+        <CircleHelp />
+      </Button>
+    </Hint>
   );
 }
 

@@ -101,7 +101,11 @@ function useCharacterDraft() {
         classLevel: 1,
         classPath: draft.classChoices.magicPath,
         selectedSchools: draft.selectedSchoolsByClass?.[draft.classId] || [],
-        knownSpellIds: draft.knownSpellsByClass?.[draft.classId] || [],
+        // As magias seguintes da lista são dos outros níveis: a evolução confere.
+        // O espaço ainda vazio conta como magia faltando, e não como incompatível.
+        knownSpellIds: (draft.knownSpellsByClass?.[draft.classId] || [])
+          .slice(0, initialSpellcastingProgress?.knownSpells)
+          .filter(Boolean),
         deityId: draft.deityId || null,
       });
     } catch (error) {
@@ -113,6 +117,7 @@ function useCharacterDraft() {
     draft.selectedSchoolsByClass,
     draft.knownSpellsByClass,
     draft.deityId,
+    initialSpellcastingProgress,
   ]);
 
   const characterLevel = progressionSummary?.characterLevel;

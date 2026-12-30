@@ -159,6 +159,12 @@
   font-size: 0.75rem;
 }
 
+/* A altura e a letra dos outros campos desta tela, até ela ser convertida. */
+.roleSection select {
+  height: 50px;
+  font-size: 1rem;
+}
+
 .formActions {
   display: flex;
   gap: 12px;
@@ -231,9 +237,4 @@
   color: var(--muted-foreground);
   font-size: 0.75rem;
   line-height: 1.5;
-}
-
-.roleSection {
-  --field-control-min-height: 50px;
-  --field-control-padding: 9px 14px;
 }

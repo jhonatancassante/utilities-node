@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { useMemo, useState } from "react";
 
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import SelectField from "@/components/SelectField";
 import WarningList from "@/components/WarningList";
-import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import AttributeSection from "@/features/character-sheet/components/AttributeSection";
 import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
@@ -21,6 +20,7 @@ import SheetSection from "@/features/character-sheet/components/SheetSection";
 import RaceSection from "@/features/character-sheet/components/RaceSection";
 import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
+import WizardDialog from "@/features/character-sheet/components/WizardDialog";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.ts";
 import type {
   CharacterDraft,
@@ -34,8 +34,6 @@ import {
 } from "@/features/character-sheet/lib/creation-steps.ts";
 
 import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.ts";
-
-import styles from "./index.module.css";
 
 const MONEY_ERROR = "Role os 4d6 do dinheiro inicial para continuar.";
 
@@ -193,39 +191,6 @@ function CreationWizard({
   // continua onde estava.
   const [stepId, setStepId] = useState(initialStepId);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const stepperRef = useRef<HTMLOListElement>(null);
-  const dialogRef = useRef<HTMLElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-
-  // Ao trocar de etapa, o conteúdo volta ao topo em vez de manter a rolagem.
-  useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 });
-  }, [stepId]);
-
-  // Escape pede a confirmação de descarte, como o botão "Cancelar".
-  useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
-
-  // Mantém a etapa atual visível no stepper rolável (celular).
-  useEffect(() => {
-    const container = stepperRef.current;
-    const current = container?.querySelector<HTMLElement>(
-      '[aria-current="step"]',
-    );
-
-    if (container && current) {
-      container.scrollLeft =
-        current.offsetLeft - (container.clientWidth - current.offsetWidth) / 2;
-    }
-  }, [stepId]);
-
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
 
   const creationLevel = getCreationLevel({
     startLevel,
@@ -300,146 +265,110 @@ function CreationWizard({
       .every((_, previous) => canAdvanceFrom(previous, issues, [], steps));
   }
 
-  function goTo(index: number) {
-    setConfirmingCancel(false);
-    setStepId(steps[index]!.id);
+  // Editando, as escolhas já estão na ficha: fechar não perde nada.
+  function handleExit() {
+    if (editing) {
+      onCancel();
+    } else {
+      setConfirmingCancel(true);
+    }
   }
 
   return (
-    <div className={styles.overlay}>
-      <section
-        className={styles.wizard}
-        ref={dialogRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="creation-wizard-title"
-      >
-        <header className={styles.header}>
-          <h2 id="creation-wizard-title">
-            {editing ? "Editar personagem" : "Criação de personagem"}
-          </h2>
-          <ol className={styles.stepper} ref={stepperRef}>
-            {steps.map((candidate, index) => {
-              const reachable = isReachable(index);
-              const done =
-                index < stepIndex && canAdvanceFrom(index, issues, [], steps);
-              const classNames = [styles.stepButton];
+    <WizardDialog
+      title={editing ? "Editar personagem" : "Criação de personagem"}
+      steps={steps.map((candidate, index) => {
+        const complete = canAdvanceFrom(index, issues, [], steps);
+        const visited = index < stepIndex || editing;
+        const reachable = isReachable(index);
 
-              if (index === stepIndex) {
-                classNames.push(styles.stepCurrent);
-              } else if (done) {
-                classNames.push(styles.stepDone);
-              }
-
-              return (
-                <li key={candidate.id}>
-                  <button
-                    type="button"
-                    className={classNames.join(" ")}
-                    disabled={!reachable}
-                    aria-current={index === stepIndex ? "step" : undefined}
-                    aria-label={`Etapa ${index + 1}: ${candidate.label}${done ? " (concluída)" : ""}`}
-                    onClick={() => goTo(index)}
-                  >
-                    <span className={styles.stepNumber}>
-                      {done ? <Check /> : index + 1}
-                    </span>{" "}
-                    <span className={styles.stepLabel}>{candidate.label}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </header>
-
-        {/* Na revisão não há campos; sem um foco, quem usa o teclado não
-            consegue rolar o resumo. */}
-        <div
-          ref={bodyRef}
-          className={styles.body}
-          {...(isLast
-            ? { tabIndex: 0, role: "region", "aria-label": "Revisão da ficha" }
-            : {})}
-        >
-          {/* Na revisão, as pendências vêm antes do resumo: depois dos cards
-              ficariam fora da vista. */}
-          {!canAdvance && isLast && (
-            <WarningList
-              title="Ainda há pendências na ficha"
-              items={stepErrors}
-            />
+        return {
+          id: candidate.id,
+          label: candidate.label,
+          done:
+            visited &&
+            index !== stepIndex &&
+            complete &&
+            reachable &&
+            index < steps.length - 1,
+          pending: visited && index !== stepIndex && !complete,
+          disabled: !reachable,
+        };
+      })}
+      currentId={step.id}
+      onSelect={setStepId}
+      scrollKey={step.id}
+      // Na revisão não há campos.
+      contentLabel={isLast ? "Revisão da ficha" : undefined}
+      onExit={handleExit}
+      footer={
+        <>
+          <Button variant="outline" className="mr-auto" onClick={handleExit}>
+            {editing ? "Fechar" : "Cancelar"}
+          </Button>
+          {!canAdvance && (
+            <span
+              className="text-sm font-medium text-destructive max-sm:order-first max-sm:w-full max-sm:text-center"
+              aria-live="polite"
+            >
+              {stepErrors.length || 1} pendência(s) nesta etapa
+            </span>
           )}
-          <StepContent
-            stepId={step.id}
-            character={character}
-            startLevel={startLevel}
-            creationLevel={creationLevel}
-            moneyError={
-              needsMoneyRoll && character.hasStarted ? MONEY_ERROR : ""
-            }
-            editing={editing}
-            onStartLevelChange={editing ? undefined : onStartLevelChange}
-          />
-          {!canAdvance && !isLast && (
-            <WarningList
-              title="Resolva as pendências para continuar"
-              items={stepErrors}
-            />
-          )}
-        </div>
-
-        <footer className={styles.footer}>
-          {confirmingCancel ? (
-            <div className={styles.confirm} role="alert">
-              <span>Descartar a ficha em andamento?</span>
-              <Button variant="destructive" onClick={onCancel}>
-                Descartar
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setConfirmingCancel(false)}
-              >
-                Continuar editando
-              </Button>
-            </div>
+          <Button
+            variant="outline"
+            disabled={stepIndex === 0}
+            focusableWhenDisabled
+            onClick={() => setStepId(steps[stepIndex - 1]!.id)}
+          >
+            Voltar
+          </Button>
+          {isLast ? (
+            <Button disabled={!canAdvance} onClick={onFinish}>
+              Concluir ficha
+            </Button>
           ) : (
             <Button
-              variant="outline"
-              onClick={() => (editing ? onCancel() : setConfirmingCancel(true))}
+              disabled={!canAdvance}
+              onClick={() => setStepId(steps[stepIndex + 1]!.id)}
             >
-              {editing ? "Fechar" : "Cancelar"}
+              Próximo
             </Button>
           )}
-          <div className={styles.navigation}>
-            {!canAdvance && (
-              <span className={styles.pending} aria-live="polite">
-                {stepErrors.length || 1} pendência(s) nesta etapa
-              </span>
-            )}
-            <Button
-              variant="outline"
-              disabled={stepIndex === 0}
-              onClick={() => goTo(stepIndex - 1)}
-            >
-              Voltar
-            </Button>
-            {isLast ? (
-              <Button disabled={!canAdvance} onClick={onFinish}>
-                Concluir ficha
-              </Button>
-            ) : (
-              <Button
-                disabled={!canAdvance}
-                onClick={() => goTo(stepIndex + 1)}
-              >
-                Próximo
-              </Button>
-            )}
-          </div>
-        </footer>
-      </section>
-    </div>
+          <ConfirmDialog
+            open={confirmingCancel}
+            onOpenChange={setConfirmingCancel}
+            title="Descartar a ficha em andamento?"
+            confirmLabel="Descartar"
+            cancelLabel="Continuar editando"
+            onConfirm={onCancel}
+            destructive
+          >
+            As escolhas feitas até aqui serão apagadas.
+          </ConfirmDialog>
+        </>
+      }
+    >
+      {/* Na revisão, as pendências vêm antes do resumo: depois dos cards
+          ficariam fora da vista. */}
+      {!canAdvance && isLast && (
+        <WarningList title="Ainda há pendências na ficha" items={stepErrors} />
+      )}
+      <StepContent
+        stepId={step.id}
+        character={character}
+        startLevel={startLevel}
+        creationLevel={creationLevel}
+        moneyError={needsMoneyRoll && character.hasStarted ? MONEY_ERROR : ""}
+        editing={editing}
+        onStartLevelChange={editing ? undefined : onStartLevelChange}
+      />
+      {!canAdvance && !isLast && (
+        <WarningList
+          title="Resolva as pendências para continuar"
+          items={stepErrors}
+        />
+      )}
+    </WizardDialog>
   );
 }
 

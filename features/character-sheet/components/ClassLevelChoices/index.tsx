@@ -1,5 +1,7 @@
+import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
+import { Input } from "@/components/ui/input";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import type { LevelModel } from "@/features/character-sheet/lib/level-model.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
@@ -21,7 +23,6 @@ import { trainerTrainingOptions } from "@/features/character-sheet/lib/rules/dat
 import ProgressionNote, {
   ClassChoiceFields,
 } from "@/features/character-sheet/components/ProgressionNote";
-import styles from "./index.module.css";
 
 type LevelChoicesProps = {
   progress: CharacterProgressionState;
@@ -76,7 +77,6 @@ function TrainerLevelChoices({ progress, level }: LevelChoicesProps) {
           <strong>Treino Especializado</strong>
           <SelectField
             label="Treino Especializado"
-            compact
             value={choices.training || ""}
             onChange={(event) =>
               updateFeatureChoice(index, "training", event.target.value)
@@ -145,22 +145,22 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
             Escolha perícias treinadas. Ao usar Especialista, você poderá gastar
             1 PM para dobrar o bônus de treinamento.
           </ProgressionNote>
-          {skillOptions
-            .filter((skill) =>
-              context.character.trainedSkills.includes(skill.id),
-            )
-            .map((skill) => {
-              const selected = (
-                entry.featureChoices?.specialistSkillIds || []
-              ).includes(skill.id);
-              const limit = Math.max(
-                1,
-                context.character.attributes.intelligence || 0,
-              );
-              return (
-                <label className={styles.choiceCheck} key={skill.id}>
-                  <input
-                    type="checkbox"
+          <div className="grid gap-2 sm:grid-cols-2">
+            {skillOptions
+              .filter((skill) =>
+                context.character.trainedSkills.includes(skill.id),
+              )
+              .map((skill) => {
+                const selected = (
+                  entry.featureChoices?.specialistSkillIds || []
+                ).includes(skill.id);
+                const limit = Math.max(
+                  1,
+                  context.character.attributes.intelligence || 0,
+                );
+                return (
+                  <CheckboxField
+                    key={skill.id}
                     checked={selected}
                     disabled={
                       !selected &&
@@ -168,11 +168,12 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
                         limit
                     }
                     onChange={() => toggleSpecialistSkill(index, skill.id)}
-                  />
-                  {skill.name}
-                </label>
-              );
-            })}
+                  >
+                    {skill.name}
+                  </CheckboxField>
+                );
+              })}
+          </div>
         </ClassChoiceFields>
       )}
 
@@ -180,7 +181,6 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
         <ClassChoiceFields>
           <SelectField
             label="Protótipo inicial"
-            compact
             value={entry.featureChoices?.prototype?.type || ""}
             onChange={(event) => {
               const type = event.target.value;
@@ -206,7 +206,6 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
           {entry.featureChoices?.prototype?.type === "superior-item" && (
             <TextField
               label="Item superior escolhido"
-              compact
               value={entry.featureChoices.prototype.description || ""}
               onChange={(event) =>
                 updateNestedFeatureChoice(
@@ -220,14 +219,18 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
             />
           )}
           {entry.featureChoices?.prototype?.type === "alchemical-items" && (
-            <div className={styles.prototypeItems}>
+            <div className="flex flex-col gap-2">
               <strong>Itens alquímicos (10)</strong>
               {Array.from({ length: 10 }, (_, itemIndex) => {
                 const item =
                   entry.featureChoices!.prototype!.items?.[itemIndex] || {};
                 return (
-                  <div key={itemIndex}>
-                    <input
+                  <div
+                    className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_--spacing(30)]"
+                    key={itemIndex}
+                  >
+                    <Input
+                      aria-label={`Nome do item ${itemIndex + 1}`}
                       value={item.name || ""}
                       onChange={(event) =>
                         updatePrototypeItem(
@@ -239,7 +242,8 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
                       }
                       placeholder={`Item ${itemIndex + 1}`}
                     />
-                    <input
+                    <Input
+                      aria-label={`Preço do item ${itemIndex + 1} em T$`}
                       type="number"
                       min="0"
                       step="1"
@@ -268,7 +272,6 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
           {classLevel > 3 && (
             <SelectField
               label="Tipo de escolha"
-              compact
               value={entry.featureChoices?.explorer?.mode || ""}
               onChange={(event) =>
                 updateNestedFeatureChoice(
@@ -288,7 +291,6 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
           )}
           <SelectField
             label="Terreno"
-            compact
             value={entry.featureChoices?.explorer?.terrainId || ""}
             onChange={(event) => {
               if (classLevel === 3) {
@@ -346,7 +348,6 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
       {classes[classId]?.featureChoice?.level === classLevel && (
         <SelectField
           label={classes[classId]!.featureChoice!.label}
-          compact
           value={
             (entry.featureChoices?.[classes[classId]!.featureChoice!.id] as
               string | undefined) || ""
@@ -371,7 +372,6 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
       {classId === "knight" && classLevel === 5 && (
         <SelectField
           label="Caminho do Cavaleiro"
-          compact
           value={entry.featureChoices?.knightPath || ""}
           onChange={(event) =>
             updateFeatureChoice(index, "knightPath", event.target.value)
@@ -386,7 +386,6 @@ function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
       {classId === "paladin" && classLevel === 5 && (
         <SelectField
           label="Bênção da Justiça"
-          compact
           value={entry.featureChoices?.paladinBlessing || ""}
           onChange={(event) =>
             updateFeatureChoice(index, "paladinBlessing", event.target.value)

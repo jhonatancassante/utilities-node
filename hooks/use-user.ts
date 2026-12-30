@@ -1,6 +1,12 @@
+import { useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
 import type { APIError, CurrentUser } from "@/lib/client/api.ts";
+import useStoredValue from "@/hooks/use-stored-value.ts";
+import {
+  parseRememberedUser,
+  REMEMBERED_USER_KEY,
+} from "@/lib/client/remembered-user.ts";
 import session from "@/lib/client/session.ts";
 
 export const USER_KEY = "/api/v1/user";
@@ -22,8 +28,17 @@ function useUser() {
     SWR_OPTIONS,
   );
 
+  const [rememberedText] = useStoredValue(REMEMBERED_USER_KEY);
+  const rememberedUser = useMemo(
+    () => parseRememberedUser(rememberedText),
+    [rememberedText],
+  );
+
   return {
     user: data ?? null,
+    // Quem entrou por último neste navegador, só até o servidor responder. Serve
+    // para abrir a tela, nunca para autorizar: isso é sempre do servidor.
+    expectedUser: isLoading ? rememberedUser : (data ?? null),
     error,
     isLoading,
     refreshUser: () => mutate(USER_KEY),

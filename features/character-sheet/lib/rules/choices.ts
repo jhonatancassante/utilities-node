@@ -932,6 +932,15 @@ export function raceAllowsOrigin(raceId: string) {
   return racesById[raceId]?.choices?.origin?.allowed !== false;
 }
 
+// Raças de quem o osteon pode ter sido em vida (Memória Póstuma).
+export function isPosthumousMemoryRace(raceId: string) {
+  return (
+    Object.hasOwn(racesById, raceId) &&
+    raceAllowsOrigin(raceId) &&
+    !["human", "golem", "mashin", "osteon", "soterrado"].includes(raceId)
+  );
+}
+
 // Indica se a etapa "Escolhas da raça" tem algo para decidir. Raças sem
 // bônus flexíveis, perícias livres nem escolhas próprias (como o anão) não
 // precisam dela.
@@ -1063,10 +1072,7 @@ export function resolveRaceChoices({
 
       if (
         value.type === "humanoid-race-feature" &&
-        (!racesById[value.raceId as string] ||
-          ["human", "golem", "mashin", "osteon", "soterrado"].includes(
-            value.raceId as string,
-          ))
+        !isPosthumousMemoryRace(value.raceId as string)
       ) {
         errors.push("Escolha uma raça humanoide válida para Memória Póstuma.");
         continue;

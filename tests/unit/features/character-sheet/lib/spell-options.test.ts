@@ -31,12 +31,14 @@ describe("features/character-sheet/lib/spell-options.ts", () => {
         {
           id: "a",
           name: "Alarme (1º círculo)",
+          group: "1º círculo",
           source: "livro-base",
           disabled: false,
         },
         {
           id: "b",
           name: "Névoa (2º círculo)",
+          group: "2º círculo",
           source: "livro-base",
           disabled: false,
         },

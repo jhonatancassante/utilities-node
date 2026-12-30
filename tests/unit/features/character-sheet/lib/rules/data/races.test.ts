@@ -79,6 +79,21 @@ describe("features/character-sheet/lib/rules/data/races.ts", () => {
   });
 
   describe(".getRaceFeatureDetails()", () => {
+    test("Osteon com a habilidade da raça que teve em vida", () => {
+      const withMemory = (type: string, featureId: string) =>
+        featureIds("osteon", {
+          posthumousMemory: { type, raceId: "dwarf", featureId },
+        });
+      const own = featureIds("osteon", {});
+
+      expect(withMemory("humanoid-race-feature", "rock-knowledge")).toEqual([
+        ...own,
+        "rock-knowledge",
+      ]);
+      expect(withMemory("humanoid-race-feature", "inexistente")).toEqual(own);
+      expect(withMemory("trained-skill", "rock-knowledge")).toEqual(own);
+    });
+
     test("Com raça inexistente", () => {
       expect(() => getRaceFeatureDetails("inexistente")).toThrow(
         "Raça não encontrada: inexistente.",

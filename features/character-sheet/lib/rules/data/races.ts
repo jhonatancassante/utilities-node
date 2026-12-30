@@ -888,7 +888,7 @@ export function getRaceFeatureDetails(
     raceId === "suraggel"
       ? suraggelHeritagesById[choices?.heritage as string]
       : null;
-  const featureIds =
+  const ownFeatureIds =
     choices && race.conditionalFeatures
       ? [
           ...race.features.filter(
@@ -897,6 +897,15 @@ export function getRaceFeatureDetails(
           ...(heritage ? [] : race.conditionalFeatures[choices.lineage!] || []),
         ]
       : race.features;
+  const memory = race.choices?.posthumousMemory
+    ? choices?.posthumousMemory
+    : null;
+  const memoryFeatureId =
+    memory?.type === "humanoid-race-feature" &&
+    races[memory.raceId!]?.features?.find((id) => id === memory.featureId);
+  const featureIds = memoryFeatureId
+    ? [...ownFeatureIds, memoryFeatureId]
+    : ownFeatureIds;
 
   const variants = race.variants;
   const chassis = variants?.chassis[choices?.chassis as string];

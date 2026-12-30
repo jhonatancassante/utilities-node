@@ -1,3 +1,9 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
@@ -9,8 +15,6 @@ import {
   getDistinctionChoiceIndex,
   getLevelDistinctionId,
 } from "@/features/character-sheet/lib/rules/distinctions.ts";
-
-import styles from "./index.module.css";
 
 const options = distinctionList.map(({ id, name, source }) => ({
   id,
@@ -43,11 +47,10 @@ function DistinctionPicker({
   const distinction = distinctionList.find(({ id }) => id === distinctionId);
 
   return (
-    <div className={styles.section}>
+    <div className="flex flex-col gap-2">
       <PowerChoiceList
         label="Distinção"
         name="Distinção"
-        compact
         options={options}
         selected={distinctionId}
         readOnly={locked}
@@ -62,17 +65,23 @@ function DistinctionPicker({
         </ProgressionNote>
       )}
       {!locked && distinction && (
-        <details className={styles.details}>
-          <summary>Admissão e Marca da Distinção</summary>
-          <p>{distinction.summary}</p>
-          <p>
-            <strong>Admissão.</strong> {distinction.admission}
-          </p>
-          <p>
-            <strong>{distinction.mark.name}.</strong>{" "}
-            {distinction.mark.description}
-          </p>
-        </details>
+        <Accordion>
+          <AccordionItem value="admission">
+            <AccordionTrigger className="py-1">
+              Admissão e Marca da Distinção
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-0 leading-relaxed">
+              <p>{distinction.summary}</p>
+              <p>
+                <strong>Admissão.</strong> {distinction.admission}
+              </p>
+              <p>
+                <strong>{distinction.mark.name}.</strong>{" "}
+                {distinction.mark.description}
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       )}
       {!distinction && (
         <ProgressionNote>

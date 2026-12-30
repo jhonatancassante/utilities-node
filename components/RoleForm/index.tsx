@@ -10,8 +10,9 @@ import FeaturesPicker from "@/components/FeaturesPicker";
 import FieldError from "@/components/FieldError";
 import StatusMessage from "@/components/StatusMessage";
 import { ADMIN_LEVEL, DEFAULT_LEVEL } from "@/configs/features.ts";
-import type { CurrentUser, RoleItem } from "@/lib/client/api.ts";
+import type { RoleItem } from "@/lib/client/api.ts";
 import { feedbackFromError, type Feedback } from "@/lib/client/feedback.ts";
+import type { RememberedUser } from "@/lib/client/remembered-user.ts";
 import { findMissingFeatures } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -32,7 +33,7 @@ function RoleForm({
   isSaving,
 }: {
   role?: Partial<RoleItem> | null;
-  currentUser: CurrentUser;
+  currentUser: RememberedUser;
   onSubmit: (role: RoleInput) => Promise<unknown>;
   onCancel: () => void;
   isSaving: boolean;
@@ -148,17 +149,17 @@ function RoleForm({
       </div>
       <CheckboxField
         checked={form.can_edit_same_level}
-        onChange={(event) =>
-          updateField("can_edit_same_level", event.target.checked)
-        }
+        onChange={(checked) => updateField("can_edit_same_level", checked)}
         disabled={isSaving}
+        description={
+          <>
+            Permite alterar só o nome, o nome de usuário, a foto e a senha, e
+            exige a feature “Administrar outros usuários”. No nível{" "}
+            {DEFAULT_LEVEL}, isso inclui todos os usuários comuns.
+          </>
+        }
       >
-        <strong>Editar contas do mesmo nível</strong>
-        <small className={styles.sameLevelHint}>
-          Permite alterar só o nome, o nome de usuário, a foto e a senha, e
-          exige a feature “Administrar outros usuários”. No nível{" "}
-          {DEFAULT_LEVEL}, isso inclui todos os usuários comuns.
-        </small>
+        Editar contas do mesmo nível
       </CheckboxField>
 
       <FeaturesPicker

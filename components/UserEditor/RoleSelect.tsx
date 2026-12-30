@@ -55,7 +55,6 @@ function RoleSelect({
       <SelectField
         id="edit-role"
         label="Perfil de acesso da conta"
-        compact
         value={role?.id ?? ""}
         onChange={(event) =>
           onChange(roles.find((item) => item.id === event.target.value) ?? null)
