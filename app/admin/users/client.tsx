@@ -1,326 +1,214 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { ChevronRight, Tag, UserCog } from "lucide-react";
+import { Pen, UserCog } from "lucide-react";
 
-import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import Layout from "@/components/Layout";
-import Pagination from "@/components/legacy/Pagination";
-import StatusMessage from "@/components/StatusMessage";
+import AdminShell from "@/components/AdminShell";
+import DataTable from "@/components/DataTable";
+import Hint from "@/components/Hint";
+import SearchField from "@/components/SearchField";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import UserAvatar from "@/components/UserAvatar";
 import UserEditor from "@/components/UserEditor";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
-import usePagedRecords from "@/hooks/legacy/use-paged-records.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import useAccessGate, {
+  adminFallbackPath,
+  adminSectionCheck,
+} from "@/hooks/use-access-gate.ts";
+import usePagedRecords from "@/hooks/use-paged-records.ts";
+import { getAccountStatus } from "@/lib/client/account.ts";
 import requestAPI, { type ManagedUser } from "@/lib/client/api.ts";
-import {
-  canEditUserBasics,
-  canManageUser,
-  hasAdminAccess,
-  hasAdminSectionAccess,
-} from "@/models/authorization.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
+import { createColumns } from "@/lib/client/data-table.ts";
+import { showError } from "@/lib/client/feedback.ts";
+import { formatDate } from "@/lib/client/format.ts";
+import { hasAdminSectionAccess } from "@/models/authorization.ts";
 
-const SUCCESS_MESSAGE_IN_MILLISECONDS = 10 * 1000; // 10 segundos
+const USERS_PATH = "/api/v1/admin/users";
+
+const column = createColumns<ManagedUser>();
+
+function getRoleName(user: ManagedUser) {
+  return user.role?.name ?? "—";
+}
+
+function StatusBadge({ user }: { user: ManagedUser }) {
+  const { label, variant } = getAccountStatus(user);
+  return <Badge variant={variant}>{label}</Badge>;
+}
+
+function getColumns(openUser: (username: string) => void) {
+  return column.columns([
+    column.accessor("username", {
+      header: "Usuário",
+      enableSorting: false,
+      // Diz de quem é a linha.
+      enableHiding: false,
+      // Ocupa a sobra da linha; o que não cabe ganha reticências.
+      meta: { className: "w-full max-w-0 min-w-51" },
+      cell: ({ row: { original: user }, table }) => (
+        <div className="flex items-center gap-3">
+          <UserAvatar user={user} />
+          <div className="grid min-w-0 *:truncate">
+            <span className="font-medium">{user.username}</span>
+            <span title={user.name}>{user.name}</span>
+            <span className="text-xs text-muted-foreground" title={user.email}>
+              {user.email}
+            </span>
+            {/* No celular, no lugar das colunas, que não cabem ao lado. */}
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs md:hidden">
+              {table.getColumn("status")?.getIsVisible() && (
+                <StatusBadge user={user} />
+              )}
+              {table.getColumn("role")?.getIsVisible() && (
+                <span className="truncate">{getRoleName(user)}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      ),
+    }),
+    column.accessor(getRoleName, {
+      id: "role",
+      header: "Perfil de acesso",
+      enableSorting: false,
+      meta: { className: "max-w-50 truncate max-md:hidden" },
+    }),
+    column.accessor((user) => getAccountStatus(user).label, {
+      id: "status",
+      header: "Situação",
+      enableSorting: false,
+      meta: { className: "max-md:hidden" },
+      cell: ({ row }) => <StatusBadge user={row.original} />,
+    }),
+    column.accessor("created_at", {
+      header: "Criada em",
+      enableSorting: false,
+      cell: ({ row }) => formatDate(row.original.created_at),
+    }),
+    column.display({
+      id: "actions",
+      cell: ({ row: { original: user } }) => (
+        <Hint label="Abrir conta">
+          <Button
+            id={`open-${user.id}`}
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Abrir a conta de ${user.username}`}
+            onClick={() => openUser(user.username)}
+          >
+            <Pen />
+          </Button>
+        </Hint>
+      ),
+    }),
+  ]);
+}
 
 function AdminUsersPage({ username }: { username?: string | string[] }) {
   const router = useRouter();
-  const access = useAccessGate({
-    checks: [adminSectionCheck("users")],
-  });
-  const { user, setUser } = access;
-  const [searchTerm, setSearchTerm] = useState("");
+  const access = useAccessGate({ checks: [adminSectionCheck("users")] });
+  const isAllowed = access.state === "allowed";
+  // `username`: a conta que outra tela pediu para abrir (ver Auditoria).
+  const requestedUsername = typeof username === "string" ? username : "";
   const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
-  const [feedback, setFeedback] = useState<(Feedback & { id?: number }) | null>(
-    null,
-  );
-  const canListUsers = Boolean(user) && hasAdminSectionAccess(user, "users");
+  const lastRequested = useRef("");
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const table = usePagedRecords<ManagedUser>(
-    "/api/v1/admin/users",
-    { search: searchTerm },
-    { enabled: canListUsers },
+    USERS_PATH,
+    { search: requestedUsername },
+    { enabled: isAllowed },
   );
-  const { records: users, pagination } = table;
-  const shownFeedback =
-    feedback ?? (table.error ? feedbackFromError(table.error) : null);
+  const columns = useMemo(() => getColumns(openUser), []);
 
-  useEffect(() => {
-    if (feedback?.type !== "success") {
-      return undefined;
-    }
-
-    const timeoutId = setTimeout(() => {
-      setFeedback((currentFeedback) =>
-        currentFeedback?.type === "success" ? null : currentFeedback,
-      );
-    }, SUCCESS_MESSAGE_IN_MILLISECONDS);
-
-    return () => clearTimeout(timeoutId);
-  }, [feedback]);
-
-  function handleFilterChange(event: React.ChangeEvent<HTMLInputElement>) {
-    setSearchTerm(event.target.value);
-    pagination.resetPage();
-  }
-
-  async function handleSelectUser(username: string) {
-    setFeedback(null);
+  // A lista pode estar velha: o painel abre com os dados de agora.
+  async function openUser(name: string) {
+    lastRequested.current = name;
 
     try {
-      const foundUser = await requestAPI<ManagedUser>(
-        `/api/v1/admin/users/${encodeURIComponent(username)}`,
+      const user = await requestAPI<ManagedUser>(
+        `${USERS_PATH}/${encodeURIComponent(name)}`,
       );
-      setSelectedUser(foundUser);
-    } catch (requestError) {
-      setFeedback((current) => ({
-        id: (current?.id ?? 0) + 1,
-        ...feedbackFromError(requestError),
-      }));
-    }
-  }
 
-  useEffect(() => {
-    if (typeof username !== "string" || !canListUsers) {
-      return undefined;
-    }
-
-    let active = true;
-
-    setSearchTerm(username);
-
-    requestAPI<ManagedUser>(
-      `/api/v1/admin/users/${encodeURIComponent(username)}`,
-    )
-      .then((foundUser) => {
-        if (active) {
-          setSelectedUser(foundUser);
-        }
-      })
-      .catch((requestError) => {
-        if (!active) {
-          return;
-        }
-
-        setFeedback(feedbackFromError(requestError));
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [username, canListUsers]);
-
-  async function handleBanStatusChanged(
-    updatedUser: ManagedUser,
-    successMessage?: string,
-  ) {
-    setSelectedUser(updatedUser);
-    table.reload();
-    setFeedback({
-      type: "success",
-      message:
-        successMessage ||
-        (updatedUser.banned_at
-          ? "Usuário banido com sucesso."
-          : "Usuário desbanido com sucesso."),
-    });
-  }
-
-  async function handleUserUpdated(updatedUser: ManagedUser) {
-    setSelectedUser(null);
-    setFeedback(null);
-
-    try {
-      if (updatedUser.id === user!.id) {
-        setUser(updatedUser);
-
-        if (!hasAdminSectionAccess(updatedUser, "users")) {
-          router.replace(hasAdminAccess(updatedUser) ? "/admin" : "/profile");
-          return;
-        }
+      // Em dois cliques seguidos, vale o último.
+      if (lastRequested.current === name) {
+        setSelectedUser(user);
       }
-
-      await table.reload();
-      setFeedback({
-        type: "success",
-        message: "Alterações salvas e lista de usuários atualizada.",
-      });
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
+    } catch (error) {
+      showError(error);
     }
   }
+
+  useEffect(() => {
+    if (requestedUsername && isAllowed) {
+      openUser(requestedUsername);
+    }
+  }, [requestedUsername, isAllowed]);
 
   if (access.state !== "allowed") {
     return <AccessFallback access={access} />;
   }
 
-  function canManage(featureName: string) {
-    return (
-      user!.features.includes(featureName) &&
-      canManageUser(user!, selectedUser!)
+  const { user: currentUser, setUser } = access;
+
+  async function handleUserUpdated(updatedUser: ManagedUser) {
+    if (updatedUser.id === currentUser.id) {
+      await setUser(updatedUser);
+
+      // Quem tirou de si o acesso a esta tela sai dela.
+      if (!hasAdminSectionAccess(updatedUser, "users")) {
+        router.replace(adminFallbackPath(updatedUser));
+        return;
+      }
+    }
+
+    // Enquanto salvava, o painel pode ter sido fechado ou aberto em outra conta.
+    setSelectedUser((current) =>
+      current?.id === updatedUser.id ? updatedUser : current,
     );
+    // Sem esperar: até a lista chegar, o formulário já liberado perderia o que se digitasse.
+    table.reload();
   }
 
   return (
-    <Layout>
-      <main
-        id="content"
-        tabIndex={-1}
-        className={`${shared.container} ${shared.containerUltraWide}`}
-      >
-        <section
-          className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
-        >
-          <AdminBackButton />
+    <AdminShell
+      icon={UserCog}
+      title="Gerenciar usuários"
+      intro="Veja todas as contas cadastradas e filtre por nome, nome de usuário ou e-mail para consultar e alterar os dados e as permissões de uma conta."
+    >
+      <DataTable
+        title="Usuários"
+        columns={columns}
+        server={table}
+        emptyMessage={`Nenhum usuário encontrado para “${table.filters.search!.trim()}”.`}
+        filters={
+          <SearchField
+            ref={searchRef}
+            label="Filtrar usuários"
+            placeholder="Nome, nome de usuário ou e-mail"
+            value={table.filters.search!}
+            onChange={(value) => table.setFilter("search", value)}
+          />
+        }
+      />
 
-          <header className={styles.pageHeader}>
-            <div className={shared.icon} aria-hidden="true">
-              <UserCog />
-            </div>
-            <span className={shared.badge}>ADMINISTRAÇÃO</span>
-            <h1>Gerenciar usuários</h1>
-            <p className={styles.description}>
-              Veja todas as contas cadastradas e filtre por nome, nome de
-              usuário ou e-mail para consultar e alterar os dados e as
-              permissões de uma conta.
-            </p>
-          </header>
-
-          <form
-            className={styles.searchForm}
-            onSubmit={(event) => event.preventDefault()}
-          >
-            <label className={shared.label} htmlFor="user-search">
-              Filtrar usuários
-            </label>
-            <div className={styles.searchControls}>
-              <input
-                className={shared.input}
-                id="user-search"
-                type="search"
-                placeholder="Nome, nome de usuário ou e-mail"
-                value={searchTerm}
-                onChange={handleFilterChange}
-                autoComplete="off"
-              />
-            </div>
-            <small className={styles.hint}>
-              A lista é filtrada enquanto você digita, sem diferenciar
-              maiúsculas, minúsculas e acentos.
-            </small>
-          </form>
-
-          {shownFeedback && (
-            <StatusMessage
-              type={shownFeedback.type}
-              name={shownFeedback.name}
-              action={shownFeedback.action}
-              resetKey={feedback ?? table.error}
-            >
-              {shownFeedback.message}
-            </StatusMessage>
-          )}
-
-          {table.isLoading && <p role="status">Carregando usuários...</p>}
-
-          {!table.isLoading && !table.error && (
-            <section className={styles.results} aria-label="Lista de usuários">
-              <div className={styles.sectionHeading}>
-                <h2>Usuários</h2>
-                <span role="status">{table.total} usuário(s)</span>
-              </div>
-              {users.length === 0 && (
-                <p className={styles.hint}>
-                  Nenhum usuário encontrado para “{searchTerm.trim()}”.
-                </p>
-              )}
-              <ul className={styles.userList}>
-                {users.map((result) => (
-                  <li key={result.id}>
-                    <button
-                      type="button"
-                      className={`${styles.userResult} ${
-                        selectedUser?.id === result.id
-                          ? styles.userResultActive
-                          : ""
-                      }`}
-                      onClick={() => handleSelectUser(result.username)}
-                    >
-                      <span className={styles.userAvatar} aria-hidden="true">
-                        {result.profile_photo_url ? (
-                          <Image
-                            src={result.profile_photo_url}
-                            alt=""
-                            width={40}
-                            height={40}
-                            unoptimized
-                          />
-                        ) : (
-                          result.username.slice(0, 2).toUpperCase()
-                        )}
-                      </span>
-                      <span className={styles.userIdentity}>
-                        <span className={styles.userIdentityHeading}>
-                          <strong>{result.username}</strong>
-                          <span
-                            className={`${styles.userStatusBadge} ${
-                              result.banned_at
-                                ? styles.userStatusBanned
-                                : result.timeout_until &&
-                                    new Date(result.timeout_until) > new Date()
-                                  ? styles.userStatusTimeout
-                                  : styles.userStatusActive
-                            }`}
-                          >
-                            {result.banned_at
-                              ? "Banido"
-                              : result.timeout_until &&
-                                  new Date(result.timeout_until) > new Date()
-                                ? "Suspenso"
-                                : "Ativo"}
-                          </span>
-                          {result.role && (
-                            <span className={styles.userRole}>
-                              <Tag />
-                              {result.role.name}
-                            </span>
-                          )}
-                        </span>
-                        <small>{result.email}</small>
-                      </span>
-                      <ChevronRight />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {users.length > 0 && <Pagination {...pagination} />}
-            </section>
-          )}
-
-          {selectedUser && (
-            <UserEditor
-              key={selectedUser.id}
-              user={selectedUser}
-              currentUser={user!}
-              onUpdated={handleUserUpdated}
-              onBanStatusChanged={handleBanStatusChanged}
-              canManageUserStatus={canManage("update:user:status")}
-              canManageUserData={
-                user!.features.includes("update:user:others") &&
-                canEditUserBasics(user!, selectedUser)
-              }
-              canManageEmailAndPosition={canManage("update:user:others")}
-              canManageUserFeatures={canManage("update:user:features")}
-              canManageUserRole={canManage("update:user:role")}
-              onCancel={() => setSelectedUser(null)}
-            />
-          )}
-        </section>
-      </main>
-    </Layout>
+      {selectedUser && (
+        <UserEditor
+          key={selectedUser.id}
+          user={selectedUser}
+          currentUser={currentUser}
+          onUpdated={handleUserUpdated}
+          onClose={() => setSelectedUser(null)}
+          // Aberto pelo endereço, ou com a conta já fora da lista, não há botão para voltar.
+          finalFocus={() =>
+            document.getElementById(`open-${selectedUser.id}`) ??
+            searchRef.current
+          }
+        />
+      )}
+    </AdminShell>
   );
 }
 

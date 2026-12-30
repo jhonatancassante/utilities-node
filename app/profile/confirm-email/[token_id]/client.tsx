@@ -1,30 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CircleAlert, CircleCheck, LoaderCircle, User } from "lucide-react";
 
-import Layout from "@/components/Layout";
+import AuthCard, {
+  AuthActions,
+  AuthHint,
+  AuthLink,
+  AuthMessage,
+} from "@/components/AuthCard";
 import requestAPI, { type APIError } from "@/lib/client/api.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "@/styles/auth.module.css";
 
 const CONTENT = {
   loading: {
     title: "Confirmando seu e-mail...",
     icon: LoaderCircle,
-    iconClass: styles.loadingIcon,
+    iconClassName: "text-primary [&_svg]:animate-spin",
   },
   success: {
     title: "E-mail confirmado!",
     icon: CircleCheck,
-    iconClass: styles.successIcon,
+    iconClassName: "bg-success/10 text-success",
   },
   error: {
     title: "Link indisponível",
     icon: CircleAlert,
-    iconClass: styles.errorIcon,
+    iconClassName: "bg-destructive/10 text-destructive",
   },
 };
 
@@ -52,41 +54,28 @@ function EmailConfirmationPage() {
       });
   }, [tokenId]);
 
-  const { title, icon: Icon, iconClass } = CONTENT[status];
-
   return (
-    <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section className={`${shared.card} ${styles.card}`}>
-          <div className={`${shared.icon} ${iconClass}`} aria-hidden="true">
-            <Icon
-              className={status === "loading" ? "animate-spin" : undefined}
-            />
-          </div>
-          <span className={shared.badge}>ALTERAÇÃO DE E-MAIL</span>
-          <h1>{title}</h1>
-          <div className={styles.message} aria-live="polite">
-            {status === "success" && (
-              <p>Use o novo endereço na próxima vez que entrar.</p>
-            )}
-            {status === "error" && (
-              <>
-                <p className={styles.errorMessage}>{error!.message}</p>
-                {error!.action && (
-                  <p className={styles.hint}>{error!.action}</p>
-                )}
-              </>
-            )}
-          </div>
-          {status !== "loading" && (
-            <Link href="/profile" className={styles.backLink}>
-              <User />
-              Ir para o perfil
-            </Link>
-          )}
-        </section>
-      </main>
-    </Layout>
+    <AuthCard {...CONTENT[status]} tag="ALTERAÇÃO DE E-MAIL">
+      <AuthMessage>
+        {status === "success" && (
+          <p>Use o novo endereço na próxima vez que entrar.</p>
+        )}
+        {error && (
+          <>
+            <p className="font-semibold text-destructive">{error.message}</p>
+            {error.action && <AuthHint>{error.action}</AuthHint>}
+          </>
+        )}
+      </AuthMessage>
+      {status !== "loading" && (
+        <AuthActions>
+          <AuthLink href="/profile">
+            <User />
+            Ir para o perfil
+          </AuthLink>
+        </AuthActions>
+      )}
+    </AuthCard>
   );
 }
 

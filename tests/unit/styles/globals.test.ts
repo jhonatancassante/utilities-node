@@ -83,6 +83,8 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["--destructive", "--card", 4.5],
   ["--destructive/90", "--card", 4.5],
   ["--destructive", "--destructive/15", 4.5],
+  // O texto digitado em um campo com erro.
+  ["--destructive", "--input/30", 4.5],
   ["--header-text", "--header-grad-start", 4.5],
   ["--header-text", "--header-grad-end", 4.5],
   ["--ring", "--background", 3],

@@ -1,4 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import NextImage from "next/image";
 
 import { Button } from "@/components/ui/button";
@@ -10,9 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import styles from "./index.module.css";
-
-export type ImageSize = { width: number; height: number };
+import { Field, FieldTitle } from "@/components/ui/field";
+import { Slider } from "@/components/ui/slider";
 
 const VIEWPORT_SIZE = 280;
 const OUTPUT_SIZE = 1024;
@@ -24,22 +29,27 @@ const KEYBOARD_MOVES: Record<string, [x: number, y: number]> = {
   ArrowDown: [0, 1],
 };
 
+export type ImageSize = { width: number; height: number };
+
+type PhotoCropperProps = {
+  source: string;
+  imageSize: ImageSize;
+  onCancel: () => void;
+  onCrop: (dataUrl: string) => void;
+  onError: (message: string) => void;
+};
+
 function PhotoCropper({
   source,
   imageSize,
   onCancel,
   onCrop,
   onError,
-}: {
-  source: string;
-  imageSize: ImageSize;
-  onCancel: () => void;
-  onCrop: (dataUrl: string) => void;
-  onError: (message: string) => void;
-}) {
+}: PhotoCropperProps) {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [viewportSize, setViewportSize] = useState(VIEWPORT_SIZE);
+  const cropViewportRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -62,7 +72,12 @@ function PhotoCropper({
   const imageLeft = (viewportSize - imageWidth) / 2 + safeOffset.x;
   const imageTop = (viewportSize - imageHeight) / 2 + safeOffset.y;
 
-  function handlePointerDown(event: PointerEvent) {
+  useEffect(() => {
+    // `offsetWidth` ignora a animação de entrada do diálogo, que muda a escala.
+    setViewportSize(cropViewportRef.current?.offsetWidth ?? VIEWPORT_SIZE);
+  }, []);
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
@@ -134,27 +149,21 @@ function PhotoCropper({
   }
 
   return (
-    <Dialog open onOpenChange={onCancel}>
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onCancel()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Ajustar foto de perfil</DialogTitle>
-          <DialogDescription id="profile-photo-crop-help">
+          <DialogDescription>
             Arraste a imagem, ou use as setas do teclado, para posicionar o
             rosto dentro do círculo.
           </DialogDescription>
         </DialogHeader>
         <div
-          ref={(element) => {
-            // `clientWidth` não muda com a animação de abertura do diálogo.
-            if (element) {
-              setViewportSize(element.clientWidth);
-            }
-          }}
-          className={styles.cropViewport}
+          ref={cropViewportRef}
+          className="relative mx-auto aspect-square w-full max-w-70 cursor-grab touch-none overflow-hidden rounded-full bg-media-bg outline-none select-none focus-visible:ring-4 focus-visible:ring-ring active:cursor-grabbing"
           role="group"
           tabIndex={0}
           aria-label="Posição da foto"
-          aria-describedby="profile-photo-crop-help"
           onKeyDown={handleKeyDown}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -163,7 +172,7 @@ function PhotoCropper({
           onLostPointerCapture={handlePointerUp}
         >
           <NextImage
-            className={styles.cropImage}
+            className="pointer-events-none absolute max-w-none select-none"
             src={source}
             alt="Imagem sendo ajustada"
             width={imageSize.width}
@@ -177,19 +186,22 @@ function PhotoCropper({
               top: imageTop,
             }}
           />
-          <span className={styles.cropGuide} aria-hidden="true" />
-        </div>
-        <label className={styles.zoomControl}>
-          <span>Zoom</span>
-          <input
-            type="range"
-            min="1"
-            max="3"
-            step="0.01"
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.target.value))}
+          <span
+            className="pointer-events-none absolute inset-0 rounded-full border-2 border-white/90"
+            aria-hidden="true"
           />
-        </label>
+        </div>
+        <Field>
+          <FieldTitle id="photo-zoom">Zoom</FieldTitle>
+          <Slider
+            aria-labelledby="photo-zoom"
+            min={1}
+            max={3}
+            step={0.01}
+            value={[zoom]}
+            onValueChange={(value) => setZoom([value].flat()[0]!)}
+          />
+        </Field>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
             Cancelar

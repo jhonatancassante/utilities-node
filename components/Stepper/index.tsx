@@ -20,10 +20,13 @@ export type Step = {
 function Stepper({
   steps,
   currentId,
+  label,
   onSelect,
 }: {
   steps: Step[];
   currentId: string;
+  // O que as etapas são, para o leitor de tela.
+  label?: string;
   onSelect?: (id: string) => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
@@ -42,6 +45,7 @@ function Stepper({
   return (
     <ol
       ref={listRef}
+      aria-label={label}
       className={cn(
         "relative no-scrollbar flex gap-1 overflow-x-auto p-1",
         // Sem botões, o teclado não rolaria a lista.

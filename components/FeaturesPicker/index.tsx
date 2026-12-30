@@ -1,259 +1,288 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Ban, ChevronRight, Crown, Lock } from "lucide-react";
+import { useState } from "react";
+import { useFormState } from "react-hook-form";
+import useSWR from "swr";
+import { Ban, Crown, Lock } from "lucide-react";
 
-import requestAPI, {
-  type FeatureItem,
-  type RoleItem,
-} from "@/lib/client/api.ts";
-import { feedbackFromError, type Feedback } from "@/lib/client/feedback.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import Hint from "@/components/Hint";
+import SearchField from "@/components/SearchField";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import requestAPI, { type FeatureItem } from "@/lib/client/api.ts";
+import { showError } from "@/lib/client/feedback.ts";
+import { normalizeSearchText } from "@/lib/shared/search-text.ts";
+import type { UserRole } from "@/models/user.ts";
 
-// Lista pesquisável das permissões, com as de `selected` marcadas. As de `role`
-// (o perfil de acesso do usuário editado) aparecem marcadas e travadas, com a origem.
+type FeaturesPickerProps = {
+  selected: string[];
+  onChange: (names: string[]) => void;
+  description: string;
+  role?: UserRole | null;
+  canGrant: (name: string) => boolean;
+  isEditingSelf?: boolean;
+};
+
+// Lista pesquisável das permissões, recolhida por grupo, com as de `selected` marcadas.
+// As de `role` (o perfil de acesso do usuário editado) aparecem marcadas e travadas, com a origem.
 // `canGrant` diz quais quem edita pode marcar; as outras ficam travadas.
-// Vem recolhida; `defaultOpen` a deixa aberta ao carregar.
-// `onError` precisa ser estável (ex.: um `setState`).
 function FeaturesPicker({
   selected,
-  onToggle,
-  onError,
+  onChange,
   description,
   role = null,
   canGrant,
-  defaultOpen = false,
   isEditingSelf = false,
-  disabled,
-}: {
-  selected: string[];
-  onToggle: (name: string) => void;
-  onError: (feedback: Feedback) => void;
-  description: string;
-  role?: Pick<RoleItem, "name" | "features"> | null;
-  canGrant: (name: string) => boolean;
-  defaultOpen?: boolean;
-  isEditingSelf?: boolean;
-  disabled?: boolean;
-}) {
-  const [features, setFeatures] = useState<FeatureItem[]>([]);
-  const [isLoadingFeatures, setIsLoadingFeatures] = useState(true);
-  const [featureSearch, setFeatureSearch] = useState("");
+}: FeaturesPickerProps) {
+  const [searchTerm, setSearchTerm] = useState("");
   const [privilegedOnly, setPrivilegedOnly] = useState(false);
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    requestAPI<FeatureItem[]>("/api/v1/admin/features")
-      .then((availableFeatures) => {
-        if (isMounted) {
-          setFeatures(availableFeatures);
-        }
-      })
-      .catch((requestError) => {
-        if (!isMounted) {
-          return;
-        }
-        onError(feedbackFromError(requestError));
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoadingFeatures(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [onError]);
-
-  const featureGroups = useMemo(
-    () =>
-      [...new Set(features.map((feature) => feature.group_name))].sort((a, b) =>
-        a.localeCompare(b, "pt-BR"),
-      ),
-    [features],
+  const {
+    data: features = [],
+    error,
+    isLoading,
+  } = useSWR(
+    "/api/v1/admin/features",
+    (path: string) => requestAPI<FeatureItem[]>(path),
+    {
+      revalidateOnFocus: false,
+      shouldRetryOnError: false,
+      onError: showError,
+    },
   );
 
-  const filteredFeatures = useMemo(() => {
-    const term = featureSearch.trim().toLowerCase();
-    return features.filter(
-      (feature) =>
-        (!privilegedOnly || feature.is_privileged) &&
-        (!term ||
-          feature.name.toLowerCase().includes(term) ||
-          feature.label.toLowerCase().includes(term) ||
-          feature.description.toLowerCase().includes(term)),
-    );
-  }, [featureSearch, features, privilegedOnly]);
+  const term = normalizeSearchText(searchTerm).trim();
+  const isFiltering = Boolean(term) || privilegedOnly;
+  const groups = [...new Set(features.map((feature) => feature.group_name))]
+    .sort((a, b) => a.localeCompare(b, "pt-BR"))
+    .map((name) => {
+      const all = features.filter((feature) => feature.group_name === name);
+      return {
+        name,
+        total: all.length,
+        selectedCount: all.filter(isSelected).length,
+        visible: all.filter(
+          (feature) =>
+            (!privilegedOnly || feature.is_privileged) &&
+            normalizeSearchText(
+              `${feature.name} ${feature.label} ${feature.description}`,
+            ).includes(term),
+        ),
+      };
+    })
+    .filter((group) => group.visible.length > 0);
 
   // As ocultas que o usuário já tem não aparecem na lista.
-  const standaloneCount = features.filter((feature) =>
-    selected.includes(feature.name),
+  const standaloneCount = features.filter(({ name }) =>
+    selected.includes(name),
   ).length;
 
+  function isFromRole({ name }: FeatureItem) {
+    return Boolean(role?.features.includes(name));
+  }
+
+  function isSelected(feature: FeatureItem) {
+    return selected.includes(feature.name) || isFromRole(feature);
+  }
+
+  function toggle(name: string, checked: boolean) {
+    onChange(
+      checked ? [...selected, name] : selected.filter((item) => item !== name),
+    );
+  }
+
   return (
-    <details className={styles.featureSection} open={defaultOpen}>
-      <summary className={styles.sectionHeading}>
-        <ChevronRight />
-        <div>
-          <h3>Permissões e features</h3>
-          <span>{description}</span>
-        </div>
-        <span className={styles.featureCount}>
-          {role
-            ? `${standaloneCount} avulsa(s) e ${role.features.length} do perfil de acesso`
-            : `${standaloneCount} selecionada(s)`}
-        </span>
-      </summary>
+    <FieldSet className="gap-4">
+      <div>
+        <FieldLegend
+          variant="label"
+          className="mb-1 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1"
+        >
+          Permissões e features
+          <Badge variant="secondary">
+            {role
+              ? `${standaloneCount} avulsa(s) e ${role.features.length} do perfil de acesso`
+              : `${standaloneCount} selecionada(s)`}
+          </Badge>
+        </FieldLegend>
+        <FieldDescription>{description}</FieldDescription>
+      </div>
 
-      {isLoadingFeatures && <p>Carregando permissões disponíveis...</p>}
-
-      <input
-        className={shared.input}
-        type="search"
-        aria-label="Pesquisar features"
-        placeholder="Pesquisar por nome ou descrição da feature"
-        value={featureSearch}
-        onChange={(event) => setFeatureSearch(event.target.value)}
-        onKeyDown={(event) => {
-          // A lista já filtra ao digitar; o Enter salvaria o formulário em volta.
-          if (event.key === "Enter") {
-            event.preventDefault();
-          }
-        }}
-        disabled={disabled}
+      <SearchField
+        label="Pesquisar features"
+        placeholder="Nome ou descrição da feature"
+        value={searchTerm}
+        onChange={setSearchTerm}
       />
+      <Field orientation="horizontal">
+        <Switch
+          id="privileged-only"
+          checked={privilegedOnly}
+          onCheckedChange={setPrivilegedOnly}
+        />
+        <FieldLabel htmlFor="privileged-only">Só as privilegiadas</FieldLabel>
+      </Field>
 
-      <div className={styles.searchFilters}>
-        <label className={styles.filterSwitch}>
-          <input
-            type="checkbox"
-            checked={privilegedOnly}
-            onChange={(event) => setPrivilegedOnly(event.target.checked)}
-            disabled={disabled}
-          />
-          <span className={styles.switch} aria-hidden="true"></span>
-          <span>Privilegiadas</span>
-        </label>
-      </div>
-
-      <div className={styles.featureGroups}>
-        {featureGroups.map((group) => {
-          const groupFeatures = filteredFeatures.filter(
-            (feature) => feature.group_name === group,
-          );
-          if (groupFeatures.length === 0) {
-            return null;
-          }
-
-          return (
-            <div className={styles.featureGroup} key={group}>
-              <h4>{group}</h4>
-              <div className={styles.featureList}>
-                {groupFeatures.map((feature) => {
-                  const isSelected = selected.includes(feature.name);
-                  const isFromRole = Boolean(
-                    role?.features.includes(feature.name),
-                  );
-                  const isLockedForSelf =
-                    isEditingSelf &&
-                    feature.is_self_removable === false &&
-                    isSelected;
-                  const isNotGrantable =
-                    !isFromRole && !isSelected && !canGrant(feature.name);
-                  const isLocked =
-                    isFromRole || isLockedForSelf || isNotGrantable;
-
-                  return (
-                    <label
-                      className={`${styles.featureOption} ${
-                        isLocked ? styles.featureOptionLocked : ""
-                      } ${
-                        feature.is_privileged ||
-                        feature.is_self_removable === false
-                          ? styles.featureOptionBadged
-                          : ""
-                      }`}
-                      key={feature.name}
-                      title={
-                        isLockedForSelf
-                          ? "Esta feature não pode ser removida pelo próprio usuário"
-                          : undefined
-                      }
-                    >
-                      <span className={styles.featureBadges}>
-                        {feature.is_privileged && (
-                          <span
-                            className={`${styles.featureBadge} ${styles.privilegedBadge}`}
-                            title="Permissão privilegiada"
-                            role="img"
-                            aria-label="Permissão privilegiada"
-                          >
-                            <Crown />
-                          </span>
-                        )}
-                        {feature.is_self_removable === false && (
-                          <span
-                            className={`${styles.featureBadge} ${styles.protectedBadge}`}
-                            title="Não pode ser removida pelo próprio usuário"
-                            role="img"
-                            aria-label="Não pode ser removida pelo próprio usuário"
-                          >
-                            <Ban />
-                          </span>
-                        )}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={isSelected || isFromRole}
-                        onChange={() => onToggle(feature.name)}
-                        disabled={disabled || isLocked}
-                      />
-                      <span
-                        className={`${styles.switch} ${
-                          isLocked ? styles.switchLocked : ""
-                        }`}
-                        aria-hidden="true"
-                      ></span>
-                      <span className={styles.featureText}>
-                        <strong>{feature.label}</strong>
-                        <small>{feature.description}</small>
-                        <code>{feature.name}</code>
-                        {isNotGrantable && (
-                          <span className={styles.featureOrigin}>
-                            <Lock />
-                            <span>
-                              Você não tem esta feature e não pode dá-la
-                            </span>
-                          </span>
-                        )}
-                        {isFromRole && (
-                          <span className={styles.featureOrigin}>
-                            <Lock />
-                            <span>
-                              Dada pelo perfil de acesso {role!.name}
-                              {isSelected && " e também avulsa"}
-                            </span>
-                          </span>
-                        )}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {filteredFeatures.length === 0 && (
-        <p className={styles.emptyFeatures}>
-          Nenhuma feature corresponde à pesquisa ou aos filtros.
-        </p>
+      {isLoading && (
+        <div role="status" className="grid gap-2">
+          <span className="sr-only">Carregando permissões disponíveis...</span>
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+        </div>
       )}
-    </details>
+
+      {!isLoading && groups.length === 0 && (
+        <Empty className="border" role="status">
+          <EmptyDescription>
+            {error && features.length === 0
+              ? "Não foi possível carregar as features."
+              : "Nenhuma feature corresponde à pesquisa ou aos filtros."}
+          </EmptyDescription>
+        </Empty>
+      )}
+
+      {/* Durante a pesquisa, os grupos com resultado ficam abertos. */}
+      <Accordion
+        multiple
+        className="rounded-md border px-4"
+        hidden={groups.length === 0}
+        value={isFiltering ? groups.map(({ name }) => name) : openGroups}
+        onValueChange={(names) => !isFiltering && setOpenGroups(names)}
+      >
+        {groups.map(({ name, total, selectedCount, visible }) => (
+          <AccordionItem key={name} value={name}>
+            <AccordionTrigger>
+              <span className="flex-1">{name}</span>
+              <span className="mr-2 text-xs font-normal text-muted-foreground">
+                {selectedCount} de {total}
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="grid gap-2">
+              {visible.map((feature) => (
+                <FeatureCard
+                  key={feature.name}
+                  feature={feature}
+                  isSelected={isSelected(feature)}
+                  onToggle={(checked) => toggle(feature.name, checked)}
+                  isFixed={
+                    isEditingSelf &&
+                    !feature.is_self_removable &&
+                    selected.includes(feature.name)
+                  }
+                  lockReason={
+                    isFromRole(feature)
+                      ? `Dada pelo perfil de acesso ${role?.name}${selected.includes(feature.name) ? " e também avulsa" : ""}`
+                      : !isSelected(feature) && !canGrant(feature.name)
+                        ? "Você não tem esta feature e não pode dá-la"
+                        : undefined
+                  }
+                />
+              ))}
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </FieldSet>
+  );
+}
+
+function FeatureCard({
+  feature,
+  isSelected,
+  isFixed,
+  lockReason,
+  onToggle,
+}: {
+  feature: FeatureItem;
+  isSelected: boolean;
+  isFixed: boolean;
+  lockReason?: string;
+  onToggle: (checked: boolean) => void;
+}) {
+  const { isSubmitting } = useFormState();
+  const id = `feature-${feature.name}`;
+  const isLocked = isFixed || Boolean(lockReason);
+
+  return (
+    <FieldLabel htmlFor={id}>
+      <Field orientation="horizontal" data-disabled={isLocked}>
+        <FieldContent>
+          <FieldTitle>
+            {feature.label}
+            {feature.is_privileged && (
+              <FeatureBadge
+                label="Permissão privilegiada"
+                variant="warning"
+                icon={Crown}
+              />
+            )}
+            {!feature.is_self_removable && (
+              <FeatureBadge
+                label="Não pode ser removida pelo próprio usuário"
+                variant="destructive"
+                icon={Ban}
+              />
+            )}
+          </FieldTitle>
+          <FieldDescription className="text-xs">
+            {feature.description}
+          </FieldDescription>
+          <code className="text-xs wrap-anywhere text-primary">
+            {feature.name}
+          </code>
+          {lockReason && (
+            <span className="flex items-center gap-1.5 text-xs font-medium wrap-anywhere text-muted-foreground">
+              <Lock className="size-3 shrink-0" />
+              {lockReason}
+            </span>
+          )}
+        </FieldContent>
+        <Switch
+          id={id}
+          checked={isSelected}
+          onCheckedChange={onToggle}
+          disabled={isLocked}
+          readOnly={isSubmitting}
+        />
+      </Field>
+    </FieldLabel>
+  );
+}
+
+function FeatureBadge({
+  label,
+  variant,
+  icon: Icon,
+}: {
+  label: string;
+  variant: "warning" | "destructive";
+  icon: typeof Crown;
+}) {
+  return (
+    <Hint label={label}>
+      <Badge variant={variant} className="px-1" role="img" aria-label={label}>
+        <Icon />
+      </Badge>
+    </Hint>
   );
 }
 

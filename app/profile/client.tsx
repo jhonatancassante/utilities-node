@@ -1,28 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Pencil, Save, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CircleAlertIcon, Mail, Pen } from "lucide-react";
 
-import AccountField from "@/components/AccountField";
-import { Button } from "@/components/ui/button";
+import AccountForm, { type AccountChanges } from "@/components/AccountForm";
+import Container from "@/components/Container";
+import Hint from "@/components/Hint";
 import Layout from "@/components/Layout";
-import Modal from "@/components/Modal";
-import PasswordField from "@/components/PasswordField";
-import StatusMessage from "@/components/StatusMessage";
-import ProfilePhotoField from "@/components/ProfilePhotoField";
-import useUser from "@/hooks/use-user.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
-import requestAPI, { type CurrentUser } from "@/lib/client/api.ts";
+import PageCard from "@/components/PageCard";
+import PageHeader from "@/components/PageHeader";
+import PageSkeleton from "@/components/PageSkeleton";
+import PasswordForm, { type PasswordChange } from "@/components/PasswordForm";
+import PhotoDialog from "@/components/PhotoDialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
-  validateUsername,
-  validateEmail,
-  validatePassword,
-  PASSWORD_REQUIREMENTS_HINT,
-} from "@/lib/shared/user-validation.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import UserAvatar from "@/components/UserAvatar";
+import useUser from "@/hooks/use-user.ts";
+import requestAPI, { type CurrentUser } from "@/lib/client/api.ts";
+import { showSuccess } from "@/lib/client/feedback.ts";
 
 function ProfilePage() {
   const router = useRouter();
@@ -36,471 +41,175 @@ function ProfilePage() {
 
   return (
     <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        {isLoading || (!user && !error) ? (
-          <section
-            className={`${shared.card} ${styles.card}`}
-            aria-live="polite"
-          >
-            <p>Carregando seus dados...</p>
-          </section>
-        ) : error ? (
-          <section className={`${shared.card} ${styles.card}`}>
-            <StatusMessage
-              type="critical"
-              name={error.statusCode ? error.name : undefined}
-              action={error.action}
-            >
-              {error.statusCode
-                ? error.message
-                : "Não foi possível carregar os dados da sua conta."}
-            </StatusMessage>
-          </section>
-        ) : user ? (
-          <ProfileForm key={user.id} user={user} onUpdated={setUser} />
-        ) : null}
-      </main>
+      <Container>
+        <PageCard>
+          {user ? (
+            <Profile user={user} onUpdated={setUser} />
+          ) : error ? (
+            <Alert variant="destructive">
+              <CircleAlertIcon />
+              <AlertTitle>
+                {error.statusCode
+                  ? error.message
+                  : "Não foi possível carregar os dados da sua conta."}
+              </AlertTitle>
+              <AlertDescription>{error.action}</AlertDescription>
+            </Alert>
+          ) : (
+            <PageSkeleton label="Carregando seus dados..." />
+          )}
+        </PageCard>
+      </Container>
     </Layout>
   );
 }
 
-type FieldName = keyof ReturnType<typeof getInitialForm>;
-
-function getInitialForm(user: CurrentUser) {
-  return {
-    username: user.username,
-    name: user.name ?? "",
-    email: user.email,
-    currentPassword: "",
-    password: "",
-    passwordConfirmation: "",
-  };
-}
-
-function ProfileForm({
+function Profile({
   user,
   onUpdated,
 }: {
   user: CurrentUser;
-  onUpdated: (user: CurrentUser) => void;
+  onUpdated: (user: CurrentUser) => Promise<unknown>;
 }) {
-  const originalProfilePhotoUrl = user.profile_photo_url?.replace(
-    "/c_fill,g_center,h_256,w_256/",
-    "/",
-  );
-  const [form, setForm] = useState(() => getInitialForm(user));
-  const [isEditing, setIsEditing] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
-  const [profilePhoto, setProfilePhoto] = useState("");
-  const [isPhotoEditorOpen, setIsPhotoEditorOpen] = useState(false);
-  const [isSavingPhoto, setIsSavingPhoto] = useState(false);
-  const [photoFeedback, setPhotoFeedback] = useState<Feedback | null>(null);
-  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>(
-    {},
-  );
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
+  const [isEditingPhoto, setIsEditingPhoto] = useState(false);
 
-  const needsCurrentPassword =
-    Boolean(form.password) || form.email.trim() !== user.email;
-  const errors = {
-    name:
-      !form.name.trim() || form.name.trim().length > 150
-        ? "Informe um nome com até 150 caracteres."
-        : "",
-    username: validateUsername(form.username.trim())?.message ?? "",
-    email: validateEmail(form.email.trim())?.message ?? "",
-    password: form.password
-      ? (validatePassword(form.password)?.message ?? "")
-      : "",
-    passwordConfirmation:
-      !form.password && form.passwordConfirmation
-        ? "Informe a nova senha antes de confirmá-la."
-        : form.password && !form.passwordConfirmation
-          ? "Confirme a nova senha."
-          : form.password && form.password !== form.passwordConfirmation
-            ? "As senhas informadas não coincidem."
-            : "",
-    currentPassword:
-      needsCurrentPassword && !form.currentPassword
-        ? "Informe sua senha atual."
-        : "",
-  };
-
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
-    setFeedback(null);
+  async function save(
+    changes: AccountChanges | PasswordChange | { profile_photo: string },
+  ) {
+    return requestAPI<CurrentUser>(
+      `/api/v1/users/${encodeURIComponent(user.username)}`,
+      { method: "PATCH", body: JSON.stringify(changes) },
+    );
   }
 
-  function handleBlur(name: FieldName) {
-    setTouched((current) => ({ ...current, [name]: true }));
-  }
-
-  function handleEdit(event: React.MouseEvent) {
-    event.preventDefault();
-
-    setForm(getInitialForm(user));
-
-    setTouched({});
-    setFeedback(null);
-    setIsEditing(true);
-  }
-
-  function handleCancel() {
-    setForm(getInitialForm(user));
-    setTouched({});
-    setFeedback(null);
-    setIsEditing(false);
-  }
-
-  async function handleSavePhoto() {
-    if (!profilePhoto || isSavingPhoto) {
-      return;
-    }
-
-    setIsSavingPhoto(true);
-    setPhotoFeedback(null);
-
-    try {
-      const savedUser = await requestAPI<CurrentUser>(
-        `/api/v1/users/${encodeURIComponent(user.username)}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ profile_photo: profilePhoto }),
-        },
-      );
-
-      onUpdated({
-        ...user,
-        profile_photo_url: savedUser.profile_photo_url,
-      });
-      setProfilePhoto("");
-      setIsPhotoEditorOpen(false);
-    } catch (error) {
-      setPhotoFeedback({
-        ...feedbackFromError(error),
-      });
-    } finally {
-      setIsSavingPhoto(false);
-    }
-  }
-
-  function handleClosePhotoEditor() {
-    if (isSavingPhoto) {
-      return;
-    }
-    setProfilePhoto("");
-    setPhotoFeedback(null);
-    setIsPhotoEditorOpen(false);
-  }
-
-  function fieldProps(name: FieldName) {
-    return {
-      id: name,
-      value: form[name],
-      onChange: handleChange,
-      onBlur: () => handleBlur(name),
-      error: isEditing && touched[name] ? errors[name] : "",
-      disabled: !isEditing || isSubmitting,
-    };
-  }
-
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setTouched({
-      name: true,
-      username: true,
-      email: true,
-      currentPassword: true,
-      password: true,
-      passwordConfirmation: true,
+  async function handleSaveAccount(changes: AccountChanges) {
+    await save(changes);
+    // O e-mail só muda depois da confirmação.
+    await onUpdated({
+      ...user,
+      name: changes.name ?? user.name,
+      username: changes.username ?? user.username,
     });
+    if (changes.email) {
+      setPendingEmail(changes.email);
+    }
+    showSuccess("Alterações salvas.");
+  }
 
-    if (Object.values(errors).some(Boolean)) {
-      setFeedback(null);
-      return;
-    }
+  async function handleSavePassword(change: PasswordChange) {
+    await save(change);
+    showSuccess("Senha alterada.");
+  }
 
-    const payload: Partial<
-      Record<
-        "name" | "username" | "email" | "password" | "current_password",
-        string
-      >
-    > = {};
-
-    if (form.name.trim() !== user.name) {
-      payload.name = form.name.trim();
-    }
-    if (form.username.trim() !== user.username) {
-      payload.username = form.username.trim();
-    }
-    if (form.email.trim() !== user.email) {
-      payload.email = form.email.trim();
-    }
-    if (form.password) {
-      payload.password = form.password;
-    }
-    if (needsCurrentPassword) {
-      payload.current_password = form.currentPassword;
-    }
-    if (Object.keys(payload).length === 0) {
-      handleCancel();
-      return;
-    }
-
-    setIsSubmitting(true);
-    setFeedback(null);
-
-    try {
-      const savedUser = await requestAPI<CurrentUser>(
-        `/api/v1/users/${encodeURIComponent(user.username)}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify(payload),
-        },
-      );
-
-      const updatedUser = {
-        ...user,
-        username: payload.username ?? user.username,
-        name: payload.name ?? user.name,
-        profile_photo_url:
-          savedUser.profile_photo_url ?? user.profile_photo_url,
-      };
-
-      onUpdated(updatedUser);
-      setForm(getInitialForm(updatedUser));
-      if (payload.email) {
-        setPendingEmail(payload.email);
-      }
-      setTouched({});
-      setIsEditing(false);
-    } catch (error) {
-      setFeedback(feedbackFromError(error));
-    } finally {
-      setIsSubmitting(false);
-    }
+  async function handleSavePhoto(profilePhoto: string) {
+    const savedUser = await save({ profile_photo: profilePhoto });
+    await onUpdated({
+      ...user,
+      profile_photo_url: savedUser.profile_photo_url,
+    });
+    showSuccess("Foto de perfil alterada.");
   }
 
   return (
-    <section className={`${shared.card} ${styles.card}`}>
-      <div className={styles.profileAvatarWrapper}>
-        {user.profile_photo_url ? (
-          <button
-            className={styles.profileAvatar}
-            type="button"
-            aria-label="Ampliar foto de perfil"
-            onClick={() => setIsPhotoPreviewOpen(true)}
+    <>
+      <div className="relative mx-auto mb-4.5 size-44">
+        <ProfilePhoto user={user} />
+        <Hint label="Alterar foto">
+          <Button
+            size="icon-lg"
+            className="absolute right-1 bottom-1 rounded-full border-2 border-card shadow-md"
+            aria-label="Alterar foto de perfil"
+            onClick={() => setIsEditingPhoto(true)}
           >
-            <Image
-              src={user.profile_photo_url}
-              alt=""
-              width={176}
-              height={176}
-              unoptimized
-              loading="eager"
-            />
-          </button>
-        ) : (
-          <div className={styles.profileAvatar} aria-hidden="true">
-            {user.username.slice(0, 2).toUpperCase()}
-          </div>
-        )}
-        <button
-          className={styles.editPhotoButton}
-          type="button"
-          aria-label="Alterar foto de perfil"
-          title="Alterar foto"
-          onClick={() => setIsPhotoEditorOpen(true)}
-        >
-          <Pencil />
-          <span>Alterar foto</span>
-        </button>
+            <Pen />
+          </Button>
+        </Hint>
       </div>
-      {isPhotoEditorOpen && (
-        <Modal
-          title="Alterar foto de perfil"
-          onClose={handleClosePhotoEditor}
-          closeOnBackdrop={!isSavingPhoto}
-          closeOnEscape={!isSavingPhoto}
-        >
-          <p className={styles.photoEditorHint}>
-            Escolha uma imagem e ajuste o enquadramento antes de salvar.
-          </p>
-          <ProfilePhotoField
-            value={profilePhoto}
-            initialUrl={user.profile_photo_url}
-            onChange={(value) => {
-              setProfilePhoto(value);
-              setPhotoFeedback(null);
-            }}
-            disabled={isSavingPhoto}
-          />
-          {photoFeedback && (
-            <div className={styles.feedback} role="alert">
-              <StatusMessage
-                type="inline-error"
-                name={photoFeedback.name}
-                action={photoFeedback.action}
-              >
-                {photoFeedback.message}
-              </StatusMessage>
-            </div>
-          )}
-          <div className={styles.photoEditorActions}>
-            <Button
-              variant="destructive"
-              onClick={handleClosePhotoEditor}
-              disabled={isSavingPhoto}
-            >
-              <X />
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleSavePhoto}
-              disabled={!profilePhoto || isSavingPhoto}
-            >
-              <Save />
-              {isSavingPhoto ? "Salvando..." : "Salvar foto"}
-            </Button>
-          </div>
-        </Modal>
+      {isEditingPhoto && (
+        <PhotoDialog
+          user={user}
+          onSave={handleSavePhoto}
+          onClose={() => setIsEditingPhoto(false)}
+        />
       )}
-      {isPhotoPreviewOpen && (
-        <Modal
-          title="Foto de perfil"
-          onClose={() => setIsPhotoPreviewOpen(false)}
-        >
-          <Image
-            className={styles.photoPreview}
-            src={originalProfilePhotoUrl!}
-            alt={`Foto de perfil de ${user.username}`}
-            width={1024}
-            height={1024}
-            unoptimized
-            loading="eager"
-          />
-        </Modal>
-      )}
-      <span className={shared.badge}>{user.position || "Não informado"}</span>
-      <h1>Meu perfil</h1>
-      <p className={styles.description}>
-        {isEditing
-          ? "Atualize as informações da sua conta."
-          : "Confira as informações da sua conta."}
-      </p>
+
+      <PageHeader
+        tag={user.position || "Não informado"}
+        title="Meu perfil"
+        intro="Confira e atualize as informações da sua conta."
+      />
 
       {pendingEmail && (
-        <p className={shared.infoBox} role="status">
-          Enviamos um link de confirmação para <strong>{pendingEmail}</strong>.
-          O e-mail da conta só muda depois que você abrir esse link.
-        </p>
+        <Alert className="mb-5" role="status">
+          <Mail />
+          <AlertTitle>Falta confirmar o novo e-mail</AlertTitle>
+          <AlertDescription>
+            <p>
+              Enviamos um link de confirmação para{" "}
+              <strong>{pendingEmail}</strong>. O e-mail da conta só muda depois
+              que você abrir esse link.
+            </p>
+          </AlertDescription>
+        </Alert>
       )}
 
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        <AccountField
-          {...fieldProps("name")}
-          label="Nome"
-          autoComplete="name"
-          maxLength={150}
-        />
+      <Tabs defaultValue="account">
+        <TabsList className="mb-4 w-full" aria-label="Seções do perfil">
+          <TabsTrigger value="account">Dados pessoais</TabsTrigger>
+          <TabsTrigger value="password">Senha</TabsTrigger>
+        </TabsList>
+        <TabsContent value="account" keepMounted>
+          <AccountForm user={user} isOwnAccount onSubmit={handleSaveAccount} />
+        </TabsContent>
+        <TabsContent value="password" keepMounted>
+          <PasswordForm isOwnAccount onSubmit={handleSavePassword} />
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+}
 
-        <AccountField
-          {...fieldProps("username")}
-          label="Nome de usuário"
-          autoComplete="username"
-          hint={
-            isEditing
-              ? "De 3 a 30 caracteres. Letras sem acento, números, hífen e sublinhado."
-              : undefined
-          }
-        />
+// Com foto, o clique abre a imagem inteira, sem o recorte.
+function ProfilePhoto({ user }: { user: CurrentUser }) {
+  const avatar = (
+    <UserAvatar
+      user={user}
+      className="size-44"
+      fallbackClassName="text-4xl font-bold"
+    />
+  );
 
-        <AccountField
-          {...fieldProps("email")}
-          label="E-mail"
-          type="email"
-          autoComplete="email"
-          hint={
-            isEditing
-              ? "Ao trocar, enviaremos um link de confirmação para o novo endereço."
-              : undefined
-          }
-        />
+  if (!user.profile_photo_url) {
+    return avatar;
+  }
 
-        {isEditing && (
-          <>
-            <div className={styles.divider}>
-              <span>Alterar senha</span>
-              <small>Deixe em branco se não quiser trocar sua senha.</small>
-            </div>
-
-            <PasswordField
-              {...fieldProps("password")}
-              label="Nova senha"
-              hint={PASSWORD_REQUIREMENTS_HINT}
-            />
-
-            <PasswordField
-              {...fieldProps("passwordConfirmation")}
-              label="Confirmar nova senha"
-              toggleSubject="confirmação da senha"
-            />
-
-            {needsCurrentPassword && (
-              <PasswordField
-                {...fieldProps("currentPassword")}
-                label="Senha atual"
-                autoComplete="current-password"
-                toggleSubject="senha atual"
-                hint="Necessária para alterar o e-mail ou a senha."
-              />
-            )}
-          </>
-        )}
-
-        {feedback && (
-          <div className={styles.feedback} role="alert">
-            <StatusMessage
-              type="inline-error"
-              name={feedback.name}
-              action={feedback.action}
-            >
-              {feedback.message}
-            </StatusMessage>
-          </div>
-        )}
-
-        <div className={styles.formActions}>
-          {isEditing ? (
-            <>
-              <Button key="save" type="submit" disabled={isSubmitting}>
-                <Save />
-                {isSubmitting ? "Salvando..." : "Salvar alterações"}
-              </Button>
-
-              <Button
-                key="cancel"
-                variant="destructive"
-                onClick={handleCancel}
-                disabled={isSubmitting}
-              >
-                <X />
-                Cancelar
-              </Button>
-            </>
-          ) : (
-            <Button key="edit" onClick={handleEdit}>
-              <Pencil />
-              Editar informações
-            </Button>
+  return (
+    <Dialog>
+      <DialogTrigger
+        className="cursor-zoom-in rounded-full"
+        aria-label="Ampliar foto de perfil"
+      >
+        {avatar}
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Foto de perfil</DialogTitle>
+        </DialogHeader>
+        <Image
+          className="block h-auto w-full rounded-md"
+          src={user.profile_photo_url.replace(
+            "/c_fill,g_center,h_256,w_256/",
+            "/",
           )}
-        </div>
-      </form>
-    </section>
+          alt={`Foto de perfil de ${user.username}`}
+          width={1024}
+          height={1024}
+          unoptimized
+          loading="eager"
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 

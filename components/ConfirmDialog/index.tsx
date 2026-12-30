@@ -49,6 +49,10 @@ function ConfirmDialog({
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             onClick={() => {
+              // Enquanto a janela some, o botão ainda recebe o segundo clique.
+              if (!open) {
+                return;
+              }
               onConfirm();
               onOpenChange(false);
             }}

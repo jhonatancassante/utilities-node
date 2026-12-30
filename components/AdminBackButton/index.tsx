@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
-import styles from "./index.module.css";
+
+import Hint from "@/components/Hint";
+import { buttonVariants } from "@/components/ui/button";
+
+type AdminBackButtonProps = {
+  href?: string;
+  label?: string;
+  onClick?: () => void;
+};
 
 // Sem `onClick`, é um link para `href` (por padrão, o painel administrativo).
 // Com `onClick`, vira um botão, para voltar por histórico.
@@ -11,16 +20,13 @@ function AdminBackButton({
   href = "/admin",
   label = "Voltar ao painel administrativo",
   onClick,
-}: {
-  href?: string;
-  label?: string;
-  onClick?: () => void;
-}) {
+}: AdminBackButtonProps) {
+  const buttonRef = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const [isStuck, setIsStuck] = useState(false);
 
   useEffect(() => {
     function updatePosition() {
-      const button = document.querySelector("[data-admin-back-button]");
+      const button = buttonRef.current;
       if (!button) {
         return;
       }
@@ -39,33 +45,31 @@ function AdminBackButton({
     };
   }, []);
 
-  const className = `${styles.button} ${isStuck ? styles.stuck : ""}`;
-
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        className={className}
-        aria-label={label}
-        title={label}
-        data-admin-back-button
-      >
-        <ArrowLeft />
-      </button>
-    );
-  }
+  const props = {
+    ref: buttonRef,
+    // Preso no topo durante a rolagem, vai para fora do cartão.
+    className: cn(
+      buttonVariants({ variant: "outline", size: "icon-lg" }),
+      "sticky top-[calc(clamp(64px,9vw,76px)+12px)] z-20 -mb-10 flex rounded-full bg-card text-primary shadow-md dark:bg-card",
+      isStuck && "-translate-x-12 max-md:-translate-x-6",
+    ),
+    "aria-label": label,
+    // As telas ainda não convertidas escondem o botão na impressão por aqui.
+    "data-admin-back-button": true,
+  };
 
   return (
-    <Link
-      href={href}
-      className={className}
-      aria-label={label}
-      title={label}
-      data-admin-back-button
-    >
-      <ArrowLeft />
-    </Link>
+    <Hint label={label}>
+      {onClick ? (
+        <button type="button" onClick={onClick} {...props}>
+          <ArrowLeft />
+        </button>
+      ) : (
+        <Link href={href} {...props}>
+          <ArrowLeft />
+        </Link>
+      )}
+    </Hint>
   );
 }
 
