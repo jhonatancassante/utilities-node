@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-import type { APIError, CurrentUser } from "@/lib/client/api.ts";
+import type { APIError } from "@/lib/client/api.ts";
+import type { RememberedUser } from "@/lib/client/remembered-user.ts";
 import useUser from "@/hooks/use-user.ts";
 import {
   hasAdminAccess,
@@ -9,19 +10,19 @@ import {
 } from "@/models/authorization.ts";
 
 type AccessCheck = {
-  allowed: (user: CurrentUser) => boolean;
-  redirectTo: string | ((user: CurrentUser) => string);
+  allowed: (user: RememberedUser) => boolean;
+  redirectTo: string | ((user: RememberedUser) => string);
 };
 
-export type Access = Omit<ReturnType<typeof useUser>, "user"> &
+export type Access = Omit<ReturnType<typeof useUser>, "user" | "expectedUser"> &
   (
-    | { state: "allowed"; user: CurrentUser }
-    | { state: "error"; user: CurrentUser | null; error: APIError }
-    | { state: "loading"; user: CurrentUser | null }
-    | { state: "denied"; user: CurrentUser | null }
+    | { state: "allowed"; user: RememberedUser }
+    | { state: "error"; user: RememberedUser | null; error: APIError }
+    | { state: "loading"; user: RememberedUser | null }
+    | { state: "denied"; user: RememberedUser | null }
   );
 
-export function adminFallbackPath(user: CurrentUser) {
+export function adminFallbackPath(user: RememberedUser) {
   return hasAdminAccess(user) ? "/admin" : "/profile";
 }
 
@@ -46,13 +47,15 @@ export function featureCheck(
 // - sem sessão (ou 401/403): redireciona para /login;
 // - com sessão, mas sem permissão numa das `checks`: redireciona para o
 //   `redirectTo` da primeira verificação que falhou;
-// - devolve `state`; em "allowed", `user` sempre existe.
+// - devolve `state`; em "allowed", `user` sempre existe;
+// - a quem já entrou neste navegador, abre a tela antes de o servidor responder.
+//   Os redirecionamentos esperam a resposta.
 function useAccessGate({
   checks = [],
 }: { checks?: AccessCheck[] } = {}): Access {
   const router = useRouter();
-  const userState = useUser();
-  const { user, error, isLoading } = userState;
+  const { expectedUser: user, ...userState } = useUser();
+  const { error, isLoading } = userState;
 
   const failedCheck = user
     ? checks.find((check) => !check.allowed(user))
@@ -76,7 +79,7 @@ function useAccessGate({
   }, [deniedPath, isLoading, mustLogin, router]);
 
   let state: Access["state"] = "allowed";
-  if (isLoading || (!user && !error)) {
+  if (isLoading ? !user || deniedPath : !user && !error) {
     state = "loading";
   } else if (error) {
     state = "error";
@@ -85,7 +88,7 @@ function useAccessGate({
   }
 
   // As condições acima garantem o `user` e o `error` de cada `state`.
-  return { ...userState, state } as Access;
+  return { ...userState, user, state } as Access;
 }
 
 export default useAccessGate;

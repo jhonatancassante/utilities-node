@@ -1,5 +1,6 @@
 "use client";
 
+import type { RememberedUser } from "@/lib/client/remembered-user.ts";
 import { useState, type FormEvent } from "react";
 import { Save, X } from "lucide-react";
 
@@ -10,7 +11,7 @@ import FeaturesPicker from "@/components/FeaturesPicker";
 import FieldError from "@/components/FieldError";
 import StatusMessage from "@/components/StatusMessage";
 import { ADMIN_LEVEL, DEFAULT_LEVEL } from "@/configs/features.ts";
-import type { CurrentUser, RoleItem } from "@/lib/client/api.ts";
+import type { RoleItem } from "@/lib/client/api.ts";
 import { feedbackFromError, type Feedback } from "@/lib/client/feedback.ts";
 import { findMissingFeatures } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
@@ -32,7 +33,7 @@ function RoleForm({
   isSaving,
 }: {
   role?: Partial<RoleItem> | null;
-  currentUser: CurrentUser;
+  currentUser: RememberedUser;
   onSubmit: (role: RoleInput) => Promise<unknown>;
   onCancel: () => void;
   isSaving: boolean;

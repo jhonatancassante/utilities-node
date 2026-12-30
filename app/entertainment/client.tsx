@@ -5,7 +5,7 @@ import { getVisibleEntertainmentApps } from "@/configs/entertainment.ts";
 import useUser from "@/hooks/use-user.ts";
 
 function EntertainmentPage() {
-  const { user } = useUser();
+  const { expectedUser } = useUser();
 
   return (
     <Catalog
@@ -15,7 +15,7 @@ function EntertainmentPage() {
       searchLabel="Buscar entretenimento"
       searchPlaceholder="Ex.: Pokémon, personagem, Magic"
       noun={["aplicação", "aplicações"]}
-      items={getVisibleEntertainmentApps(user)}
+      items={getVisibleEntertainmentApps(expectedUser)}
     />
   );
 }

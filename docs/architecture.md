@@ -182,6 +182,7 @@ O cadastro recebe `read:activation_token`; após a ativação, a conta recebe o 
 - `app/admin/*` reúne as seções do painel (usuários, perfis de acesso, migrations, auditoria, valores venais, imóveis, cargos, uso do site e status), registradas em `configs/admin.ts`.
 - `app/entertainment/*` reúne as aplicações de entretenimento, registradas em `configs/entertainment.ts` (ver [Adicionando entretenimento](adding-entertainment.md)). A página `/entertainment` tem a mesma busca do catálogo de ferramentas, por título e descrição, sem diferenciar acento ou maiúsculas (`filterBySearch` em `lib/client/search.ts`, compartilhada com `/tools`).
 - Componentes de apoio da administração: `DataTable`, `Pagination`, `Modal`, `Breadcrumb`, `AccessFallback` (com o hook `useAccessGate`) e `PasswordField`.
+- Usuário lembrado (`lib/client/remembered-user.ts`): o navegador guarda id, nome de usuário e permissões de quem entrou por último, nunca o e-mail. Serve só para abrir a tela enquanto `GET /api/v1/user` responde (`expectedUser`, em `useUser`); quem autoriza continua sendo a API. É apagado ao sair e quando a sessão deixa de valer.
 - `app/official-gazette/edition-0012026` apresenta a edição 001/2026 do Diário Oficial em um leitor PDF do navegador, com opção de download e metadados `noindex, nofollow`.
 
 ### Catálogo e ferramentas

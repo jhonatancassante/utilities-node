@@ -28,7 +28,7 @@ const AUTH_LINKS: MenuLink[] = [
 function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading, clearUser } = useUser();
+  const { user, expectedUser, isLoading, clearUser } = useUser();
   const isVisitor = !isLoading && user === null;
 
   const menu: MenuProps = {
@@ -45,14 +45,14 @@ function Header() {
         items: tools.filter(
           (tool) =>
             !tool.requiredFeature ||
-            user?.features?.includes(tool.requiredFeature),
+            expectedUser?.features.includes(tool.requiredFeature),
         ),
       },
       {
         href: ENTERTAINMENT_BASE_PATH,
         label: "Entretenimento",
         allLabel: "Ver todo o entretenimento",
-        items: getVisibleEntertainmentApps(user),
+        items: getVisibleEntertainmentApps(expectedUser),
       },
     ],
   };

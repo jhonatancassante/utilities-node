@@ -1,5 +1,6 @@
 "use client";
 
+import type { RememberedUser } from "@/lib/client/remembered-user.ts";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Ban, Clock, Lock, LockOpen, Save, Trash2, X } from "lucide-react";
@@ -11,7 +12,6 @@ import FeaturesPicker from "@/components/FeaturesPicker";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import requestAPI, {
-  type CurrentUser,
   type ManagedUser,
   type PositionItem,
 } from "@/lib/client/api.ts";
@@ -59,7 +59,7 @@ type EditorFeedback = Omit<Feedback, "type"> & {
 
 type UserEditorProps = {
   user: ManagedUser;
-  currentUser: CurrentUser;
+  currentUser: RememberedUser;
   onUpdated: (user: ManagedUser) => Promise<void>;
   onBanStatusChanged: (user: ManagedUser, message?: string) => Promise<void>;
   canManageUserStatus: boolean;
