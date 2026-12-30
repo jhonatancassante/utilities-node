@@ -3,32 +3,41 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
 import { Check, LogIn, Mail } from "lucide-react";
 
-import AccountField from "@/components/AccountField";
-import { Button } from "@/components/ui/button";
-import Layout from "@/components/Layout";
-import OtpField from "@/components/OtpField";
+import AuthCard, { AuthActions, AuthFooter } from "@/components/AuthCard";
+import Form, { SubmitButton } from "@/components/Form";
 import PasswordField from "@/components/PasswordField";
-import StatusMessage from "@/components/StatusMessage";
-import { LOGIN_CODE_LENGTH } from "@/configs/login-code.ts";
+import FormTextField from "@/components/FormTextField";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 import site from "@/configs/site.ts";
+import { LOGIN_CODE_LENGTH } from "@/configs/login-code.ts";
 import useUser from "@/hooks/use-user.ts";
 import type { APIError } from "@/lib/client/api.ts";
-import type { Feedback } from "@/lib/client/feedback.ts";
+import { showError, showSuccess } from "@/lib/client/feedback.ts";
+import { required } from "@/lib/client/form-rules.ts";
 import session from "@/lib/client/session.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "@/styles/auth.module.css";
+
+const INITIAL_FORM = { email: "", password: "" };
+
+const CODE_RULES = {
+  validate: (value: string) =>
+    value.length === LOGIN_CODE_LENGTH ||
+    `Informe os ${LOGIN_CODE_LENGTH} dígitos do código.`,
+};
 
 function LoginPage() {
   const router = useRouter();
   const { user: currentUser, isLoading, setUser } = useUser();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const form = useForm({ defaultValues: INITIAL_FORM });
   const [loginCodeId, setLoginCodeId] = useState<string | null>(null);
-  const [code, setCode] = useState("");
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isLoading && currentUser) {
@@ -36,51 +45,8 @@ function LoginPage() {
     }
   }, [currentUser, isLoading, router]);
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!email.trim() || !password) {
-      setFeedback({
-        type: "error",
-        message: "Informe seu e-mail e sua senha para continuar.",
-      });
-      return;
-    }
-
-    await submit(requestCode);
-  }
-
-  async function handleCodeSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (code.length !== LOGIN_CODE_LENGTH) {
-      setFeedback({
-        type: "error",
-        message: `Informe os ${LOGIN_CODE_LENGTH} dígitos do código.`,
-      });
-      return;
-    }
-
-    await submit(async () => {
-      await session.confirmLogin(loginCodeId!, code);
-      await enter();
-    });
-  }
-
-  async function handleResend() {
-    await submit(async () => {
-      await requestCode();
-      setFeedback({
-        type: "success",
-        message: "Enviamos outro código. O anterior não vale mais.",
-      });
-    });
-  }
-
-  async function requestCode() {
+  async function requestCode({ email, password }: typeof INITIAL_FORM) {
     const result = await session.login(email.trim(), password);
-
-    setCode("");
     setLoginCodeId(result.login_code_id);
   }
 
@@ -97,163 +63,176 @@ function LoginPage() {
     router.replace("/profile");
   }
 
-  async function submit(action: () => Promise<void>) {
-    setFeedback(null);
-    setIsSubmitting(true);
+  if (loginCodeId) {
+    return (
+      <LoginCodeStep
+        // Código novo: o que já foi digitado sai.
+        key={loginCodeId}
+        loginCodeId={loginCodeId}
+        email={form.getValues("email").trim()}
+        onResend={() => requestCode(form.getValues())}
+        onBack={() => setLoginCodeId(null)}
+        onConfirmed={enter}
+      />
+    );
+  }
+
+  return (
+    <AuthCard
+      icon={LogIn}
+      tag="BEM-VINDO DE VOLTA"
+      title="Entrar"
+      intro={`Informe os dados da sua conta para acessar o ${site.name}.`}
+    >
+      <Form form={form} onSubmit={requestCode}>
+        <FormTextField
+          name="email"
+          label="E-mail"
+          rules={required("Informe seu e-mail.")}
+          type="email"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="voce@exemplo.com"
+        />
+        <PasswordField
+          name="password"
+          label="Senha"
+          rules={required("Informe sua senha.")}
+          autoComplete="current-password"
+          placeholder="Digite sua senha"
+        />
+        <Link
+          href="/login/recover"
+          className="-my-3 self-end py-3 text-sm font-semibold text-primary hover:underline"
+        >
+          Esqueci minha senha
+        </Link>
+        <SubmitButton icon={LogIn} pendingLabel="Entrando...">
+          Entrar
+        </SubmitButton>
+      </Form>
+      <AuthFooter>
+        Ainda não possui uma conta? <Link href="/signup">Criar conta</Link>
+      </AuthFooter>
+    </AuthCard>
+  );
+}
+
+function LoginCodeStep({
+  loginCodeId,
+  email,
+  onResend,
+  onBack,
+  onConfirmed,
+}: {
+  loginCodeId: string;
+  email: string;
+  onResend: () => Promise<void>;
+  onBack: () => void;
+  onConfirmed: () => Promise<void>;
+}) {
+  const form = useForm({ defaultValues: { code: "" } });
+  const [isResending, setIsResending] = useState(false);
+  const isBusy = isResending || form.formState.isSubmitting;
+
+  async function handleSubmit({ code }: { code: string }) {
+    try {
+      await session.confirmLogin(loginCodeId, code);
+    } catch (error) {
+      // Código recusado sai do campo; sem resposta da API, ele ainda pode valer.
+      if ((error as APIError).statusCode) {
+        form.setValue("code", "");
+        // Antes de o diálogo abrir, para o foco voltar aqui (`setFocus` só foca depois).
+        document.getElementById("code")?.focus();
+      }
+      throw error;
+    }
+    await onConfirmed();
+  }
+
+  async function handleResend() {
+    setIsResending(true);
 
     try {
-      await action();
-    } catch (caught) {
-      const error = caught as APIError;
-      setFeedback({
-        type: "error",
-        name: error.name === "BannedUserError" ? error.name : undefined,
-        message: error.message,
-        action: error.action,
-      });
+      await onResend();
+      showSuccess("Enviamos outro código. O anterior não vale mais.");
+    } catch (error) {
+      showError(error);
     } finally {
-      setIsSubmitting(false);
+      setIsResending(false);
     }
   }
 
-  const inlineFeedback = feedback?.type === "error" && !feedback.name && (
-    <div className={styles.feedback} role="alert">
-      <StatusMessage type="inline-error" action={feedback.action}>
-        {feedback.message}
-      </StatusMessage>
-    </div>
-  );
-
   return (
-    <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section className={`${shared.card} ${styles.card}`}>
-          {loginCodeId ? (
-            <>
-              <div className={shared.icon} aria-hidden="true">
-                <Mail />
-              </div>
-              <span className={shared.badge}>VERIFIQUE SEU E-MAIL</span>
-              <h1>Confirme o acesso</h1>
-              <p className={styles.description}>
-                Enviamos um código de {LOGIN_CODE_LENGTH} dígitos para{" "}
-                <strong>{email.trim()}</strong>. Ele vale por 10 minutos.
-                Confira também a caixa de spam.
-              </p>
-
-              <form
-                className={styles.form}
-                onSubmit={handleCodeSubmit}
-                noValidate
+    <AuthCard
+      icon={Mail}
+      tag="VERIFIQUE SEU E-MAIL"
+      title="Confirme o acesso"
+      intro={
+        <>
+          Enviamos um código de {LOGIN_CODE_LENGTH} dígitos para{" "}
+          <strong>{email}</strong>. Ele vale por 10 minutos. Confira também a
+          caixa de spam.
+        </>
+      }
+    >
+      <Form form={form} onSubmit={handleSubmit}>
+        <Controller
+          name="code"
+          control={form.control}
+          rules={CODE_RULES}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="code">Código de acesso</FieldLabel>
+              <InputOTP
+                id="code"
+                maxLength={LOGIN_CODE_LENGTH}
+                pattern="^\d+$"
+                pasteTransformer={(text) => text.replace(/\D/g, "")}
+                autoFocus
+                aria-invalid={fieldState.invalid}
+                aria-describedby="code-error"
+                readOnly={isBusy}
+                {...field}
               >
-                <OtpField
-                  id="code"
-                  label="Código de acesso"
-                  length={LOGIN_CODE_LENGTH}
-                  value={code}
-                  onChange={setCode}
-                  readOnly={isSubmitting}
-                  autoFocus
-                />
-
-                {inlineFeedback}
-
-                <div className={styles.submit}>
-                  <Button type="submit" disabled={isSubmitting}>
-                    <Check />
-                    {isSubmitting ? "Aguarde..." : "Confirmar"}
-                  </Button>
-                </div>
-              </form>
-
-              <div className={styles.codeActions}>
-                <Button
-                  variant="outline"
-                  onClick={handleResend}
-                  disabled={isSubmitting}
-                >
-                  Enviar outro código
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setLoginCodeId(null);
-                    setFeedback(null);
-                  }}
-                  disabled={isSubmitting}
-                >
-                  Voltar
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={shared.icon} aria-hidden="true">
-                <LogIn />
-              </div>
-              <span className={shared.badge}>BEM-VINDO DE VOLTA</span>
-              <h1>Entrar</h1>
-              <p className={styles.description}>
-                Informe os dados da sua conta para acessar o {site.name}.
-              </p>
-              <form className={styles.form} onSubmit={handleSubmit} noValidate>
-                <AccountField
-                  id="email"
-                  label="E-mail"
-                  type="email"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="voce@exemplo.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  disabled={isSubmitting}
-                  required
-                />
-
-                <PasswordField
-                  id="password"
-                  label="Senha"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  placeholder="Digite sua senha"
-                  disabled={isSubmitting}
-                  required
-                />
-
-                <p className={styles.forgotPrompt}>
-                  <Link href="/login/recover">Esqueci minha senha</Link>
-                </p>
-
-                {inlineFeedback}
-
-                <div className={styles.submit}>
-                  <Button type="submit" disabled={isSubmitting}>
-                    <LogIn />
-                    {isSubmitting ? "Entrando..." : "Entrar"}
-                  </Button>
-                </div>
-              </form>
-              <p className={styles.prompt}>
-                Ainda não possui uma conta?{" "}
-                <Link href="/signup">Criar conta</Link>
-              </p>
-            </>
+                <InputOTPGroup className="w-full">
+                  {Array.from({ length: LOGIN_CODE_LENGTH }, (_, index) => (
+                    <InputOTPSlot
+                      key={index}
+                      index={index}
+                      className="h-12 flex-1 text-xl"
+                      aria-invalid={fieldState.invalid}
+                    />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+              <FieldError id="code-error" errors={[fieldState.error]} />
+            </Field>
           )}
-
-          {feedback && (feedback.name || feedback.type === "success") && (
-            <StatusMessage
-              type={feedback.type}
-              name={feedback.name}
-              action={feedback.action}
-            >
-              {feedback.message}
-            </StatusMessage>
-          )}
-        </section>
-      </main>
-    </Layout>
+        />
+        <SubmitButton
+          icon={Check}
+          pendingLabel="Confirmando..."
+          disabled={isResending}
+        >
+          Confirmar
+        </SubmitButton>
+      </Form>
+      <AuthActions>
+        <Button
+          variant="outline"
+          onClick={handleResend}
+          disabled={isBusy}
+          focusableWhenDisabled
+        >
+          Enviar outro código
+        </Button>
+        <Button variant="ghost" onClick={onBack} disabled={isBusy}>
+          Voltar
+        </Button>
+      </AuthActions>
+    </AuthCard>
   );
 }
 

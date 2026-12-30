@@ -1,232 +1,237 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import {
+  useTable,
+  type RowData,
+  type RowSelectionState,
+  type SortingState,
+} from "@tanstack/react-table";
+import { cn } from "cn";
 
-import Pagination from "@/components/Pagination";
-import type useRowSelection from "@/hooks/use-row-selection.ts";
-import type { SortState } from "@/lib/client/sort-records.ts";
-import RowAction from "./RowAction.tsx";
-import styles from "./index.module.css";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type usePagedRecords from "@/hooks/use-paged-records.ts";
+import {
+  compareValues,
+  features,
+  FIRST_PAGE,
+  type DataTableColumn,
+} from "@/lib/client/data-table.ts";
+import ColumnHeader from "./ColumnHeader.tsx";
+import ColumnsMenu from "./ColumnsMenu.tsx";
+import TablePagination from "./TablePagination.tsx";
 
-export type Column<Item> = {
-  key: string;
-  label: string;
-  sortable?: boolean;
-  render?: (record: Item) => ReactNode;
-};
-
-type Sort = {
-  sortState: SortState;
-  handleSort: ((key: string, label: string) => void) | null;
-  sortAnnouncement: string;
-};
-
-type DataTableProps<Item> = {
-  records: Item[];
-  columns: Column<Item>[];
-  selection?: Pick<
-    ReturnType<typeof useRowSelection>,
-    "selectedSet" | "toggleRecord" | "setManySelected"
-  > | null;
-  // Obrigatório com `selection`.
-  getSelectionLabel?: (record: Item) => string;
-  renderActions?: (record: Item, className: string | undefined) => ReactNode;
-  showActions?: boolean;
-  onRowClick?: (record: Item) => void;
-  getRowKey?: (record: Item, index: number) => string;
-  sort?: Sort;
-  pagination?: ComponentProps<typeof Pagination> | null;
-  loading?: boolean;
-  loadingMessage?: string;
+type DataTableProps<Item extends RowData> = {
+  // Também é o nome da tabela para o leitor de tela.
+  title: string;
+  columns: DataTableColumn<Item>[];
+  getRowId?: (record: Item) => string;
   emptyMessage?: string;
-  caption?: string;
-  monospace?: boolean;
-  maxHeight?: string;
+  // `SearchField` e `FilterSelect`, acima da tabela.
+  filters?: ReactNode;
+  // Liga a coluna de seleção. Recebe os ids marcados, de todas as páginas, e devolve os
+  // botões do que fazer com eles.
+  renderSelection?: (ids: string[], clear: () => void) => ReactNode;
+  // Um dos dois: a listagem do servidor ou os registros já carregados.
+  server?: ReturnType<typeof usePagedRecords<Item>>;
+  records?: Item[];
+  isLoading?: boolean;
+  hasError?: boolean;
 };
 
-const NO_SORT: Sort = {
-  sortState: null,
-  handleSort: null,
-  sortAnnouncement: "",
-};
+const NO_RECORDS: never[] = [];
+const SKELETON_ROWS = [1, 2, 3, 4, 5];
 
-function DataTable<Item extends object>({
-  records,
+const getDefaultRowId = (record: RowData) =>
+  String((record as { id: string | number }).id);
+
+// Tabela com ordenação, páginas e escolha de colunas. Com `records`, tudo acontece no
+// navegador; com `server` (`usePagedRecords`), no banco. As colunas vêm de
+// `createColumns` (lib/client/data-table.ts); a de id "actions" fica presa à direita.
+function DataTable<Item extends RowData>({
+  title,
   columns,
-  selection = null,
-  getSelectionLabel,
-  renderActions,
-  showActions = Boolean(renderActions),
-  onRowClick,
-  getRowKey = (record) => (record as { id: string }).id,
-  sort = NO_SORT,
-  pagination = null,
-  loading = false,
-  loadingMessage = "Carregando registros...",
+  getRowId = getDefaultRowId,
   emptyMessage = "Nenhum registro encontrado.",
-  caption = "Tabela de dados",
-  monospace = false,
-  maxHeight = "min(940px, 70vh)",
+  filters,
+  renderSelection,
+  server,
+  records = server?.records ?? NO_RECORDS,
+  isLoading = server?.isLoading ?? false,
+  hasError = Boolean(server?.error),
 }: DataTableProps<Item>) {
-  const { sortState, handleSort: onSort, sortAnnouncement } = sort;
-  const selectable = Boolean(selection);
-  const allVisibleSelected =
-    selectable &&
-    records.length > 0 &&
-    records.every((record, index) =>
-      selection!.selectedSet.has(getRowKey(record, index)),
-    );
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [pagination, setPagination] = useState(FIRST_PAGE);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
-  if (loading || records.length === 0) {
-    return (
-      <p className={styles.state} role="status">
-        {loading ? loadingMessage : emptyMessage}
-      </p>
-    );
-  }
+  const selectedIds = Object.keys(rowSelection);
+
+  const table = useTable({
+    features,
+    data: records,
+    columns,
+    getRowId,
+    defaultColumn: {
+      sortDescFirst: false,
+      sortFn: (first, second, id) =>
+        compareValues(first.getValue(id), second.getValue(id)),
+    },
+    state: {
+      sorting: server?.sorting ?? sorting,
+      pagination: server?.pagination ?? pagination,
+      rowSelection,
+    },
+    onSortingChange: server?.setSorting ?? setSorting,
+    onPaginationChange: server?.setPagination ?? setPagination,
+    onRowSelectionChange: setRowSelection,
+    manualSorting: Boolean(server),
+    manualPagination: Boolean(server),
+    rowCount: server?.total,
+  });
+
+  // Depois de um erro, as linhas que ficaram são da consulta anterior.
+  const rows = hasError ? [] : table.getRowModel().rows;
+  const total = server?.total ?? records.length;
+  const [sort] = table.state.sorting;
+  const sortedColumn = sort && table.getColumn(sort.id);
 
   return (
-    <>
-      <div
-        className={
-          styles.tableWrapper +
-          (showActions ? " " + styles.hasActions : "") +
-          (monospace ? " " + styles.monospace : "")
-        }
-        style={{ maxHeight, overflowY: "auto" }}
-      >
-        <table>
-          <caption className={styles.visuallyHidden}>{caption}</caption>
-          <thead>
-            <tr>
-              {selectable && (
-                <th scope="col">
-                  <input
-                    type="checkbox"
-                    aria-label="Selecionar todos desta página"
-                    checked={allVisibleSelected}
-                    onChange={(event) =>
-                      selection!.setManySelected(
-                        records.map(getRowKey),
-                        event.target.checked,
-                      )
-                    }
-                  />
-                </th>
-              )}
-              {columns.map((column) => {
-                const isSorted = sortState?.key === column.key;
-                const ariaSort = isSorted
-                  ? sortState!.direction === "asc"
-                    ? "ascending"
-                    : "descending"
-                  : undefined;
-                return (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    aria-sort={ariaSort}
-                    className={
-                      column.sortable === false
-                        ? undefined
-                        : styles.sortableHeader
-                    }
-                  >
-                    {column.sortable === false || !onSort ? (
-                      column.label
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.sortButton}
-                        onClick={() => onSort(column.key, column.label)}
-                      >
-                        <span>{column.label}</span>
-                        {isSorted ? (
-                          sortState!.direction === "asc" ? (
-                            <ArrowUp />
-                          ) : (
-                            <ArrowDown />
-                          )
-                        ) : (
-                          <ArrowUpDown />
-                        )}
-                      </button>
-                    )}
-                  </th>
-                );
-              })}
-              {showActions && <th scope="col">Ações</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((record, index) => (
-              <tr
-                key={getRowKey(record, index)}
-                className={onRowClick ? styles.clickableRow : undefined}
-                tabIndex={onRowClick ? 0 : undefined}
-                onClick={onRowClick ? () => onRowClick(record) : undefined}
-                onKeyDown={
-                  onRowClick
-                    ? (event) => {
-                        if (
-                          event.target === event.currentTarget &&
-                          (event.key === "Enter" || event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          onRowClick(record);
-                        }
-                      }
-                    : undefined
-                }
-              >
-                {selectable && (
-                  <td onClick={(event) => event.stopPropagation()}>
-                    <input
-                      type="checkbox"
-                      aria-label={getSelectionLabel!(record)}
-                      checked={selection!.selectedSet.has(
-                        getRowKey(record, index),
-                      )}
-                      onChange={() =>
-                        selection!.toggleRecord(getRowKey(record, index))
+    <section aria-label={title}>
+      {filters && (
+        <div className="mb-5 flex gap-4 max-md:flex-col">{filters}</div>
+      )}
+      <div className="mb-3 flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="text-lg">{title}</h2>
+        <span className="text-sm text-muted-foreground" role="status">
+          {selectedIds.length > 0
+            ? `${selectedIds.length} de ${total} selecionado(s)`
+            : isLoading
+              ? "Carregando..."
+              : !hasError && `${total} registro(s)`}
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {selectedIds.length > 0 &&
+            renderSelection?.(selectedIds, () => setRowSelection({}))}
+          <ColumnsMenu table={table} />
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-md border">
+        <Table>
+          <TableCaption className="sr-only">{title}</TableCaption>
+          <TableHeader className="bg-muted">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {renderSelection && (
+                  <TableHead className="w-0 pl-4">
+                    <Checkbox
+                      aria-label="Selecionar todos desta página"
+                      checked={table.getIsAllPageRowsSelected()}
+                      indeterminate={table.getIsSomePageRowsSelected()}
+                      onCheckedChange={(checked) =>
+                        table.toggleAllPageRowsSelected(checked)
                       }
                     />
-                  </td>
+                  </TableHead>
                 )}
-                {columns.map((column) => (
-                  <td key={column.key}>
-                    {column.render
-                      ? column.render(record)
-                      : ((record as Record<string, ReactNode>)[column.key] ??
-                        "—")}
-                  </td>
-                ))}
-                {showActions && (
-                  <td
-                    className={styles.actionCell}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {renderActions?.(record, styles.actionLink)}
-                  </td>
-                )}
-              </tr>
+                {headerGroup.headers.map(({ id, column }) => {
+                  const direction = column.getIsSorted();
+                  return (
+                    <TableHead
+                      key={id}
+                      className={cn(
+                        "first:pl-4",
+                        id === "actions" && "sticky right-0 bg-muted",
+                        column.columnDef.meta?.className,
+                      )}
+                      aria-sort={direction ? `${direction}ending` : undefined}
+                    >
+                      <ColumnHeader column={column} />
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-        <span
-          className={styles.visuallyHidden}
-          role="status"
-          aria-live="polite"
-        >
-          {sortAnnouncement}
-        </span>
+          </TableHeader>
+          <TableBody>
+            {isLoading &&
+              SKELETON_ROWS.map((row) => (
+                <TableRow key={row}>
+                  {renderSelection && (
+                    <TableCell className="pl-4">
+                      <Skeleton className="size-4" />
+                    </TableCell>
+                  )}
+                  {table.getVisibleLeafColumns().map(({ id, columnDef }) => (
+                    <TableCell
+                      key={id}
+                      className={cn("first:pl-4", columnDef.meta?.className)}
+                    >
+                      <Skeleton className="h-5" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            {rows.map((row) => (
+              <TableRow
+                key={row.id}
+                data-state={row.getIsSelected() ? "selected" : undefined}
+              >
+                {renderSelection && (
+                  <TableCell className="pl-4">
+                    <Checkbox
+                      aria-label={`Selecionar a linha ${row.index + 1}`}
+                      checked={row.getIsSelected()}
+                      onCheckedChange={(checked) => row.toggleSelected(checked)}
+                    />
+                  </TableCell>
+                )}
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell
+                    key={cell.id}
+                    className={cn(
+                      "first:pl-4",
+                      cell.column.id === "actions" &&
+                        "sticky right-0 w-0 bg-card",
+                      cell.column.columnDef.meta?.className,
+                    )}
+                  >
+                    <table.FlexRender cell={cell} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {!isLoading && rows.length === 0 && (
+          <Empty role="status">
+            <EmptyDescription>
+              {hasError
+                ? "Não foi possível carregar os registros."
+                : emptyMessage}
+            </EmptyDescription>
+          </Empty>
+        )}
       </div>
-      {pagination && <Pagination {...pagination} />}
-    </>
+      <span className="sr-only" role="status">
+        {sort &&
+          `Ordenado por ${String(sortedColumn?.columnDef.header)}, ordem ${sort.desc ? "decrescente" : "crescente"}.`}
+      </span>
+      {/* Com erro, é por aqui que se tenta de novo. */}
+      {records.length > 0 && <TablePagination table={table} />}
+    </section>
   );
 }
-
-DataTable.RowAction = RowAction;
 
 export default DataTable;

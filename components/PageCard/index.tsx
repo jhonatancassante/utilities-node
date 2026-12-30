@@ -3,8 +3,10 @@ import { cn } from "cn";
 
 import { Card, CardContent } from "@/components/ui/card";
 
+// `overflow-anchor`: a marca de baixo não pode ser a âncora da rolagem. Um erro que surgisse
+// em um campo empurraria a página, e o clique seguinte se perderia.
 const CORNER_CLASS =
-  "pointer-events-none absolute size-4 border-primary/45 print:hidden";
+  "pointer-events-none [overflow-anchor:none] absolute size-4 border-primary/45 print:hidden";
 
 // Cartão central de uma página, com as marcas de canto do site.
 function PageCard({ className, children, ...props }: ComponentProps<"div">) {

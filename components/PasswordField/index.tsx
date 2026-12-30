@@ -1,88 +1,81 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { useController } from "react-hook-form";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 
-import FieldError from "@/components/FieldError";
-import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import Hint from "@/components/Hint";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import type { FieldRules } from "@/lib/client/form-rules.ts";
 
-// Campo de senha com botão de mostrar/ocultar, mensagem de erro e dica.
-// `error` deve vir vazio enquanto o campo não deve exibir erro (ex.: antes de
-// ser tocado). `toggleSubject` completa o rótulo do botão ("Mostrar ...").
+type PasswordFieldProps = {
+  name: string;
+  label: string;
+  description?: ReactNode;
+  rules: FieldRules;
+  autoComplete?: "new-password" | "current-password";
+  placeholder?: string;
+};
+
+// Campo de senha de um `Form`, com o botão de mostrar e ocultar.
 function PasswordField({
-  id,
+  name,
   label,
-  value,
-  onChange,
-  onBlur,
-  error = "",
-  hint,
+  description,
+  rules,
   autoComplete = "new-password",
   placeholder,
-  toggleSubject = "senha",
-  disabled = false,
-  required = false,
-}: Pick<
-  ComponentProps<"input">,
-  | "value"
-  | "onChange"
-  | "onBlur"
-  | "autoComplete"
-  | "placeholder"
-  | "disabled"
-  | "required"
-> & {
-  id: string;
-  label: ReactNode;
-  error?: string | null;
-  hint?: ReactNode;
-  toggleSubject?: string;
-}) {
+}: PasswordFieldProps) {
+  // O mesmo `name` pode aparecer em dois formulários da página, como nas abas do perfil.
+  const id = useId();
+  const { field, fieldState, formState } = useController({ name, rules });
   const [isVisible, setIsVisible] = useState(false);
-  const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
+  const toggleLabel = `${isVisible ? "Ocultar" : "Mostrar"} ${label.toLowerCase()}`;
 
   return (
-    <div className={styles.field}>
-      <label className={shared.label} htmlFor={id}>
-        {label}
-      </label>
-      <div className={styles.wrapper}>
-        <input
-          className={`${shared.input} ${styles.input} ${error ? styles.invalid : ""}`}
+    <Field data-invalid={fieldState.invalid}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <InputGroup>
+        <InputGroupInput
           id={id}
-          name={id}
           type={isVisible ? "text" : "password"}
           autoComplete={autoComplete}
           placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          onBlur={onBlur}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : hint ? hintId : undefined}
-          disabled={disabled}
-          required={required}
+          aria-invalid={fieldState.invalid}
+          aria-describedby={`${id}-error ${id}-description`}
+          readOnly={formState.isSubmitting}
+          {...field}
         />
-        <button
-          className={styles.toggle}
-          type="button"
-          aria-label={`${isVisible ? "Ocultar" : "Mostrar"} ${toggleSubject}`}
-          aria-pressed={isVisible}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setIsVisible((visible) => !visible)}
-          disabled={disabled}
-        >
-          {isVisible ? <EyeOff /> : <Eye />}
-        </button>
-      </div>
-      <FieldError id={errorId}>{error}</FieldError>
-      {hint && (
-        <small className={styles.hint} id={hintId}>
-          {hint}
-        </small>
+        <InputGroupAddon align="inline-end">
+          <Hint label={toggleLabel}>
+            <InputGroupButton
+              size="icon-xs"
+              aria-label={toggleLabel}
+              onClick={() => setIsVisible(!isVisible)}
+            >
+              {isVisible ? <EyeOffIcon /> : <EyeIcon />}
+            </InputGroupButton>
+          </Hint>
+        </InputGroupAddon>
+      </InputGroup>
+      <FieldError id={`${id}-error`} errors={[fieldState.error]} />
+      {description && (
+        <FieldDescription id={`${id}-description`}>
+          {description}
+        </FieldDescription>
       )}
-    </div>
+    </Field>
   );
 }
 

@@ -17,11 +17,12 @@ function BusyButton({
   icon: Icon,
   isBusy,
   busyLabel,
+  disabled = false,
   children,
   ...props
 }: BusyButtonProps) {
   return (
-    <Button {...props} disabled={isBusy} focusableWhenDisabled>
+    <Button {...props} disabled={isBusy || disabled} focusableWhenDisabled>
       {isBusy ? <LoaderCircle className="animate-spin" /> : <Icon />}
       {isBusy ? busyLabel : children}
     </Button>

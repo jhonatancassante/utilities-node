@@ -1,88 +1,99 @@
+// hooks/use-paged-records.ts
 // Listagem paginada, filtrada e ordenada pelo servidor (ver
-// lib/server/find-page.ts). Devolve `sort` e `pagination` no formato que o
-// DataTable e o Pagination já usam.
+// lib/server/find-page.ts). O resultado vai inteiro para o `DataTable`, em `server`.
 import { useEffect, useState } from "react";
+import type { SortingState } from "@tanstack/react-table";
 import useSWR from "swr";
 
-import { DEFAULT_PAGE_SIZE } from "@/hooks/use-pagination.ts";
-import useSortableData from "@/hooks/use-sortable-data.ts";
 import requestAPI, {
   type APIError,
   type RecordsPage,
 } from "@/lib/client/api.ts";
+import { FIRST_PAGE } from "@/lib/client/data-table.ts";
+import { showError } from "@/lib/client/feedback.ts";
 
-const TYPING_DELAY_IN_MILLISECONDS = 300;
+const TYPING_DELAY = 300;
 const NO_RECORDS: never[] = [];
 
 function useDebouncedValue(value: string) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const timeoutId = setTimeout(
-      () => setDebounced(value),
-      TYPING_DELAY_IN_MILLISECONDS,
-    );
+    const timeoutId = setTimeout(() => setDebounced(value), TYPING_DELAY);
     return () => clearTimeout(timeoutId);
   }, [value]);
   return debounced;
 }
 
-// `filters`: parâmetros da URL; os vazios (undefined ou "") não são enviados.
+// `initialFilters`: parâmetros da URL; os vazios ("") não são enviados.
 // `Page`: o que a rota devolve; a auditoria soma um `summary` à página.
 export default function usePagedRecords<
   Item,
   Page extends RecordsPage<Item> = RecordsPage<Item>,
 >(
   endpoint: string,
-  filters: Record<string, string | boolean | undefined>,
+  initialFilters: Record<string, string>,
   { enabled }: { enabled: boolean },
 ) {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const sort = useSortableData(NO_RECORDS);
+  const [filters, setFilters] = useState(initialFilters);
+  const [pagination, setPagination] = useState(FIRST_PAGE);
+  const [sorting, setSorting] = useState<SortingState>([]);
 
   const filterQuery = useDebouncedValue(
     new URLSearchParams(
-      Object.entries(filters).filter(
-        ([, value]) => value !== undefined && value !== "",
-        // O `URLSearchParams` converte os booleanos em texto.
-      ) as [string, string][],
+      Object.entries(filters).filter(([, value]) => value),
     ).toString(),
   );
   const query = new URLSearchParams(filterQuery);
-  query.set("page", String(page));
-  query.set("page_size", String(pageSize));
-  if (sort.sortState) {
-    query.set("sort", sort.sortState.key);
-    query.set("direction", sort.sortState.direction);
+  query.set("page", String(pagination.pageIndex + 1));
+  query.set("page_size", String(pagination.pageSize));
+  const [sort] = sorting;
+  if (sort) {
+    query.set("sort", sort.id);
+    query.set("direction", sort.desc ? "desc" : "asc");
   }
 
   const { data, error, isLoading, mutate } = useSWR<Page, APIError>(
     enabled ? `${endpoint}?${query}` : null,
-    requestAPI,
+    (path: string) => requestAPI<Page>(path),
     {
       keepPreviousData: true,
       revalidateOnFocus: false,
       shouldRetryOnError: false,
+      onError: showError,
     },
   );
   const total = data?.total ?? 0;
 
+  // Pedir de novo a página ou a ordem que falhou não muda a chave do SWR: a busca
+  // precisa ser repetida aqui.
+  function retryingAfterError<Value>(setValue: (value: Value) => void) {
+    return (value: Value) => {
+      setValue(value);
+      if (error) {
+        mutate();
+      }
+    };
+  }
+
   return {
-    // O que a rota soma à página (`summary`, `years`) só existe depois da resposta.
-    ...(data as Partial<Page>),
-    records: data?.records ?? (NO_RECORDS as Item[]),
+    data,
+    records: data?.records ?? NO_RECORDS,
     total,
     error,
     isLoading: !error && (!data || (isLoading && total === 0)),
     reload: () => mutate(),
-    sort,
-    pagination: {
-      currentPage: data?.page ?? 1,
-      pageCount: Math.max(1, Math.ceil(total / pageSize)),
-      pageSize,
-      setPage,
-      setPageSize,
-      resetPage: () => setPage(1),
+    filters,
+    setFilter(name: string, value: string) {
+      setFilters((current) => ({ ...current, [name]: value }));
+      setPagination((current) => ({ ...current, pageIndex: 0 }));
     },
+    sorting,
+    setSorting: retryingAfterError(setSorting),
+    // A API volta para a última página existente quando a pedida não existe mais.
+    pagination: {
+      ...pagination,
+      pageIndex: data ? data.page - 1 : pagination.pageIndex,
+    },
+    setPagination: retryingAfterError(setPagination),
   };
 }

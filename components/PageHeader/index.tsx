@@ -21,7 +21,7 @@ function PageHeader({
   intro,
 }: PageHeaderProps) {
   return (
-    <header className="mb-7 flex flex-col items-center text-center">
+    <header className="mb-7 flex flex-col items-center text-center wrap-anywhere">
       {Icon && (
         <div
           className={cn(

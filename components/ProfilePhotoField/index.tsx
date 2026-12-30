@@ -1,27 +1,36 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import NextImage from "next/image";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, User } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldTitle,
+} from "@/components/ui/field";
 import PhotoCropper, { type ImageSize } from "./PhotoCropper.tsx";
-import styles from "./index.module.css";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MIN_DIMENSION = 128;
 const MAX_DIMENSION = 2048;
 
+type ProfilePhotoFieldProps = {
+  value: string;
+  initialUrl?: string;
+  onChange: (dataUrl: string) => void;
+};
+
+// Escolha e recorte da foto de perfil. `value` é a imagem recortada (data URL).
 function ProfilePhotoField({
   value,
   initialUrl,
   onChange,
-  disabled = false,
-}: {
-  value?: string | null;
-  initialUrl?: string | null;
-  onChange: (dataUrl: string) => void;
-  disabled?: boolean;
-}) {
+}: ProfilePhotoFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [cropSource, setCropSource] = useState("");
   const [imageSize, setImageSize] = useState<ImageSize | null>(null);
@@ -42,7 +51,8 @@ function ProfilePhotoField({
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.target;
+    const file = input.files?.[0];
     if (!file) {
       return;
     }
@@ -50,12 +60,12 @@ function ProfilePhotoField({
     setError("");
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setError("Selecione uma imagem JPEG, PNG ou WebP.");
-      event.target.value = "";
+      input.value = "";
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
       setError("A imagem deve ter no máximo 2 MB.");
-      event.target.value = "";
+      input.value = "";
       return;
     }
 
@@ -70,7 +80,7 @@ function ProfilePhotoField({
       ) {
         URL.revokeObjectURL(objectUrl);
         setError("A largura e a altura devem ficar entre 128 e 2048 pixels.");
-        event.target.value = "";
+        input.value = "";
         return;
       }
       setImageSize({
@@ -82,50 +92,46 @@ function ProfilePhotoField({
     image.onerror = () => {
       URL.revokeObjectURL(objectUrl);
       setError("O arquivo selecionado não contém uma imagem válida.");
-      event.target.value = "";
+      input.value = "";
     };
     image.src = objectUrl;
-    event.target.value = "";
+    input.value = "";
   }
 
   return (
-    <div className={styles.field}>
-      <span className={styles.label}>Foto de perfil</span>
-      <div className={styles.control}>
-        {preview ? (
-          <NextImage
-            className={styles.preview}
-            src={preview}
-            alt="Prévia da foto de perfil"
-            width={88}
-            height={88}
-            unoptimized
-          />
-        ) : (
-          <span className={styles.placeholder} aria-hidden="true">
-            <User />
-          </span>
-        )}
-        <div className={styles.actions}>
-          <label className={styles.uploadButton}>
+    <Field data-invalid={Boolean(error)}>
+      <FieldTitle>Foto de perfil</FieldTitle>
+      <div className="flex items-center gap-4 max-[401px]:flex-col max-[401px]:items-start">
+        <Avatar className="size-22">
+          <AvatarImage src={preview} alt="Prévia da foto de perfil" />
+          <AvatarFallback>
+            <User className="size-7" />
+          </AvatarFallback>
+        </Avatar>
+        <FieldContent className="items-start gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => inputRef.current?.click()}
+          >
             <Camera />
             {preview ? "Trocar imagem" : "Escolher imagem"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleFileChange}
-              disabled={disabled}
-            />
-          </label>
-          <small>JPEG, PNG ou WebP · até 2 MB · 128–2048 px</small>
-          <small>Você poderá mover e ampliar a imagem antes de salvar.</small>
-        </div>
+          </Button>
+          <input
+            ref={inputRef}
+            type="file"
+            hidden
+            aria-label="Foto de perfil"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFileChange}
+          />
+          <FieldDescription className="text-xs">
+            JPEG, PNG ou WebP, de até 2 MB e de 128 a 2048 px. Você poderá mover
+            e ampliar a imagem antes de salvar.
+          </FieldDescription>
+        </FieldContent>
       </div>
-      {error && (
-        <small className={styles.error} role="alert">
-          {error}
-        </small>
-      )}
+      <FieldError>{error}</FieldError>
 
       {cropSource && imageSize && (
         <PhotoCropper
@@ -139,7 +145,7 @@ function ProfilePhotoField({
           onError={setError}
         />
       )}
-    </div>
+    </Field>
   );
 }
 

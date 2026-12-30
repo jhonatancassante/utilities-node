@@ -2,26 +2,28 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useForm } from "react-hook-form";
 import { Mail, UserPlus } from "lucide-react";
 
-import AccountField from "@/components/AccountField";
-import { Button } from "@/components/ui/button";
-import Layout from "@/components/Layout";
-import PasswordField from "@/components/PasswordField";
-import StatusMessage from "@/components/StatusMessage";
+import AuthCard, {
+  AuthActions,
+  AuthFooter,
+  AuthHint,
+  AuthLink,
+  AuthMessage,
+} from "@/components/AuthCard";
+import Form, { SubmitButton } from "@/components/Form";
+import NewPasswordFields from "@/components/NewPasswordFields";
 import ProfilePhotoField from "@/components/ProfilePhotoField";
+import FormTextField from "@/components/FormTextField";
 import site from "@/configs/site.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { getSignupStepper } from "@/lib/client/account-steps.ts";
 import requestAPI from "@/lib/client/api.ts";
 import {
-  validateUsername,
-  validateEmail,
-  validatePassword,
-  validatePasswordConfirmation,
-  PASSWORD_REQUIREMENTS_HINT,
-} from "@/lib/shared/user-validation.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "@/styles/auth.module.css";
+  emailRules,
+  nameRules,
+  usernameRules,
+} from "@/lib/client/form-rules.ts";
 
 const INITIAL_FORM = {
   name: "",
@@ -31,231 +33,106 @@ const INITIAL_FORM = {
   passwordConfirmation: "",
 };
 
-const INITIAL_TOUCHED = {
-  name: false,
-  username: false,
-  email: false,
-  password: false,
-  passwordConfirmation: false,
-};
-
-function getFieldErrors(form: typeof INITIAL_FORM) {
-  return {
-    name:
-      !form.name.trim() || form.name.trim().length > 150
-        ? "Informe um nome com até 150 caracteres."
-        : "",
-    username: validateUsername(form.username.trim())?.message ?? "",
-    email: validateEmail(form.email.trim())?.message ?? "",
-    password: validatePassword(form.password)?.message ?? "",
-    passwordConfirmation:
-      validatePasswordConfirmation(form.password, form.passwordConfirmation)
-        ?.message ?? "",
-  };
-}
-
 function RegistrationPage() {
-  const [form, setForm] = useState(INITIAL_FORM);
+  const form = useForm({ defaultValues: INITIAL_FORM, mode: "onTouched" });
   const [profilePhoto, setProfilePhoto] = useState("");
-  const [touched, setTouched] = useState(INITIAL_TOUCHED);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState("");
 
-  const fieldErrors = getFieldErrors(form);
+  async function handleSubmit(values: typeof INITIAL_FORM) {
+    const email = values.email.trim();
 
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const { name, value } = event.target;
-
-    setForm((currentForm) => ({
-      ...currentForm,
-      [name]: value,
-    }));
-    setFeedback(null);
-  }
-
-  function handleBlur(name: keyof typeof INITIAL_FORM) {
-    setTouched((currentTouched) => ({
-      ...currentTouched,
-      [name]: true,
-    }));
-  }
-
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setTouched({
-      name: true,
-      username: true,
-      email: true,
-      password: true,
-      passwordConfirmation: true,
+    await requestAPI("/api/v1/users", {
+      method: "POST",
+      body: JSON.stringify({
+        name: values.name.trim(),
+        username: values.username.trim(),
+        email,
+        password: values.password,
+        ...(profilePhoto ? { profile_photo: profilePhoto } : {}),
+      }),
     });
 
-    if (Object.values(fieldErrors).some(Boolean)) {
-      setFeedback(null);
-      return;
-    }
-
-    setIsSubmitting(true);
-    setFeedback(null);
-
-    try {
-      await requestAPI("/api/v1/users", {
-        method: "POST",
-        body: JSON.stringify({
-          name: form.name.trim(),
-          username: form.username.trim(),
-          email: form.email.trim(),
-          password: form.password,
-          ...(profilePhoto ? { profile_photo: profilePhoto } : {}),
-        }),
-      });
-
-      setRegisteredEmail(form.email.trim());
-    } catch (error) {
-      setFeedback(feedbackFromError(error));
-    } finally {
-      setIsSubmitting(false);
-    }
+    setRegisteredEmail(email);
   }
 
-  function fieldProps(name: keyof typeof INITIAL_FORM) {
-    return {
-      id: name,
-      value: form[name],
-      onChange: handleChange,
-      onBlur: () => handleBlur(name),
-      error: touched[name] ? fieldErrors[name] : "",
-      disabled: isSubmitting,
-    };
-  }
-
-  return (
-    <Layout>
-      <main id="content" tabIndex={-1} className={shared.container}>
-        <section className={`${shared.card} ${styles.card}`}>
-          {registeredEmail ? (
-            <RegistrationSuccess email={registeredEmail} />
-          ) : (
-            <>
-              <div className={shared.icon} aria-hidden="true">
-                <UserPlus />
-              </div>
-
-              <span className={shared.badge}>NOVA CONTA</span>
-              <h1>Criar conta</h1>
-              <p className={styles.description}>
-                Preencha os dados abaixo para criar sua conta no {site.name}.
-              </p>
-
-              <form className={styles.form} onSubmit={handleSubmit} noValidate>
-                <ProfilePhotoField
-                  value={profilePhoto}
-                  onChange={setProfilePhoto}
-                  disabled={isSubmitting}
-                />
-
-                <AccountField
-                  {...fieldProps("name")}
-                  label="Nome"
-                  autoComplete="name"
-                  placeholder="Seu nome completo"
-                  maxLength={150}
-                  hint="Informe seu nome, com até 150 caracteres."
-                />
-
-                <AccountField
-                  {...fieldProps("username")}
-                  label="Nome de usuário"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="Como deseja ser identificado?"
-                  hint="De 3 a 30 caracteres. Letras, números, hífen (-) e sublinhado (_)."
-                />
-
-                <AccountField
-                  {...fieldProps("email")}
-                  label="E-mail"
-                  type="email"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="voce@exemplo.com"
-                  hint="Endereço de e-mail válido, com até 254 caracteres."
-                />
-
-                <PasswordField
-                  {...fieldProps("password")}
-                  label="Senha"
-                  hint={PASSWORD_REQUIREMENTS_HINT}
-                  placeholder="Crie uma senha com pelo menos 16 caracteres"
-                />
-
-                <PasswordField
-                  {...fieldProps("passwordConfirmation")}
-                  label="Confirmar senha"
-                  toggleSubject="confirmação da senha"
-                />
-
-                {feedback && (
-                  <div className={styles.feedback} role="alert">
-                    <StatusMessage
-                      type="inline-error"
-                      name={feedback.name}
-                      action={feedback.action}
-                    >
-                      {feedback.message}
-                    </StatusMessage>
-                  </div>
-                )}
-
-                <div className={styles.submit}>
-                  <Button type="submit" disabled={isSubmitting}>
-                    <UserPlus />
-                    {isSubmitting ? "Criando conta..." : "Criar conta"}
-                  </Button>
-                </div>
-              </form>
-
-              <p className={styles.prompt}>
-                Já possui uma conta? <Link href="/login">Entrar</Link>
-              </p>
-            </>
-          )}
-        </section>
-      </main>
-    </Layout>
-  );
-}
-
-function RegistrationSuccess({ email }: { email: string }) {
-  return (
-    <>
-      <div
-        className={`${shared.icon} ${styles.successIcon}`}
-        aria-hidden="true"
+  if (registeredEmail) {
+    return (
+      <AuthCard
+        stepper={getSignupStepper(1)}
+        icon={Mail}
+        iconClassName="bg-success/10 text-success"
+        tag="CADASTRO RECEBIDO"
+        title="Quase lá!"
       >
-        <Mail />
-      </div>
+        <AuthMessage>
+          <p>
+            Sua conta foi criada. Enviamos um e-mail para{" "}
+            <strong>{registeredEmail}</strong> com as instruções para ativá-la.
+          </p>
+          <AuthHint>
+            O link de ativação é válido por 15 minutos. Confira também sua caixa
+            de spam ou lixo eletrônico.
+          </AuthHint>
+        </AuthMessage>
+        <AuthActions>
+          <AuthLink href="/">Voltar para o início</AuthLink>
+        </AuthActions>
+      </AuthCard>
+    );
+  }
 
-      <span className={shared.badge}>CADASTRO RECEBIDO</span>
-      <h1>Quase lá!</h1>
-      <div className={styles.message}>
-        <p>
-          Sua conta foi criada. Enviamos um e-mail para <strong>{email}</strong>{" "}
-          com as instruções para ativá-la.
-        </p>
-        <p className={styles.hint}>
-          O link de ativação é válido por 15 minutos. Confira também sua caixa
-          de spam ou lixo eletrônico.
-        </p>
-      </div>
-      <Link href="/" className={styles.backLink}>
-        Voltar para o início
-      </Link>
-    </>
+  return (
+    <AuthCard
+      stepper={getSignupStepper(0)}
+      icon={UserPlus}
+      tag="NOVA CONTA"
+      title="Criar conta"
+      intro={`Preencha os dados abaixo para criar sua conta no ${site.name}.`}
+    >
+      <Form form={form} onSubmit={handleSubmit}>
+        <ProfilePhotoField value={profilePhoto} onChange={setProfilePhoto} />
+        <FormTextField
+          name="name"
+          label="Nome"
+          rules={nameRules}
+          autoComplete="name"
+          placeholder="Seu nome completo"
+          maxLength={150}
+          description="Informe seu nome, com até 150 caracteres."
+        />
+        <FormTextField
+          name="username"
+          label="Nome de usuário"
+          rules={usernameRules}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="Como deseja ser identificado?"
+          description="De 3 a 30 caracteres. Letras, números, hífen (-) e sublinhado (_)."
+        />
+        <FormTextField
+          name="email"
+          label="E-mail"
+          rules={emailRules}
+          type="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="voce@exemplo.com"
+          description="Endereço de e-mail válido, com até 254 caracteres."
+        />
+        <NewPasswordFields
+          label="Senha"
+          placeholder="Crie uma senha com pelo menos 16 caracteres"
+        />
+        <SubmitButton icon={UserPlus} pendingLabel="Criando conta...">
+          Criar conta
+        </SubmitButton>
+      </Form>
+      <AuthFooter>
+        Já possui uma conta? <Link href="/login">Entrar</Link>
+      </AuthFooter>
+    </AuthCard>
   );
 }
 

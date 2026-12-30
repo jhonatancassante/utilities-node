@@ -1,17 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronRight, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 
 import AccessFallback from "@/components/AccessFallback";
+import Container from "@/components/Container";
 import Layout from "@/components/Layout";
+import LinkCard from "@/components/LinkCard";
+import PageCard from "@/components/PageCard";
+import PageHeader from "@/components/PageHeader";
 import useAccessGate from "@/hooks/use-access-gate.ts";
 import {
   getAvailableAdminSections,
   hasAdminAccess,
 } from "@/models/authorization.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
 
 function AdminPage() {
   const access = useAccessGate({
@@ -22,48 +23,24 @@ function AdminPage() {
     return <AccessFallback access={access} />;
   }
 
-  const sections = getAvailableAdminSections(access.user);
-
   return (
     <Layout>
-      <main
-        id="content"
-        tabIndex={-1}
-        className={`${shared.container} ${shared.containerUltraWide}`}
-      >
-        <section
-          className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
-        >
-          <div className={shared.icon} aria-hidden="true">
-            <Shield />
-          </div>
-          <span className={shared.badge}>ÁREA RESTRITA</span>
-          <h1>Administração</h1>
-          <p className={styles.description}>
-            Selecione uma área para administrar os recursos disponíveis de
-            acordo com suas permissões.
-          </p>
+      <Container wide>
+        <PageCard className="max-w-280">
+          <PageHeader
+            icon={Shield}
+            tag="ÁREA RESTRITA"
+            title="Administração"
+            intro="Selecione uma área para administrar os recursos disponíveis de acordo com suas permissões."
+          />
 
-          <div className={styles.sections}>
-            {sections.map((section) => (
-              <Link
-                key={section.id}
-                href={section.href}
-                className={styles.section}
-              >
-                <span className={styles.sectionIcon} aria-hidden="true">
-                  <section.icon />
-                </span>
-                <span className={styles.sectionContent}>
-                  <strong>{section.title}</strong>
-                  <small>{section.description}</small>
-                </span>
-                <ChevronRight />
-              </Link>
+          <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+            {getAvailableAdminSections(access.user).map((section) => (
+              <LinkCard key={section.id} {...section} />
             ))}
           </div>
-        </section>
-      </main>
+        </PageCard>
+      </Container>
     </Layout>
   );
 }

@@ -1,335 +1,312 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useRef, useState } from "react";
 import useSWR from "swr";
-import { Pencil, Plus, Tag, Trash2, X } from "lucide-react";
+import { Pen, Plus, Tag, Trash2 } from "lucide-react";
 
-import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
+import AdminShell from "@/components/AdminShell";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import Hint from "@/components/Hint";
+import RoleDialog, { type RoleValues } from "@/components/RoleDialog";
+import SearchField from "@/components/SearchField";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import Layout from "@/components/Layout";
-import Modal from "@/components/Modal";
-import RoleForm from "@/components/RoleForm";
-import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.ts";
-import requestAPI, { type APIError, type RoleItem } from "@/lib/client/api.ts";
-import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
-import { outranks } from "@/models/authorization.ts";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import requestAPI, { type RoleItem } from "@/lib/client/api.ts";
+import { showError, showSuccess } from "@/lib/client/feedback.ts";
 import { normalizeSearchText } from "@/lib/shared/search-text.ts";
-import shared from "@/styles/shared.module.css";
-import styles from "./page.module.css";
-
-const SUCCESS_MESSAGE_IN_MILLISECONDS = 10 * 1000; // 10 segundos
+import { outranks } from "@/models/authorization.ts";
 
 const ROLES_PATH = "/api/v1/admin/roles";
 
 function AdminRolesPage() {
   const access = useAccessGate({ checks: [adminSectionCheck("roles")] });
-  const { user, refreshUser } = access;
+  const { refreshUser } = access;
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  // null: formulário fechado; {}: perfil de acesso novo; um perfil de acesso: edição.
-  const [editingRole, setEditingRole] = useState<Partial<RoleItem> | null>(
-    null,
-  );
+  // O perfil de acesso em edição; null: perfil de acesso novo; undefined: diálogo fechado.
+  const [editingRole, setEditingRole] = useState<RoleItem | null>();
   const [deleteCandidate, setDeleteCandidate] = useState<RoleItem | null>(null);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
-  const { data, error, isLoading, mutate } = useSWR<RoleItem[], APIError>(
+  const { data, error, isLoading, mutate } = useSWR(
     access.state === "allowed" ? ROLES_PATH : null,
-    requestAPI,
-    { revalidateOnFocus: false, shouldRetryOnError: false },
+    (path: string) => requestAPI<RoleItem[]>(path),
+    {
+      revalidateOnFocus: false,
+      shouldRetryOnError: false,
+      onError: showError,
+    },
   );
-  const roles = useMemo(() => data ?? [], [data]);
-  const loadError = useMemo(
-    () => (error ? feedbackFromError(error) : null),
-    [error],
-  );
-  const shownFeedback = feedback ?? loadError;
-
-  const visibleRoles = useMemo(() => {
-    const term = normalizeSearchText(searchTerm).trim();
-    return roles.filter((role) =>
-      normalizeSearchText(
-        [role.name, role.description, ...role.features].join(" "),
-      ).includes(term),
-    );
-  }, [roles, searchTerm]);
-
-  useEffect(() => {
-    if (feedback?.type !== "success") {
-      return undefined;
-    }
-
-    const timeoutId = setTimeout(
-      () => setFeedback(null),
-      SUCCESS_MESSAGE_IN_MILLISECONDS,
-    );
-    return () => clearTimeout(timeoutId);
-  }, [feedback]);
 
   if (access.state !== "allowed") {
     return <AccessFallback access={access} />;
   }
 
+  const { user } = access;
   const canCreate =
-    user!.features.includes("create:role") && outranks(user!, DEFAULT_LEVEL);
-  const canUpdate = user!.features.includes("update:role");
-  const canDelete = user!.features.includes("delete:role");
+    user.features.includes("create:role") && outranks(user, DEFAULT_LEVEL);
+  const canUpdate = user.features.includes("update:role");
+  const canDelete = user.features.includes("delete:role");
+
+  const roles = data ?? [];
+  const term = normalizeSearchText(searchTerm).trim();
+  const visibleRoles = roles.filter((role) =>
+    normalizeSearchText(
+      [role.name, role.description, ...role.features].join(" "),
+    ).includes(term),
+  );
 
   // O perfil de acesso alterado pode ser o de quem está logado.
-  async function reload(message: string) {
-    setFeedback({ type: "success", message });
+  async function reload() {
     await Promise.all([mutate(), refreshUser()]);
   }
 
-  async function handleSave(values: object) {
-    setIsSaving(true);
-    setFeedback(null);
-
-    try {
-      await requestAPI(
-        editingRole!.id ? `${ROLES_PATH}/${editingRole!.id}` : ROLES_PATH,
-        {
-          method: editingRole!.id ? "PATCH" : "POST",
-          body: JSON.stringify(values),
-        },
-      );
-    } catch (requestError) {
-      return requestError as APIError;
-    } finally {
-      setIsSaving(false);
-    }
-
-    setEditingRole(null);
-    await reload(
-      editingRole!.id
+  async function handleSave(values: RoleValues) {
+    await requestAPI(
+      editingRole ? `${ROLES_PATH}/${editingRole.id}` : ROLES_PATH,
+      {
+        method: editingRole ? "PATCH" : "POST",
+        body: JSON.stringify(values),
+      },
+    );
+    setEditingRole(undefined);
+    showSuccess(
+      editingRole
         ? "Perfil de acesso atualizado com sucesso."
         : "Perfil de acesso cadastrado com sucesso.",
     );
+    await reload();
   }
 
-  async function confirmDelete() {
-    const { id } = deleteCandidate!;
-    setDeleteCandidate(null);
-    setFeedback(null);
-
+  async function handleDelete({ id }: RoleItem) {
     try {
       await requestAPI(`${ROLES_PATH}/${id}`, { method: "DELETE" });
+      showSuccess("Perfil de acesso excluído com sucesso.");
+      await reload();
+      // O botão some com o perfil: sem isto, o foco voltaria ao começo da página.
+      headingRef.current?.focus({ preventScroll: true });
     } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-      return;
+      showError(requestError);
     }
-    await reload("Perfil de acesso excluído com sucesso.");
   }
 
   return (
-    <Layout>
-      <main
-        id="content"
-        tabIndex={-1}
-        className={`${shared.container} ${shared.containerUltraWide}`}
-      >
-        <section
-          className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
-        >
-          <AdminBackButton />
+    <AdminShell
+      icon={Tag}
+      title="Gerenciar perfis de acesso"
+      intro="Um perfil de acesso é um conjunto de features. Ao mudar um perfil de acesso, a mudança vale na hora para todos os usuários que o possuem. O nível diz em quem a pessoa pode mexer: só em contas e perfis de acesso de nível menor que o dela."
+    >
+      <div className="mb-7 flex items-end gap-4 max-md:flex-col max-md:items-stretch">
+        <SearchField
+          label="Pesquisar perfis de acesso"
+          placeholder="Nome, descrição ou feature"
+          value={searchTerm}
+          onChange={setSearchTerm}
+        />
+        {canCreate && (
+          <Button onClick={() => setEditingRole(null)}>
+            <Plus />
+            Novo perfil de acesso
+          </Button>
+        )}
+      </div>
 
-          <header className={styles.pageHeader}>
-            <div className={shared.icon} aria-hidden="true">
-              <Tag />
-            </div>
-            <span className={shared.badge}>ADMINISTRAÇÃO</span>
-            <h1>Gerenciar perfis de acesso</h1>
-            <p className={styles.description}>
-              Um perfil de acesso é um conjunto de features. Ao mudar um perfil
-              de acesso, a mudança vale na hora para todos os usuários que o
-              possuem. O nível diz em quem a pessoa pode mexer: só em contas e
-              perfis de acesso de nível menor que o dela.
-            </p>
-          </header>
+      <section aria-labelledby="roles-heading">
+        <div className="mb-3 flex items-center gap-4">
+          <h2
+            ref={headingRef}
+            id="roles-heading"
+            tabIndex={-1}
+            className="text-lg"
+          >
+            Perfis de acesso cadastrados
+          </h2>
+          <span className="text-sm text-muted-foreground" role="status">
+            {isLoading
+              ? "Carregando..."
+              : !error &&
+                `${visibleRoles.length} de ${roles.length} ${roles.length === 1 ? "perfil" : "perfis"} de acesso`}
+          </span>
+        </div>
 
-          <div className={styles.toolbar}>
-            <div className={styles.searchField}>
-              <label className={shared.label} htmlFor="role-search">
-                Pesquisar perfis de acesso
-              </label>
-              <input
-                className={shared.input}
-                id="role-search"
-                type="search"
-                placeholder="Nome, descrição ou feature"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-            </div>
-            {canCreate && (
-              <Button
-                onClick={() => {
-                  setFeedback(null);
-                  setEditingRole({});
-                }}
-              >
-                <Plus />
-                Novo perfil de acesso
-              </Button>
-            )}
+        {isLoading && (
+          <div className="grid gap-3">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
           </div>
+        )}
 
-          {shownFeedback && (
-            <StatusMessage
-              type={shownFeedback.type}
-              name={shownFeedback.name}
-              action={shownFeedback.action}
-              resetKey={shownFeedback}
-            >
-              {shownFeedback.message}
-            </StatusMessage>
-          )}
+        {!isLoading && visibleRoles.length === 0 && (
+          <Empty className="border">
+            <EmptyDescription>
+              {error
+                ? "Não foi possível carregar os perfis de acesso."
+                : roles.length === 0
+                  ? "Nenhum perfil de acesso cadastrado. Crie o primeiro para dar um conjunto de features de uma vez."
+                  : "Nenhum perfil de acesso corresponde à pesquisa."}
+            </EmptyDescription>
+          </Empty>
+        )}
 
-          {editingRole && (
-            <Modal
-              title={
-                editingRole.id
-                  ? "Editar perfil de acesso"
-                  : "Novo perfil de acesso"
-              }
-              onClose={() => {
-                if (!isSaving) {
-                  setEditingRole(null);
+        <ItemGroup className="gap-3" hidden={visibleRoles.length === 0}>
+          {visibleRoles.map((role) => {
+            const canChange =
+              !SYSTEM_ROLE_IDS.includes(role.id) && outranks(user, role.level);
+            return (
+              <RoleCard
+                key={role.id}
+                role={role}
+                onEdit={
+                  canUpdate && canChange
+                    ? () => setEditingRole(role)
+                    : undefined
                 }
-              }}
-              wide
-            >
-              <RoleForm
-                role={editingRole}
-                currentUser={user!}
-                onSubmit={handleSave}
-                onCancel={() => setEditingRole(null)}
-                isSaving={isSaving}
+                onDelete={
+                  canDelete && canChange
+                    ? () => setDeleteCandidate(role)
+                    : undefined
+                }
               />
-            </Modal>
-          )}
+            );
+          })}
+        </ItemGroup>
+      </section>
 
-          {deleteCandidate && (
-            <Modal
-              title="Confirmar exclusão"
-              onClose={() => setDeleteCandidate(null)}
+      {editingRole !== undefined && (
+        <RoleDialog
+          role={editingRole}
+          currentUser={user}
+          onSubmit={handleSave}
+          onClose={() => setEditingRole(undefined)}
+        />
+      )}
+
+      {deleteCandidate && (
+        <ConfirmDialog
+          open
+          onOpenChange={() => setDeleteCandidate(null)}
+          title={`Excluir o perfil de acesso ${deleteCandidate.name}?`}
+          confirmLabel="Excluir perfil de acesso"
+          destructive
+          onConfirm={() => handleDelete(deleteCandidate)}
+        >
+          {deleteCandidate.users_count > 0
+            ? `${deleteCandidate.users_count === 1 ? "1 usuário ficará sem perfil de acesso e perderá" : `${deleteCandidate.users_count} usuários ficarão sem perfil de acesso e perderão`} as features que vêm só dele. As avulsas continuam.`
+            : "Nenhum usuário tem este perfil de acesso."}
+        </ConfirmDialog>
+      )}
+    </AdminShell>
+  );
+}
+
+function RoleCard({
+  role,
+  onEdit,
+  onDelete,
+}: {
+  role: RoleItem;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <Item variant="outline" role="listitem" className="items-start">
+      <ItemContent className="min-w-0 wrap-anywhere">
+        <ItemTitle className="flex-wrap">
+          <h3 className="text-base">{role.name}</h3>
+          <Badge variant="secondary">Nível {role.level}</Badge>
+          {SYSTEM_ROLE_IDS.includes(role.id) && (
+            <Hint label="Este perfil de acesso só muda por migration">
+              <Badge variant="outline" tabIndex={0}>
+                Do sistema
+              </Badge>
+            </Hint>
+          )}
+        </ItemTitle>
+        <ItemDescription className="line-clamp-none">
+          {role.description}
+        </ItemDescription>
+        <p className="text-xs text-muted-foreground">
+          {role.users_count} {role.users_count === 1 ? "usuário" : "usuários"}{" "}
+          com este perfil de acesso.
+          {role.can_edit_same_level &&
+            " Edita os dados básicos de contas do mesmo nível."}
+        </p>
+      </ItemContent>
+
+      <ItemActions>
+        {onEdit && (
+          <Hint label="Alterar perfil de acesso">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={`Alterar perfil de acesso ${role.name}`}
+              onClick={onEdit}
             >
-              <p className={styles.confirmText}>
-                Deseja realmente excluir o perfil de acesso{" "}
-                <strong>{deleteCandidate.name}</strong>?{" "}
-                {deleteCandidate.users_count > 0
-                  ? `${deleteCandidate.users_count} usuário(s) ficarão sem perfil de acesso e perderão as features que vêm só dele. As avulsas continuam.`
-                  : "Nenhum usuário tem este perfil de acesso."}
-              </p>
-              <div className={styles.formActions}>
-                <Button variant="destructive" onClick={confirmDelete}>
-                  <Trash2 />
-                  Excluir perfil de acesso
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setDeleteCandidate(null)}
-                >
-                  <X />
-                  Cancelar
-                </Button>
-              </div>
-            </Modal>
-          )}
+              <Pen />
+            </Button>
+          </Hint>
+        )}
+        {onDelete && (
+          <Hint label="Excluir perfil de acesso">
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              aria-label={`Excluir perfil de acesso ${role.name}`}
+              onClick={onDelete}
+            >
+              <Trash2 />
+            </Button>
+          </Hint>
+        )}
+      </ItemActions>
 
-          {!error && (
-            <section className={styles.results} aria-labelledby="roles-heading">
-              <div className={styles.sectionHeading}>
-                <h2 id="roles-heading">Perfis de acesso cadastrados</h2>
-                <span role="status">
-                  {isLoading
-                    ? "Carregando..."
-                    : `${visibleRoles.length} de ${roles.length} perfil(is) de acesso`}
-                </span>
-              </div>
-
-              {!isLoading && visibleRoles.length === 0 && (
-                <p className={styles.emptyState}>
-                  {roles.length === 0
-                    ? "Nenhum perfil de acesso cadastrado. Crie o primeiro para dar um conjunto de features de uma vez."
-                    : "Nenhum perfil de acesso corresponde à pesquisa."}
-                </p>
-              )}
-
-              <ul className={styles.roleList}>
-                {visibleRoles.map((role) => {
-                  const isSystemRole = SYSTEM_ROLE_IDS.includes(role.id);
-                  const canEdit = !isSystemRole && outranks(user!, role.level);
-                  return (
-                    <li className={styles.roleItem} key={role.id}>
-                      <div className={styles.roleDetails}>
-                        <h3>{role.name}</h3>
-                        <p>{role.description}</p>
-                        <p className={styles.roleCount}>
-                          Nível {role.level}. {role.users_count} usuário(s) com
-                          este perfil de acesso
-                          {isSystemRole &&
-                            ". Perfil do sistema, muda só por migration."}
-                          {role.can_edit_same_level &&
-                            ". Edita os dados básicos de contas do mesmo nível."}
-                        </p>
-                        {role.features.length > 0 ? (
-                          <ul
-                            className={styles.roleFeatures}
-                            aria-label={`Features do perfil de acesso ${role.name}`}
-                          >
-                            {role.features.map((name) => (
-                              <li key={name}>
-                                <code>{name}</code>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p>
-                            Este perfil de acesso ainda não dá nenhuma feature.
-                          </p>
-                        )}
-                      </div>
-
-                      <div className={styles.actions}>
-                        {canUpdate && canEdit && (
-                          <button
-                            type="button"
-                            className={styles.iconButton}
-                            title="Alterar perfil de acesso"
-                            aria-label={`Alterar perfil de acesso ${role.name}`}
-                            onClick={() => {
-                              setFeedback(null);
-                              setEditingRole(role);
-                            }}
-                          >
-                            <Pencil />
-                          </button>
-                        )}
-                        {canDelete && canEdit && (
-                          <button
-                            type="button"
-                            className={`${styles.iconButton} ${styles.deleteButton}`}
-                            title="Excluir perfil de acesso"
-                            aria-label={`Excluir perfil de acesso ${role.name}`}
-                            onClick={() => setDeleteCandidate(role)}
-                          >
-                            <Trash2 />
-                          </button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
+      <ItemFooter>
+        {role.features.length > 0 ? (
+          <Collapsible className="w-full">
+            <CollapsibleTrigger
+              render={<Button variant="link" size="sm" className="px-0" />}
+            >
+              Ver {role.features.length} feature(s)
+              <span className="sr-only"> do perfil de acesso {role.name}</span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <ul className="flex flex-wrap gap-1.5 pt-2">
+                {role.features.map((name) => (
+                  <li key={name}>
+                    <Badge variant="secondary" className="font-mono">
+                      {name}
+                    </Badge>
+                  </li>
+                ))}
               </ul>
-            </section>
-          )}
-        </section>
-      </main>
-    </Layout>
+            </CollapsibleContent>
+          </Collapsible>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Este perfil de acesso ainda não dá nenhuma feature.
+          </p>
+        )}
+      </ItemFooter>
+    </Item>
   );
 }
 
