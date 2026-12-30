@@ -5,7 +5,7 @@ import { Trash2 } from "lucide-react";
 
 import BusyButton from "@/components/BusyButton";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import requestAPI from "@/lib/client/api.ts";
+import requestAPI, { type APIError } from "@/lib/client/api.ts";
 import { showError, showSuccess } from "@/lib/client/feedback.ts";
 
 type DeleteSelectedProps = {
@@ -16,10 +16,13 @@ type DeleteSelectedProps = {
   // "os cargos selecionados" e "cargo(s) excluído(s)".
   selection: string;
   result: string;
+  // Desmarca e recarrega a lista. Também quando ela estava velha: alguém já tinha
+  // excluído um dos marcados.
   onDeleted: () => void;
 };
 
-// Botão do `renderSelection` de um `DataTable`: pergunta e exclui os marcados.
+// Botão que pergunta e exclui os marcados: no `renderSelection` de um `DataTable` ou no
+// topo de uma lista de cartões.
 function DeleteSelected({
   ids,
   endpoint,
@@ -42,6 +45,9 @@ function DeleteSelected({
       onDeleted();
     } catch (error) {
       showError(error);
+      if ((error as APIError).statusCode === 404) {
+        onDeleted();
+      }
     } finally {
       setIsDeleting(false);
     }

@@ -66,7 +66,8 @@ function AdminRolesPage() {
   const canUpdate = user.features.includes("update:role");
   const canDelete = user.features.includes("delete:role");
 
-  const roles = data ?? [];
+  // Depois de um erro, os perfis de acesso que ficaram são da consulta anterior.
+  const roles = error ? [] : (data ?? []);
   const term = normalizeSearchText(searchTerm).trim();
   const visibleRoles = roles.filter((role) =>
     normalizeSearchText(
