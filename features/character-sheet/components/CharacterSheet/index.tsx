@@ -34,6 +34,7 @@ import RollDialog, {
 import SkillLegend from "@/features/character-sheet/components/SkillLegend";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import SpellDialog from "@/features/character-sheet/components/SpellDialog";
+import TableTools from "@/features/character-sheet/components/TableTools";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import {
@@ -646,6 +647,14 @@ function CharacterSheet({
             sheet={sheet}
             character={character}
             onPartnersChange={onPartnersChange}
+          />
+          <TableTools
+            context={table}
+            divineStatus={draft.divineStatus || 0}
+            craftSkills={view.summarySkillRows.filter(({ id }) =>
+              id.startsWith("craft"),
+            )}
+            onLevelUp={canLevelUp(sheet.level) ? onLevelUp : undefined}
           />
         </div>
 

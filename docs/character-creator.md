@@ -45,8 +45,9 @@ Visitante:
 
 1. Abrir `/entertainment/character-sheet`, importar um JSON e conferir o nível com a experiência, as abas e, na aba Equipamento, a barra de carga (amarela perto do limite, vermelha quando passa) e o dinheiro.
 2. Baixar o JSON, o PDF resumido e o PDF completo.
-3. Conferir que não há botão "Salvar" e que recarregar a página mostra "Retomar" e "Descartar" (a ficha fica guardada como rascunho no navegador).
-4. "Nova" limpa o rascunho.
+3. Rolar um atributo, uma perícia, um ataque (o mesmo botão rola o dano), lançar uma magia e abrir as "Ferramentas de mesa". Baixar o JSON de novo: ele não muda.
+4. Conferir que não há botão "Salvar" e que recarregar a página mostra "Retomar" e "Descartar" (a ficha fica guardada como rascunho no navegador).
+5. "Nova" limpa o rascunho.
 
 Logado:
 

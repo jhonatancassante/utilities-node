@@ -8,6 +8,8 @@ O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do
 - `lib/rules/attributes.ts`: compra por pontos, conversão de rolagens e modificadores raciais.
 - `lib/rules/calculations.ts`: cálculos derivados.
 - `lib/rules/choices.ts`: requisitos e validação de escolhas.
+- `lib/rules/attacks.ts` e `lib/rules/dice.ts`: teste de ataque, dano, crítico e rolagem de fórmulas (`2d6+3`).
+- `lib/rules/spellcasting.ts`: custo, limite de PM, CD e testes para lançar magias.
 - `lib/rules/creation-validation.ts`: validação do rascunho de criação do personagem.
 - `lib/rules/progression-validation.ts`: validação da evolução por níveis e multiclasse.
 
@@ -19,6 +21,28 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 - Toda validação devolve as pendências com o campo que as causou (`{ field, message }`, com `createIssues` em `lib/rules/issues.ts`). É o campo, e não o texto, que decide a etapa e onde o erro aparece. O mesmo texto fica no resumo da etapa e junto do campo.
 - **Pendência nova:** use `report("campo", "mensagem")`, inclua o campo em `CREATION_STEPS` e mostre o erro na tela com `getFieldErrors("campo")`. Campo que não está em nenhuma etapa só aparece na revisão; o teste `creation-steps.test.ts` falha se sobrar algum.
 - O caminho e a linhagem do arcanista, as escolas de magia, o protótipo e o melhor amigo são escolhidos junto com a classe. `withCreationFeatureChoices` leva essas escolhas ao 1º nível da evolução.
+
+## Rolagens e ferramentas de mesa
+
+Na ficha pronta, o botão com o ícone de dados rola os testes. Nada disso é guardado: o formato da ficha e o PDF não mudam.
+
+As janelas calculam tudo o que a ficha sabe. O que depende da cena (flanquear, Fúria, gastar PM) vira uma chave, que só aparece para quem tem a habilidade e já mostra o bônus e o custo. Os campos de digitar ficam fechados em "Ajustar à mão" (`components/ManualAdjustments`).
+
+- **Atributos e perícias** (`components/RollDialog`): 1d20 mais o valor da ficha e as habilidades de `getTestBoosts`. Um 20 no dado é sempre sucesso e um 1 é sempre falha (p. 221). Perícia que exige treinamento fica sem rolagem para quem não é treinado.
+- **Ataques** (`components/AttacksCard` e `components/AttackDialog`): armas do inventário, escudo, arma natural e ataque desarmado. Um botão rola o ataque e o dano, com o crítico. `lib/rules/attacks.ts` faz a conta e `lib/rules/data/attack-effects.ts` lista as habilidades: `passiveAttackRules` valem sempre e `activeAttackRules` são as chaves. No crítico só os dados da arma são multiplicados (p. 230).
+- **Magias** (`components/SpellDialog`): custo, limite, CD e dados já com esotéricos, itens mágicos, linhagens e poderes (`lib/rules/data/spell-effects.ts`). Um botão rola os testes que a magia pede (armadura, foco, concentração, Usurpar) e, se passar, os dados.
+- **Ferramentas de mesa** (`components/TableTools`): Forma Selvagem (só para quem tem o poder), fabricar item (`lib/crafting.ts`, com o Ofício certo e a penalidade por falta de instrumentos), nível pela experiência e desafio divino (só para deuses menores).
+
+Item, poder ou habilidade nova que mexa num ataque ou numa magia entra como uma linha nessas duas tabelas.
+
+### Limitações conhecidas (rolagens)
+
+- A ficha não acompanha PV e PM gastos, munição nem condições.
+- Só entram efeitos com número. Os que dependem de interpretação ficam na descrição do poder.
+- Os dados de uma magia saem do texto dela (`getSpellRolls` e `parseSpellEnhancement`).
+- Tiro de Abate também dobra os dados da Marca da Presa no crítico; isso não entra sozinho.
+- Foco em Magia vale para uma magia específica (p. 131), mas a ficha guarda só a escola. Por isso ele é uma chave, já ligada nas magias da escola.
+- O preço de alguns materiais fica com o mestre e não entra no custo de fabricar.
 
 ## Exportar, importar, PDF e personagens salvos
 
