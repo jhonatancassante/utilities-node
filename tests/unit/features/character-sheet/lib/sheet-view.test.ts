@@ -96,6 +96,7 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
           items: [
             { type: "weapon", id: "dagger", quantity: 1 },
             { type: "custom", name: "Corda", quantity: 2 } as EquipmentEntry,
+            { type: "item", id: "backpack", quantity: 1 },
           ],
         },
         {},
@@ -105,8 +106,14 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
       expect(list.groups.map(({ label }) => label)).toEqual([
         "Armas",
         "Armaduras e escudos",
+        "Itens",
         "Outros itens",
       ]);
+      expect(byId.armor!.entries[0]!.details).toContain(
+        "Penalidade de armadura 0",
+      );
+      // A mochila não ocupa espaço, mas tem preço.
+      expect(byId.item!.entries[0]!.details).toEqual(["T$ 2"]);
       expect(byId.weapon!.entries[0]!.details).toEqual(
         expect.arrayContaining(["Dano 1d4", "Crítico 19"]),
       );

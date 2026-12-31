@@ -77,6 +77,8 @@ type PowerChoiceListProps = {
   errorId?: string;
   allowCustom?: boolean;
   searchPlaceholder?: string;
+  // Repete embaixo do campo a descrição da opção escolhida.
+  showDescription?: boolean;
 };
 
 // Ignora acentos e maiúsculas para a busca por nome.
@@ -267,6 +269,7 @@ function PowerChoiceList({
   errorId,
   allowCustom = false,
   searchPlaceholder = "Buscar...",
+  showDescription = false,
 }: PowerChoiceListProps) {
   const { enabledSources } = useSourceFilter();
   // Livros desligados saem da lista, mas a opção já escolhida permanece. Os grupos
@@ -535,6 +538,11 @@ function PowerChoiceList({
         </PopoverContent>
       </Popover>
       {!open && guide}
+      {showDescription && selectedOption?.description && (
+        <p className="text-sm text-muted-foreground">
+          {selectedOption.description}
+        </p>
+      )}
       {selectedOption?.guide && (
         <p className="text-sm text-muted-foreground">
           {selectedOption.guide.description}{" "}

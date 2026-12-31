@@ -1,3 +1,4 @@
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
 import {
   trainerBreathEnergies,
   trainerCompanionSizes,
@@ -38,11 +39,11 @@ import type {
   AttributeId,
   AttributeModifiers,
 } from "@/features/character-sheet/lib/rules/data/attributes.ts";
-import type { EquipmentItem } from "@/features/character-sheet/lib/rules/data/items.ts";
 import type { Spell } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 import { spellsByName } from "@/features/character-sheet/lib/spell-options.ts";
 import {
   getInventoryItemName,
+  describeCatalogItem,
   inventoryOptions,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
@@ -753,51 +754,7 @@ function buildClassSpellGroups(
   });
 }
 
-const RANGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  short: "curto",
-  medium: "médio",
-  long: "longo",
-  special: "especial",
-});
-
-const DAMAGE_TYPE_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  slashing: "corte",
-  piercing: "perfuração",
-  bludgeoning: "impacto",
-  "slashing/piercing": "corte/perfuração",
-  "bludgeoning/piercing": "impacto/perfuração",
-  acid: "ácido",
-});
-
-const plural = (count: number, one: string, many: string) =>
-  count === 1 ? one : many;
-
-export const spacesLabel = (spaces?: number | null) =>
-  Number.isFinite(spaces)
-    ? `${String(spaces).replace(".", ",")} ${plural(spaces!, "espaço", "espaços")}`
-    : "";
-
-function weaponDetails(weapon: Weapon) {
-  return [
-    weapon.attackBonus && `Ataque +${weapon.attackBonus}`,
-    weapon.damage && `Dano ${weapon.damage}`,
-    weapon.damageBonus && `Dano +${weapon.damageBonus}`,
-    weapon.critical && `Crítico ${weapon.critical}`,
-    weapon.range && `Alcance ${RANGE_LABELS[weapon.range] || weapon.range}`,
-    DAMAGE_TYPE_LABELS[weapon.damageType!],
-    spacesLabel(weapon.spaces),
-  ].filter(Boolean) as string[];
-}
-
-function armorDetails(armor: Armor) {
-  return [
-    Number.isFinite(armor.defenseBonus) && `Defesa +${armor.defenseBonus}`,
-    armor.armorPenalty > 0 && `Penalidade de armadura ${armor.armorPenalty}`,
-    spacesLabel(armor.spaces),
-  ].filter(Boolean) as string[];
-}
-
-// Dano, defesa, espaços e texto de um item, do catálogo ou personalizado.
+// Preço, dano, defesa, espaços e texto de um item, do catálogo ou personalizado.
 export function describeEquipmentEntry(
   entry: EquipmentEntry,
 ): EntryDescription {
@@ -809,42 +766,26 @@ export function describeEquipmentEntry(
     };
   }
 
-  const catalogItem = inventoryOptions.find(
-    (item) => item.type === entry.type && item.id === entry.id,
-  );
+  // Item que não ocupa espaço, como a mochila, fica fora de `inventoryOptions`.
+  const catalogItem: Parameters<typeof describeCatalogItem>[0] | undefined =
+    inventoryOptions.find(
+      (item) => item.type === entry.type && item.id === entry.id,
+    ) ??
+    (entry.type === "item"
+      ? equipmentItems.find(({ id }) => id === entry.id)
+      : undefined);
 
   if (!catalogItem) {
     return { details: [], description: "", spaces: null };
   }
 
-  const spaces = Number.isFinite(catalogItem.spaces)
-    ? catalogItem.spaces!
-    : null;
-
-  // O `type`, igual ao da linha, diz de que catálogo o item veio.
-  if (entry.type === "weapon") {
-    return {
-      details: weaponDetails(catalogItem as Weapon),
-      description:
-        (catalogItem as Weapon).effect ||
-        (catalogItem as Weapon).description ||
-        "",
-      spaces,
-    };
-  }
-
-  if (entry.type === "armor") {
-    return {
-      details: armorDetails(catalogItem as Armor),
-      description: (catalogItem as Armor).effect || "",
-      spaces,
-    };
-  }
+  // Só as armas têm `description`, e as munições não têm nenhum dos dois.
+  const { effect, description } = catalogItem as Partial<Weapon>;
 
   return {
-    details: [spacesLabel(catalogItem.spaces)].filter(Boolean),
-    description: (catalogItem as EquipmentItem).effect || "",
-    spaces,
+    details: describeCatalogItem(catalogItem),
+    description: effect || description || "",
+    spaces: Number.isFinite(catalogItem.spaces) ? catalogItem.spaces! : null,
   };
 }
 
@@ -949,7 +890,7 @@ export function buildEquipmentList(
         name: worn.name,
         quantity: 1,
         worn: true,
-        details: armorDetails(worn),
+        details: describeCatalogItem(worn),
         description: [
           worn.effect,
           describeEnchantments(

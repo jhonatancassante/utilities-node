@@ -75,7 +75,7 @@ function EquipmentSection({
           {characterLevel > 1
             ? fixedByTable
               ? `Valor fixo da Tabela 3-1 para o nível ${characterLevel}. Ele é aplicado ao concluir a ficha.`
-              : "Valor fixo da Tabela 3-1 para o nível atual. O valor é atualizado automaticamente ao subir ou descer de nível."
+              : "Valor fixo da Tabela 3-1 para o nível atual. O valor é atualizado automaticamente ao subir ou descer de nível, até você mudar o dinheiro à mão."
             : "No 1º nível, role 4d6 e some os resultados para determinar o dinheiro inicial."}
         </SheetHelper>
         {characterLevel === 1 ? (
@@ -115,10 +115,11 @@ function EquipmentSection({
             step="1"
             value={initialMoney ?? ""}
             onChange={(event) =>
-              actions.setInitialMoney(
-                characterLevel,
-                Math.max(0, Number(event.target.value) || 0),
-              )
+              actions.setInitialMoney({
+                level: characterLevel,
+                value: Math.max(0, Number(event.target.value) || 0),
+                adjusted: true,
+              })
             }
           />
         )}

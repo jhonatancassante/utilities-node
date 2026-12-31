@@ -7,8 +7,9 @@ import TextField from "@/features/character-sheet/components/TextField";
 import type { OriginItem } from "@/features/character-sheet/lib/rules/data/origins.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
+  findCatalogItem,
   getWeaponOptions,
-  toWeaponOption,
+  toItemOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import type { OriginItemChoice } from "@/features/character-sheet/lib/rules/starting-items.ts";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -49,9 +50,10 @@ function WeaponChoiceField({
   return (
     <PowerChoiceList
       label="Escolha a arma"
+      showDescription
       name="Escolha a arma"
       allowEmpty={false}
-      options={options.map(toWeaponOption)}
+      options={options.map(toItemOption)}
       selected={selectedId}
       onChange={(weaponId) => updateOriginChoice(index, { weaponId })}
     />
@@ -97,12 +99,18 @@ function OriginEquipment({
               <>
                 <PowerChoiceList
                   label="Escolha uma opção"
+                  showDescription
                   name="Escolha uma opção"
                   allowEmpty={false}
-                  options={entry.chooseOne.map((option) => ({
-                    id: option,
-                    name: option,
-                  }))}
+                  options={entry.chooseOne.map((option) => {
+                    const match = findCatalogItem(option);
+
+                    return {
+                      ...(match && toItemOption(match.item)),
+                      id: option,
+                      name: option,
+                    };
+                  })}
                   selected={choice.selection || entry.chooseOne[0]}
                   onChange={(selection) =>
                     updateOriginChoice(index, { selection, weaponId: "" })

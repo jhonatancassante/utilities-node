@@ -4,6 +4,7 @@ import {
   calculateSuperiorItemCrafting,
   calculateSuperiorItemPrice,
   getCompatibleMaterials,
+  getMaterialOptions,
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
 } from "@/features/character-sheet/lib/rules/equipment.ts";
@@ -232,6 +233,20 @@ describe("features/character-sheet/lib/rules/equipment.ts", () => {
           baseDifficultyClass: 20,
         }),
       ).toEqual({ price: 1815, craftingCost: 605, difficultyClass: 25 });
+    });
+  });
+
+  describe(".getMaterialOptions()", () => {
+    test("O preço e o efeito são os da peça que recebe o material", () => {
+      const describeOn = (itemCategory: string, armorCategory?: string) =>
+        getMaterialOptions({ itemCategory, armorCategory }).find(
+          ({ id }) => id === "ruby-steel",
+        )!.description;
+
+      expect(describeOn("weapon")).toMatch(/^T\$ 6\.000 a mais\. Ignora 10/);
+      expect(describeOn("armor", "light")).toMatch(/^T\$ 3\.000 a mais/);
+      expect(describeOn("armor", "heavy")).toMatch(/^T\$ 6\.000 a mais/);
+      expect(describeOn("shield")).toMatch(/^T\$ 3\.000 a mais\. Armaduras/);
     });
   });
 

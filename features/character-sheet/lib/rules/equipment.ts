@@ -310,6 +310,36 @@ export function getCompatibleMaterials({
   );
 }
 
+// Os materiais que o item aceita, com o preço a mais e o que fazem nele.
+export function getMaterialOptions(kind: ItemKind & { itemId?: string }) {
+  const key = getMaterialPriceKey(kind.itemCategory, kind.armorCategory);
+
+  return getCompatibleMaterials(kind).map(
+    ({ id, name, source, additionalPrice, effect }) => {
+      const price = key && additionalPrice[key];
+      const text =
+        key === "weapon" || key === "esoteric"
+          ? effect[key]
+          : (key === "shield" && effect.shield) || effect.armor;
+
+      return {
+        id,
+        name,
+        source,
+        description: [
+          price
+            ? `T$ ${price.toLocaleString("pt-BR")} a mais.`
+            : "Preço a combinar com o mestre.",
+          text,
+          effect.any,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
+    },
+  );
+}
+
 const equipmentCatalogs: Record<
   string,
   readonly { id: string; spaces: number | null }[]

@@ -18,7 +18,6 @@ import type {
   EquipmentType,
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
-import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.ts";
 import {
   weapons,
   type Weapon,
@@ -26,13 +25,14 @@ import {
 import {
   getInventoryItemName,
   inventoryOptions,
+  toItemOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
   HELD_ITEM_LIMIT,
   describeEquipmentUse,
   getItemUseSlot,
 } from "@/features/character-sheet/lib/rules/equipment-use.ts";
-import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.ts";
+import { getMaterialOptions } from "@/features/character-sheet/lib/rules/equipment.ts";
 import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
@@ -61,9 +61,8 @@ function createCustomItemId() {
 }
 
 const catalogOptions = inventoryOptions.map((item) => ({
+  ...toItemOption(item),
   id: `${item.type}:${item.id}`,
-  name: `${item.name} — ${item.spaces} espaço(s) (${item.categoryLabel})`,
-  source: item.source,
 }));
 
 // Material especial aplicável a uma entrada do inventário (armas e esotéricos).
@@ -85,17 +84,8 @@ function getEntryMaterials(entry: EquipmentEntry) {
         : null;
 
   return category
-    ? getCompatibleMaterials({ itemCategory: category, itemId: entry.id })
+    ? getMaterialOptions({ itemCategory: category, itemId: entry.id })
     : [];
-}
-
-function getMaterialEffectText(entry: EquipmentEntry) {
-  const material = specialMaterials.find(({ id }) => id === entry.materialId);
-  const key = entry.type === "weapon" ? "weapon" : "esoteric";
-
-  return material
-    ? [material.effect[key], material.effect.any].filter(Boolean).join(" ")
-    : undefined;
 }
 
 function getEntryEffectText(entry: EquipmentEntry) {
@@ -238,9 +228,10 @@ function CarriedItems({
     <>
       <SheetSubSection as="section">
         <h3>Itens carregados</h3>
-        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <PowerChoiceList
             label="Adicionar item do catálogo"
+            showDescription
             name="Adicionar item do catálogo"
             allowEmpty={false}
             emptyLabel="Selecione uma arma, armadura, item ou munição"
@@ -250,6 +241,7 @@ function CarriedItems({
           />
           <Button
             variant="outline"
+            className="sm:mt-7"
             onClick={addItem}
             disabled={!newItem}
             focusableWhenDisabled
@@ -311,12 +303,7 @@ function CarriedItems({
                 useSlot={getItemUseSlot(item)}
                 onInUseChange={(inUse) => updateItemAt(index, { inUse })}
                 handsError={handsError}
-                materialOptions={getEntryMaterials(item).map((material) => ({
-                  id: material.id,
-                  name: material.name,
-                  source: material.source,
-                }))}
-                materialEffectText={getMaterialEffectText(item)}
+                materialOptions={getEntryMaterials(item)}
                 onMaterialChange={(materialId) =>
                   updateItemAt(index, { materialId })
                 }

@@ -12,7 +12,6 @@ const render = (props: Partial<ComponentProps<typeof InventoryRow>>) =>
       equipped: false,
       name: "Espada longa",
       materialOptions: [],
-      materialEffectText: "",
       onQuantityChange: noop,
       onMaterialChange: noop,
       onEnchantmentsChange: noop,

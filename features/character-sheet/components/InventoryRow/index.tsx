@@ -21,14 +21,11 @@ import {
 import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import InlineCheckbox from "@/features/character-sheet/components/InlineCheckbox";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import { SheetHelper } from "@/features/character-sheet/components/SheetSection";
 import type { EquipmentEntry } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import type { EnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
 import type { getItemUseSlot } from "@/features/character-sheet/lib/rules/equipment-use.ts";
-import {
-  describeEquipmentEntry,
-  spacesLabel,
-} from "@/features/character-sheet/lib/sheet-view.ts";
+import { spacesLabel } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
+import { describeEquipmentEntry } from "@/features/character-sheet/lib/sheet-view.ts";
 
 type InventoryRowProps = {
   item: EquipmentEntry;
@@ -42,7 +39,6 @@ type InventoryRowProps = {
   onInUseChange: (inUse: boolean) => void;
   handsError?: string;
   materialOptions?: ComponentProps<typeof PowerChoiceList>["options"];
-  materialEffectText?: string;
   onMaterialChange: (materialId: string) => void;
   enchantmentKind?: EnchantableKind | null;
   onEnchantmentsChange: (enchantmentIds: string[]) => void;
@@ -60,7 +56,6 @@ function InventoryRow({
   onInUseChange,
   handsError,
   materialOptions = [],
-  materialEffectText,
   onMaterialChange,
   enchantmentKind = null,
   onEnchantmentsChange,
@@ -142,13 +137,13 @@ function InventoryRow({
         {materialOptions.length > 0 && (
           <PowerChoiceList
             name={`Material especial de ${name}`}
+            showDescription
             emptyLabel="Sem material especial"
             options={materialOptions}
             selected={item.materialId || ""}
             onChange={onMaterialChange}
           />
         )}
-        {materialEffectText && <SheetHelper>{materialEffectText}</SheetHelper>}
         {enchantmentKind && (
           <Collapsible className="flex flex-col gap-2">
             <CollapsibleTrigger

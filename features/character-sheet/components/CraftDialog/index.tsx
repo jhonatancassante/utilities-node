@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DicesIcon } from "lucide-react";
 
-import SearchField from "@/components/SearchField";
 import SelectField from "@/components/SelectField";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,7 @@ import FactList from "@/features/character-sheet/components/FactList";
 import GuideDialog from "@/features/character-sheet/components/GuideDialog";
 import ManualAdjustments from "@/features/character-sheet/components/ManualAdjustments";
 import NumberField from "@/features/character-sheet/components/NumberField";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import RollResult from "@/features/character-sheet/components/RollResult";
 import {
   getCraftMaterials,
@@ -24,7 +24,6 @@ import {
 import { signed } from "@/features/character-sheet/lib/labels.ts";
 import { rollDie } from "@/features/character-sheet/lib/rules/dice.ts";
 import type { TableContext } from "@/features/character-sheet/lib/table-tools.ts";
-import { normalizeSearchText } from "@/lib/shared/search-text.ts";
 
 const money = (value: number) => `T$ ${value.toLocaleString("pt-BR")}`;
 
@@ -39,7 +38,6 @@ function CraftDialog({
   items: ReturnType<typeof getCraftableItems>;
   onClose: () => void;
 }) {
-  const [query, setQuery] = useState("");
   const [itemKey, setItemKey] = useState(items[0]!.key);
   const [improvements, setImprovements] = useState(0);
   const [materialId, setMaterialId] = useState("");
@@ -47,14 +45,11 @@ function CraftDialog({
   const [units, setUnits] = useState(1);
   const [bonus, setBonus] = useState("");
   const [die, setDie] = useState<number | null>(null);
-  const matches = items.filter(({ name }) =>
-    normalizeSearchText(name).includes(normalizeSearchText(query)),
+  const options = useMemo(
+    () => items.map((entry) => ({ ...entry, id: entry.key })),
+    [items],
   );
-  // Sem resultado na busca, continua valendo o último item escolhido.
-  const item =
-    matches.find(({ key }) => key === itemKey) ??
-    matches[0] ??
-    items.find(({ key }) => key === itemKey)!;
+  const item = items.find(({ key }) => key === itemKey)!;
   const { skill } = item;
   const materials = getCraftMaterials(item);
   const material = materials.find(({ id }) => id === materialId);
@@ -137,68 +132,46 @@ function CraftDialog({
         </div>
       }
     >
-      <SearchField
-        label="Buscar item"
-        value={query}
-        onChange={(text) => {
-          setQuery(text);
-          setDie(null);
-        }}
-        placeholder="Digite o nome"
-      />
-      {matches.length === 0 && (
-        <p className="text-muted-foreground" role="status">
-          Nenhum item encontrado.
-        </p>
-      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <SelectField
+        <PowerChoiceList
           label="Item"
-          value={item.key}
-          onChange={(event) => {
-            setItemKey(event.target.value);
+          name="Item"
+          showDescription
+          allowEmpty={false}
+          options={options}
+          selected={item.key}
+          onChange={(key) => {
+            setItemKey(key);
             setDie(null);
           }}
-        >
-          {(matches.length ? matches : [item]).map(({ key, name }) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
+        />
         {materials.length > 0 && (
-          <SelectField
+          <PowerChoiceList
             label="Material especial"
-            value={material?.id ?? ""}
-            onChange={(event) => {
-              setMaterialId(event.target.value);
+            name="Material especial"
+            showDescription
+            emptyLabel="Nenhum"
+            options={materials}
+            selected={material?.id}
+            onChange={(id) => {
+              setMaterialId(id);
               setDie(null);
             }}
-          >
-            <option value="">Nenhum</option>
-            {materials.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </SelectField>
+          />
         )}
         {secondMaterials.length > 0 && (
-          <SelectField
+          <PowerChoiceList
             label="Segundo material especial"
-            value={secondMaterial?.id ?? ""}
-            onChange={(event) => {
-              setSecondMaterialId(event.target.value);
+            name="Segundo material especial"
+            showDescription
+            emptyLabel="Nenhum"
+            options={secondMaterials}
+            selected={secondMaterial?.id}
+            onChange={(id) => {
+              setSecondMaterialId(id);
               setDie(null);
             }}
-          >
-            <option value="">Nenhum</option>
-            {secondMaterials.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </SelectField>
+          />
         )}
         {batch.maximum > 1 && (
           <SelectField

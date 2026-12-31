@@ -47,31 +47,78 @@ export const inventoryOptions: InventoryOption[] = [
   })),
 ].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-export function describeArmor({
-  defenseBonus,
-  armorPenalty,
-}: Pick<Armor, "defenseBonus" | "armorPenalty">) {
-  return `Defesa +${defenseBonus}, penalidade ${armorPenalty}`;
+const RANGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  short: "curto",
+  medium: "médio",
+  long: "longo",
+  special: "especial",
+});
+
+const DAMAGE_TYPE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  slashing: "corte",
+  piercing: "perfuração",
+  bludgeoning: "impacto",
+  "slashing/piercing": "corte/perfuração",
+  "bludgeoning/piercing": "impacto/perfuração",
+  acid: "ácido",
+});
+
+const plural = (count: number, one: string, many: string) =>
+  count === 1 ? one : many;
+
+export const spacesLabel = (spaces?: number | null) =>
+  Number.isFinite(spaces)
+    ? `${String(spaces).replace(".", ",")} ${plural(spaces!, "espaço", "espaços")}`
+    : "";
+
+// Preço, espaços e o que importa para comparar: dano e crítico das armas, Defesa e
+// penalidade das armaduras. Artefatos e as armas mais simples não têm preço no livro.
+export function describeCatalogItem(
+  item: Weapon | EquipmentItem | Armor | Ammunition,
+) {
+  const details = [
+    item.price ? `T$ ${item.price.toLocaleString("pt-BR")}` : "Sem preço",
+    spacesLabel(item.spaces),
+  ];
+
+  if ("proficiency" in item) {
+    details.push(
+      item.attackBonus ? `Ataque +${item.attackBonus}` : "",
+      item.damage ? `Dano ${item.damage}` : "Sem dano",
+      item.damageBonus ? `Dano +${item.damageBonus}` : "",
+      item.critical ? `Crítico ${item.critical}` : "",
+      item.range ? `Alcance ${RANGE_LABELS[item.range] || item.range}` : "",
+      DAMAGE_TYPE_LABELS[item.damageType!] ?? "",
+    );
+  } else if ("defenseBonus" in item) {
+    details.push(
+      `Defesa +${item.defenseBonus}`,
+      `Penalidade de armadura ${item.armorPenalty}`,
+    );
+  }
+
+  return details.filter(Boolean);
 }
 
-// Opções das listas de equipamento inicial, com o que importa para comparar.
-export function toWeaponOption({ id, name, source, damage, spaces }: Weapon) {
-  return {
-    id,
-    name,
-    source,
-    description: `${damage || "sem dano"}, ${spaces} espaço(s)`,
-  };
-}
-
-export function toArmorOption(armor: Armor) {
-  const { id, name, category, source, spaces } = armor;
+// Opção dos campos que escolhem um item.
+export function toItemOption(
+  item: Weapon | EquipmentItem | Armor | Ammunition,
+) {
+  const { id, name, source } = item;
 
   return {
     id,
-    name: category === "heavy" ? `${name} (armadura pesada)` : name,
+    name:
+      "category" in item && item.category === "heavy"
+        ? `${name} (armadura pesada)`
+        : name,
     source,
-    description: `${describeArmor(armor)}, ${spaces} espaço(s)`,
+    description: [
+      describeCatalogItem(item).join(" · "),
+      "effect" in item && item.effect,
+    ]
+      .filter(Boolean)
+      .join(". "),
   };
 }
 

@@ -95,6 +95,9 @@ const formatScore = (score: number | null | undefined) =>
 
 const formatXp = (experience: number) => experience.toLocaleString("pt-BR");
 
+const formatMoney = (money: number | null) =>
+  (money ?? 0).toLocaleString("pt-BR");
+
 const formatPoints = (total: number | null, lost: number) =>
   total === null ? "—" : `${total - lost}/${total}`;
 const formatTemporary = (points: number) =>
@@ -404,11 +407,13 @@ function EquipmentTab({
   sheet,
   needsMoneyRoll = false,
   onRollMoney,
+  onMoneyChange,
 }: {
   character: CharacterCreation;
   sheet: SheetView;
   needsMoneyRoll?: boolean;
   onRollMoney: () => void;
+  onMoneyChange: (adjustment: Adjustment) => string | void;
 }) {
   const { equipment, money } = sheet;
   const { draft, view, actions, getFieldErrors } = character;
@@ -467,9 +472,13 @@ function EquipmentTab({
             overloaded={equipment.overloaded}
           />
         )}
-      <p className="font-medium">
-        Dinheiro: T$ {(money ?? 0).toLocaleString("pt-BR")}
-      </p>
+      <div className="w-48 max-w-full">
+        <AdjustmentField
+          label="Dinheiro (T$)"
+          value={formatMoney(money)}
+          onApply={onMoneyChange}
+        />
+      </div>
       {needsMoneyRoll && (
         <Alert role="note" className="items-center sm:grid-cols-[1fr_auto]">
           <AlertDescription className="text-foreground">
@@ -515,24 +524,22 @@ function CharacterSheet({
     () => window.matchMedia(WIDE_SCREEN).matches,
     () => true,
   );
-  // Mudanças de PV, PM e experiência desde que a ficha abriu, para o "Desfazer".
+  // Mudanças de PV, PM, experiência e dinheiro desde que a ficha abriu, para o
+  // "Desfazer".
   const [history, setHistory] = useState<
-    { label: string; vitals: Vitals; experience: number }[]
+    { label: string; revert: (level: number) => void }[]
   >([]);
   const { vitals } = draft;
-  const remember = (label: string) =>
-    setHistory([...history, { label, vitals, experience: draft.experience }]);
+  const remember = (label: string, revert: (level: number) => void) =>
+    setHistory([...history, { label, revert }]);
   const totalHitPoints = view.summaryHitPoints ?? null;
   const totalMana = view.summaryMana ?? null;
   const changeVitals = (label: string, next: Vitals) => {
-    remember(label);
+    remember(label, () => character.actions.set("vitals", vitals));
     character.actions.set("vitals", next);
   };
   const undo = () => {
-    const { vitals, experience } = history.at(-1)!;
-
-    character.actions.set("vitals", vitals);
-    character.actions.set("experience", experience);
+    history.at(-1)!.revert(sheet.level);
     setHistory(history.slice(0, -1));
   };
   const nextExperience = getLevelExperience(sheet.level + 1);
@@ -545,8 +552,31 @@ function CharacterSheet({
       return `O nível ${sheet.level} começa em ${formatXp(minimum)}.`;
     }
 
-    remember(describeAdjustment(adjustment, "experiência"));
+    remember(describeAdjustment(adjustment, "experiência"), () =>
+      character.actions.set("experience", draft.experience),
+    );
     character.actions.set("experience", toPoints(experience));
+  };
+  const changeMoney = (adjustment: Adjustment) => {
+    const { initialMoneyState, initialMoney = null, actions } = character;
+    const money = adjust(sheet.money ?? 0, adjustment);
+
+    if (money < 0) {
+      return `O personagem só tem T$ ${formatMoney(sheet.money)}.`;
+    }
+
+    remember(describeAdjustment(adjustment, "T$"), (level) =>
+      actions.setInitialMoney({
+        ...(initialMoneyState ?? { value: initialMoney }),
+        level,
+      }),
+    );
+    actions.setInitialMoney({
+      level: sheet.level,
+      // O bônus da origem é guardado à parte e somado de volta.
+      value: toPoints(money) - character.originMoneyBonus,
+      adjusted: true,
+    });
   };
   const mana: ManaPool =
     totalMana === null
@@ -910,6 +940,7 @@ function CharacterSheet({
                     sheet={sheet}
                     needsMoneyRoll={needsInitialMoneyRoll(character)}
                     onRollMoney={character.actions.rollInitialMoney}
+                    onMoneyChange={changeMoney}
                   />
                 </TabsContent>
               </Tabs>

@@ -3,11 +3,8 @@ import {
   getInventoryItemName,
   getWeaponOptions,
   inventoryOptions,
-  toArmorOption,
-  toWeaponOption,
+  toItemOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import type { EquipmentEntry } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 
 describe("features/character-sheet/lib/rules/inventory-catalog.ts", () => {
@@ -42,47 +39,41 @@ describe("features/character-sheet/lib/rules/inventory-catalog.ts", () => {
     });
   });
 
-  describe(".toWeaponOption()", () => {
-    test("Com todas as armas do catálogo, mostra o dano e os espaços", () => {
-      for (const weapon of weapons) {
-        expect(toWeaponOption(weapon)).toEqual({
-          id: weapon.id,
-          name: weapon.name,
-          source: weapon.source,
-          description: `${weapon.damage || "sem dano"}, ${weapon.spaces} espaço(s)`,
-        });
-        expect(weapon.spaces).toEqual(expect.any(Number));
-      }
-    });
-
-    test("Com arma que não causa dano (rede)", () => {
-      const net = weapons.find(({ id }) => id === "net");
-
-      expect(toWeaponOption(net!).description).toMatch(/^sem dano, /);
-    });
-  });
-
-  describe(".toArmorOption()", () => {
-    const describeById = (armorId: string) => {
-      const { name, description } = toArmorOption(
-        armors.find(({ id }) => id === armorId)!,
+  describe(".toItemOption()", () => {
+    const describeByName = (name: string) => {
+      const option = toItemOption(
+        inventoryOptions.find((item) => item.name === name)!,
       );
 
-      return { name, description };
+      return [option.name, option.description];
     };
 
-    test("Com armadura leve", () => {
-      expect(describeById("leather-armor")).toEqual({
-        name: "Armadura de couro",
-        description: "Defesa +2, penalidade 0, 2 espaço(s)",
-      });
+    test("Com arma, mostra preço, espaços, dano e crítico", () => {
+      expect(describeByName("Adaga")[1]).toBe(
+        "T$ 2 · 1 espaço · Dano 1d4 · Crítico 19 · Alcance curto · perfuração",
+      );
+      // A clava não tem preço no livro, e a rede não causa dano.
+      expect(describeByName("Clava")[1]).toMatch(/^Sem preço · /);
+      expect(describeByName("Rede")[1]).toContain("Sem dano");
     });
 
-    test("Com armadura pesada, avisa no nome", () => {
-      expect(describeById("scale-mail")).toEqual({
-        name: "Brunea (armadura pesada)",
-        description: "Defesa +5, penalidade -2, 5 espaço(s)",
-      });
+    test("Com armadura, mostra a Defesa e a penalidade", () => {
+      expect(describeByName("Armadura de couro")).toEqual([
+        "Armadura de couro",
+        "T$ 20 · 2 espaços · Defesa +2 · Penalidade de armadura 0",
+      ]);
+      expect(describeByName("Brunea")).toEqual([
+        "Brunea (armadura pesada)",
+        "T$ 50 · 5 espaços · Defesa +5 · Penalidade de armadura -2",
+      ]);
+    });
+
+    test("Com qualquer item do catálogo, diz o preço e os espaços", () => {
+      for (const item of inventoryOptions) {
+        expect(toItemOption(item).description).toMatch(
+          /^(T\$ [\d.,]+|Sem preço) · [\d,]+ espaços?/,
+        );
+      }
     });
   });
 

@@ -2,11 +2,12 @@ import { craftMatches } from "@/features/character-sheet/lib/rules/craft.ts";
 import {
   calculateSuperiorItemCrafting,
   calculateSuperiorItemPrice,
-  getCompatibleMaterials,
+  getMaterialOptions,
   getSuperiorItemPriceIncrease,
 } from "@/features/character-sheet/lib/rules/equipment.ts";
 import {
   inventoryOptions,
+  toItemOption,
   type InventoryOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 
@@ -68,6 +69,8 @@ export type CraftableItem = {
   key: string;
   itemId: string;
   name: string;
+  source?: string;
+  description: string;
   price: number;
   // Categoria nas regras de melhorias (weapon, armor, shield, esoteric...).
   category: string;
@@ -84,9 +87,9 @@ function toCraftable(option: InventoryOption): CraftableItem[] {
   }
 
   const base = {
+    ...toItemOption(option),
     key: `${option.type}:${option.id}`,
     itemId: option.id,
-    name: option.name,
     price,
   };
 
@@ -248,7 +251,7 @@ export function getSuperiorCrafting(
 
 export const getCraftMaterials = (item: CraftableItem) =>
   isImprovable(item)
-    ? getCompatibleMaterials({
+    ? getMaterialOptions({
         itemCategory: item.category,
         itemId: item.itemId,
         armorCategory: item.armorCategory,

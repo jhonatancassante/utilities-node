@@ -41,5 +41,18 @@ describe("features/character-sheet/lib/rules/starting-money.ts", () => {
 
       expect(resolveMoneyForLevel({ 1: rolled }, 1)).toBe(rolled);
     });
+
+    test("Mudado à mão, acompanha o personagem de um nível a outro", () => {
+      const money = { level: 1, value: 37, adjusted: true };
+
+      expect(resolveMoneyForLevel({}, 2, money)).toEqual({
+        ...money,
+        level: 2,
+      });
+      expect(resolveMoneyForLevel({}, 2, { level: 1, value: 14 })).toEqual({
+        level: 2,
+        value: 300,
+      });
+    });
   });
 });

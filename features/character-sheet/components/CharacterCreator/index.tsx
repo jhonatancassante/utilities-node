@@ -95,16 +95,16 @@ type LoadErrors = { title: string; messages: string[] };
 type ImportedProgression = CharacterState["progression"] & { id: number };
 
 // A ficha salva e a da tela são iguais, a não ser pelo que muda na mesa: PV, PM,
-// efeitos, experiência e equipamento.
+// efeitos, experiência, equipamento e dinheiro.
 function differsOnlyInTableState(
   savedText: string | null,
-  current: Pick<CharacterState, "draft">,
+  current: Pick<CharacterState, "draft" | "initialMoneyState">,
 ) {
   if (!savedText) {
     return false;
   }
 
-  const { draft }: Pick<CharacterState, "draft"> = JSON.parse(savedText);
+  const { draft, initialMoneyState }: typeof current = JSON.parse(savedText);
 
   return (
     JSON.stringify({
@@ -115,6 +115,7 @@ function differsOnlyInTableState(
         experience: draft.experience,
         equipment: draft.equipment,
       },
+      initialMoneyState,
     }) === savedText
   );
 }
@@ -193,7 +194,7 @@ function CharacterCreator() {
     return () => clearTimeout(timer);
   }, [hasUnsavedChanges, savedId, savedText, snapshotInput, saveLocalDraft]);
 
-  // Dano, PM gastos, efeitos, experiência e equipamento se salvam sozinhos na conta.
+  // Dano, PM gastos, efeitos, experiência, equipamento e dinheiro se salvam sozinhos.
   // As outras mudanças, e as feitas no passo a passo, esperam o "Salvar alterações".
   const canAutoSave =
     hasUnsavedChanges &&

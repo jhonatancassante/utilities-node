@@ -48,6 +48,8 @@ export type InitialMoneyState = {
   level: number;
   value: number | null;
   dice?: number[];
+  // Mudado à mão: subir de nível não o troca pelo da tabela.
+  adjusted?: boolean;
 };
 
 // O que a tela guarda de uma ficha aberta.
