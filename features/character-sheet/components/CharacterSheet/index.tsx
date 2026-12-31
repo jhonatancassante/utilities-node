@@ -33,6 +33,7 @@ import RollDialog, {
 } from "@/features/character-sheet/components/RollDialog";
 import SkillLegend from "@/features/character-sheet/components/SkillLegend";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
+import SpellDialog from "@/features/character-sheet/components/SpellDialog";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import {
@@ -54,8 +55,11 @@ import {
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
+  buildSpellCasting,
   buildTableContext,
   getTestBoosts,
+  type SpellCasting,
+  type TableContext,
 } from "@/features/character-sheet/lib/table-tools.ts";
 import type { PartnerSelection } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
@@ -202,21 +206,52 @@ function CompanionTab({ sheet }: { sheet: SheetView }) {
   );
 }
 
-function SpellsTab({ sheet }: { sheet: SheetView }) {
+function SpellsTab({
+  sheet,
+  context,
+}: {
+  sheet: SheetView;
+  context: TableContext;
+}) {
+  const [casting, setCasting] = useState<SpellCasting | null>(null);
+
   return (
-    <CollapsibleList
-      empty="Este personagem não conhece magias."
-      groups={sheet.spells.map((group) => ({
-        id: group.classId,
-        label: group.label || `Magias de ${group.className}`,
-        entries: group.spells.map((spell) => ({
-          id: spell.id,
-          name: spell.name,
-          badge: `${spell.circle}º círculo`,
-          description: spell.description,
-        })),
-      }))}
-    />
+    <>
+      <CollapsibleList
+        empty="Este personagem não conhece magias."
+        groups={sheet.spells.map((group) => ({
+          id: group.classId,
+          label: group.label || `Magias de ${group.className}`,
+          entries: group.spells.map((spell) => ({
+            id: spell.id,
+            name: spell.name,
+            badge: `${spell.circle}º círculo`,
+            description: spell.description,
+            action: (
+              <Button
+                variant="outline"
+                aria-label={`Lançar ${spell.name}`}
+                onClick={() =>
+                  setCasting(
+                    buildSpellCasting(context, {
+                      spellId: spell.id,
+                      groupId: group.classId,
+                      attribute: spell.attribute,
+                    }),
+                  )
+                }
+              >
+                <DicesIcon />
+                Lançar
+              </Button>
+            ),
+          })),
+        }))}
+      />
+      {casting && (
+        <SpellDialog casting={casting} onClose={() => setCasting(null)} />
+      )}
+    </>
   );
 }
 
@@ -590,7 +625,7 @@ function CharacterSheet({
                   <PowersTab sheet={sheet} />
                 </TabsContent>
                 <TabsContent value="spells">
-                  <SpellsTab sheet={sheet} />
+                  <SpellsTab sheet={sheet} context={table} />
                 </TabsContent>
                 {hasCompanion && (
                   <TabsContent value="companion">
