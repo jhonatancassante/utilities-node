@@ -27,7 +27,14 @@ import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/r
 // Snapshot frouxo: os casos abaixo o estragam de propósito.
 type LooseSnapshot = {
   draft: Record<string, unknown> & {
-    equipment: { items: { type: string; id: string; materialId?: string }[] };
+    equipment: {
+      items: {
+        type: string;
+        id: string;
+        materialId?: string;
+        displayName?: unknown;
+      }[];
+    };
   };
   progression: { levels: { power?: { type: string; id: string } }[] };
 };
@@ -527,6 +534,11 @@ describe("features/character-sheet/lib/character-file.ts", () => {
         "item inexistente",
         (s) => (s.draft.equipment.items[0]!.id = "xxx"),
         'Item desconhecido: "xxx".',
+      ],
+      [
+        "item com nome que não é texto",
+        (s) => (s.draft.equipment.items[0]!.displayName = { a: 1 }),
+        "Item com nome em formato errado.",
       ],
       [
         "parceiro inexistente",

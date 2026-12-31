@@ -693,6 +693,9 @@ function validateEquipment(equipment: unknown, errors: string[]) {
       return;
     }
     checkId(errors, INVENTORY_IDS[entry.type], entry.id, "Item");
+    if (entry.displayName && typeof entry.displayName !== "string") {
+      errors.push("Item com nome em formato errado.");
+    }
     if (entry.materialId) {
       checkId(errors, materialIds, entry.materialId, "Material especial");
     }
