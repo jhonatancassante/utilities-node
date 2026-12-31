@@ -11,8 +11,7 @@ import {
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
-
-const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
+import { signed } from "@/features/character-sheet/lib/labels.ts";
 
 function SummaryCard({
   title,

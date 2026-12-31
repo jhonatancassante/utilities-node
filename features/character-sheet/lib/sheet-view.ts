@@ -160,7 +160,14 @@ type SpellGroup = {
   classId: string;
   className: string;
   label?: string;
-  spells: { id: string; name: string; circle: number; description: string }[];
+  spells: {
+    id: string;
+    name: string;
+    circle: number;
+    description: string;
+    // Só nas magias concedidas; `null` quando o livro não define o atributo.
+    attribute?: AttributeId | null;
+  }[];
 };
 
 type GrantedSpellContext = {
@@ -684,6 +691,7 @@ function buildGrantedSpellGroups(
       id: entry.spellId,
       name: entry.name,
       circle: entry.circle,
+      attribute: attribute ?? null,
       description: [details, entry.description].filter(Boolean).join(" "),
     });
     groups.set(key, group);
@@ -1323,6 +1331,16 @@ export function buildSheetView(character: SheetCharacter) {
     raceId: draft.raceId,
     raceChoices: draft.raceSelections,
   });
+  const weaponContext = {
+    originEffects,
+    classProficiencies: proficiencies,
+    alreadyProficient,
+    stoneAxeWeapons:
+      draft.classId === "stone-axe" ||
+      progressionSummary?.classLevels?.["stone-axe"]
+        ? [...stoneAxeWeaponIds, ...proficiencies]
+        : [],
+  };
 
   return {
     trainer: buildTrainerCompanions({ draft, progressionSummary, validation }),
@@ -1406,15 +1424,11 @@ export function buildSheetView(character: SheetCharacter) {
       level: view.summaryLevel,
     }),
     defenseTraits: buildDefenseTraits({ equipmentLoad, originEffects }),
-    equipment: buildEquipmentList(draft.equipment, equipmentLoad, {
-      originEffects,
-      classProficiencies: proficiencies,
-      alreadyProficient,
-      stoneAxeWeapons:
-        draft.classId === "stone-axe" ||
-        progressionSummary?.classLevels?.["stone-axe"]
-          ? [...stoneAxeWeaponIds, ...proficiencies]
-          : [],
-    }),
+    equipment: buildEquipmentList(
+      draft.equipment,
+      equipmentLoad,
+      weaponContext,
+    ),
+    weaponContext,
   };
 }

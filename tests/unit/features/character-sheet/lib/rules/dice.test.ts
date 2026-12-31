@@ -1,6 +1,8 @@
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
 import {
+  parseDiceFormula,
   parseDiceNotation,
+  rollFormula,
   rollMoney,
   rollDice,
   rollDie,
@@ -97,6 +99,23 @@ describe("features/character-sheet/lib/rules/dice.ts", () => {
       for (const amount of amounts) {
         expect(rollMoney(amount)).toBeGreaterThan(0);
       }
+    });
+  });
+
+  describe(".rollFormula()", () => {
+    test("Com vários dados e um número fixo", () => {
+      expect(rollFormula("2d6 + 1d8 - 1", sequence(0, 0.999, 0.5))).toEqual({
+        dice: [1, 6, 5],
+        bonus: -1,
+        total: 11,
+      });
+    });
+
+    test("Recusa o que não é fórmula e números enormes", () => {
+      for (const formula of ["", "d6", "2d6+", "1d1", "999d6", "1d6x2"]) {
+        expect(parseDiceFormula(formula)).toBeNull();
+      }
+      expect(() => rollFormula("dano")).toThrow("Fórmula de dados inválida");
     });
   });
 });

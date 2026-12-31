@@ -14,6 +14,7 @@ import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.ts";
+import { getTrainingBonus } from "@/features/character-sheet/lib/rules/calculations.ts";
 import { WEAPON_PROFICIENCY_PENALTY } from "@/features/character-sheet/lib/rules/proficiency.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
@@ -40,10 +41,6 @@ const DAMAGE_TYPE_LABELS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 const WEAPONS_BY_ID = new Map(weapons.map((weapon) => [weapon.id, weapon]));
-
-export function getTrainingBonus(level: number) {
-  return level <= 6 ? 2 : level <= 14 ? 4 : 6;
-}
 
 function buildSkillRows({
   rows,

@@ -254,3 +254,7 @@ export const POWER_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   destiny: "Poderes de destino",
   magic: "Poderes de magia",
 };
+
+// "+3", "-1" ou "0".
+export const signed = (value: number) =>
+  value > 0 ? `+${value}` : String(value);
