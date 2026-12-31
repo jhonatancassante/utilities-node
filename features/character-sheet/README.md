@@ -24,10 +24,14 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 
 ## Rolagens e ferramentas de mesa
 
-Na ficha pronta, o botão com o ícone de dados rola os testes. Nada disso é guardado: o formato da ficha e o PDF não mudam.
+Na ficha pronta, o botão com o ícone de dados rola os testes. A ficha não guarda os resultados, só os PV, os PM e os efeitos ligados (`draft.vitals`). O PDF continua com os totais.
 
-As janelas calculam tudo o que a ficha sabe. O que depende da cena (flanquear, Fúria, gastar PM) vira uma chave, que só aparece para quem tem a habilidade e já mostra o bônus e o custo. Os campos de digitar ficam fechados em "Ajustar à mão" (`components/ManualAdjustments`).
+As janelas calculam tudo o que a ficha sabe. O que depende da cena (flanquear, gastar PM) vira uma chave, que só aparece para quem tem a habilidade e já mostra o bônus e o custo. Os campos de digitar ficam fechados em "Ajustar à mão" (`components/ManualAdjustments`).
 
+- **PV e PM** (`components/VitalsCard` e `lib/vitals.ts`): a ficha guarda quanto foi **perdido**, não o atual. Por isso uma ficha antiga abre inteira e subir de nível aumenta o atual junto com o total. Os temporários são gastos primeiro (p. 106). Com 0 PV ou menos o personagem sangra, e morre com –10 ou metade negativa do total, o que for mais baixo (p. 236). "Desfazer" volta as mudanças feitas desde que a ficha abriu.
+- **Descanso** (`components/RestDialog` e `lib/rules/rest.ts`): condição, comida e cuidados. O que muda o descanso sempre (raça, poder, origem) entra sozinho; o que depende da noite é uma chave de `restRules`.
+- **Gasto de PM:** as janelas recebem um `ManaPool`. Rolar um ataque, lançar uma magia ou ligar uma habilidade num teste desconta os PM, e a janela diz quanto falta quando não dá.
+- **Efeitos ativos:** habilidade com `lasts: true` em `activeAttackRules` (Fúria, por exemplo) fica no cartão de ataques, é paga uma vez ao ligar e vale em todos os ataques até ser desligada ou até o descanso.
 - **Atributos e perícias** (`components/RollDialog`): 1d20 mais o valor da ficha e as habilidades de `getTestBoosts`. Um 20 no dado é sempre sucesso e um 1 é sempre falha (p. 221). Perícia que exige treinamento fica sem rolagem para quem não é treinado.
 - **Ataques** (`components/AttacksCard` e `components/AttackDialog`): armas do inventário, escudo, arma natural e ataque desarmado. Um botão rola o ataque e o dano, com o crítico. `lib/rules/attacks.ts` faz a conta e `lib/rules/data/attack-effects.ts` lista as habilidades: `passiveAttackRules` valem sempre e `activeAttackRules` são as chaves. No crítico só os dados da arma são multiplicados (p. 230).
 - **Magias** (`components/SpellDialog`): custo, limite, CD e dados já com esotéricos, itens mágicos, linhagens e poderes (`lib/rules/data/spell-effects.ts`). Um botão rola os testes que a magia pede (armadura, foco, concentração, Usurpar) e, se passar, os dados.
@@ -37,11 +41,11 @@ Item, poder ou habilidade nova que mexa num ataque ou numa magia entra como uma 
 
 ### Limitações conhecidas (rolagens)
 
-- A ficha não acompanha PV e PM gastos, munição nem condições.
+- A ficha não acompanha munição nem condições, e não cobra de novo por turno os efeitos sustentados.
+- Só o Ataque Especial deixa gastar menos PM. As outras habilidades usam sempre o máximo do nível.
 - Só entram efeitos com número. Os que dependem de interpretação ficam na descrição do poder.
 - Os dados de uma magia saem do texto dela (`getSpellRolls` e `parseSpellEnhancement`).
 - Tiro de Abate também dobra os dados da Marca da Presa no crítico; isso não entra sozinho.
-- Foco em Magia vale para uma magia específica (p. 131), mas a ficha guarda só a escola. Por isso ele é uma chave, já ligada nas magias da escola.
 - O preço de alguns materiais fica com o mestre e não entra no custo de fabricar.
 
 ## Exportar, importar, PDF e personagens salvos
@@ -49,6 +53,7 @@ Item, poder ou habilidade nova que mexa num ataque ou numa magia entra como uma 
 - `lib/character-file.ts`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida, id inexistente e escolha em formato errado (`DRAFT_CHECKS`): um texto no lugar de uma lista faria a tela parar. É o mesmo conteúdo guardado no banco.
 - `lib/character-pdf-model.ts` e `lib/character-pdf.ts`: PDF no navegador com pdf-lib, nas versões resumida (só nomes) e completa (com descrições). A página 1 traz a experiência (acima de Tamanho), o equipamento, os parceiros e montarias e, logo depois, Carga e Dinheiro; a versão completa detalha os parceiros nas páginas seguintes. Parceiros e montarias também aparecem na ficha em tela, em abas próprias abaixo do card de Defesa/Poderes/Magias/Equipamento (`buildPartnerGroups`).
 - Personagens salvos (só logados): `models/character.ts` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.ts` e `components/SavedCharacters` formam a lista "Meus personagens".
+- Numa ficha já salva na conta, mudar só os PV, os PM e os efeitos salva sozinho depois de 2 segundos (`differsOnlyInVitals`, em `components/CharacterCreator`). Qualquer outra mudança espera o "Salvar alterações".
 - `hooks/use-local-draft.ts`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.
 - Ao mudar o formato de forma incompatível, aumente `SCHEMA_VERSION` e escreva a conversão das versões antigas antes de recusá-las.
 

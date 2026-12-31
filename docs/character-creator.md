@@ -5,11 +5,11 @@ Guia de uso, regras de uso, acessibilidade, verificação final e situação de 
 ## Como usar
 
 1. **Criar ficha**: o passo a passo tem as etapas Identidade e raça, Atributos, Origem, Divindade, Escolhas da raça, Perícias, Equipamento, Parceiros e montaria e Revisão. Etapas que não se aplicam à raça ou à idade escolhida não aparecem. A etapa só avança quando não há pendências nela; é possível voltar e refazer qualquer etapa liberada. Dá para começar em um nível maior que 1.
-2. **Ficha pronta**: abas Defesa, Poderes, Magias, Melhor amigo (só treinador) e Equipamento, perícias, parceiros e montarias, o nível com a experiência necessária, PV, PM e Defesa em destaque e a carga com o dinheiro. Cada poder, magia ou item abre no próprio lugar.
+2. **Ficha pronta**: abas Defesa, Poderes, Magias, Melhor amigo (só treinador) e Equipamento, perícias, parceiros e montarias, o nível com a experiência necessária, PV, PM e Defesa em destaque e a carga com o dinheiro. Cada poder, magia ou item abre no próprio lugar. Em "PV e PM", digitar `-5` ou `+3` e teclar Enter desconta ou soma; atacar, lançar magias e ligar habilidades desconta os PM sozinho.
 3. **Evoluir**: "Subir de nível" ou "Ver e editar todos os níveis", inclusive multiclasse.
 4. **Levar a ficha**: "Exportar JSON", "Baixar PDF" (resumido, só nomes) e "Baixar PDF Completo" (com descrições).
 5. **Importar**: "Importar ficha" (ou "Importar JSON", com uma ficha aberta) aceita só o JSON exportado pela própria ferramenta.
-6. **Salvar** (só com conta): "Salvar" (depois da primeira vez, "Salvar alterações"); "Meus personagens" abre ou exclui os salvos.
+6. **Salvar** (só com conta): "Salvar" (depois da primeira vez, "Salvar alterações"); "Meus personagens" abre ou exclui os salvos. Numa ficha já salva, os PV, os PM e os efeitos ligados se salvam sozinhos.
 
 ## Regras de uso
 
@@ -45,16 +45,17 @@ Visitante:
 
 1. Abrir `/entertainment/character-sheet`, importar um JSON e conferir o nível com a experiência, as abas e, na aba Equipamento, a barra de carga (amarela perto do limite, vermelha quando passa) e o dinheiro.
 2. Baixar o JSON, o PDF resumido e o PDF completo.
-3. Rolar um atributo, uma perícia, um ataque (o mesmo botão rola o dano), lançar uma magia e abrir as "Ferramentas de mesa". Baixar o JSON de novo: ele não muda.
+3. Rolar um atributo, uma perícia, um ataque (o mesmo botão rola o dano), lançar uma magia e abrir as "Ferramentas de mesa". Conferir que os PM caem, que "Desfazer" volta e que "Descansar" recupera.
 4. Conferir que não há botão "Salvar" e que recarregar a página mostra "Retomar" e "Descartar" (a ficha fica guardada como rascunho no navegador).
 5. "Nova" limpa o rascunho.
 
 Logado:
 
 1. Usar "Salvar", alterar a ficha e usar "Salvar alterações" (atualiza o mesmo personagem, sem duplicar).
-2. "Meus personagens": abrir restaura a ficha; excluir pede confirmação.
-3. Chegar a 10 personagens: o 11º é recusado com a mensagem do limite.
-4. Trocar a classe de uma ficha aberta e concluir a revisão sem pendências.
+2. Tirar PV de uma ficha salva, esperar uns segundos e recarregar: o valor continua.
+3. "Meus personagens": abrir restaura a ficha; excluir pede confirmação.
+4. Chegar a 10 personagens: o 11º é recusado com a mensagem do limite.
+5. Trocar a classe de uma ficha aberta e concluir a revisão sem pendências.
 
 Os testes automatizados ficam em `tests/unit/features/character-sheet` e `tests/integration/api/v1/characters`.
 

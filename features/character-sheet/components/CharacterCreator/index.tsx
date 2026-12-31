@@ -3,6 +3,7 @@
 import {
   Fragment,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -67,6 +68,8 @@ import useSavedCharacters from "@/features/character-sheet/hooks/use-saved-chara
 
 // Espera a pessoa parar de mexer antes de gravar o rascunho.
 const DRAFT_SAVE_DELAY_IN_MILLISECONDS = 800;
+// Na conta espera mais: vários golpes seguidos viram um salvamento só.
+const ACCOUNT_SAVE_DELAY_IN_MILLISECONDS = 2000;
 
 type ToolbarItem = ActionItem & {
   group: string;
@@ -90,6 +93,25 @@ type Confirmation = {
 type LoadErrors = { title: string; messages: string[] };
 
 type ImportedProgression = CharacterState["progression"] & { id: number };
+
+// A ficha salva e a da tela são iguais, a não ser pelos PV, PM e efeitos da mesa.
+function differsOnlyInVitals(
+  savedText: string | null,
+  current: Pick<CharacterState, "draft">,
+) {
+  if (!savedText) {
+    return false;
+  }
+
+  const { draft }: Pick<CharacterState, "draft"> = JSON.parse(savedText);
+
+  return (
+    JSON.stringify({
+      ...current,
+      draft: { ...current.draft, vitals: draft.vitals },
+    }) === savedText
+  );
+}
 
 function CharacterCreator() {
   const character = useCharacterDraft();
@@ -115,6 +137,8 @@ function CharacterCreator() {
   const [savedId, setSavedId] = useState<string | null>(null);
   // Ficha em texto como está na conta; `null` até a que foi aberta terminar de montar.
   const [savedText, setSavedText] = useState<string | null>(null);
+  // Ficha que não deu para salvar sozinha: só tenta de novo depois de outra mudança.
+  const [failedText, setFailedText] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [savedPanelOpen, setSavedPanelOpen] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
@@ -162,6 +186,28 @@ function CharacterCreator() {
 
     return () => clearTimeout(timer);
   }, [hasUnsavedChanges, savedId, savedText, snapshotInput, saveLocalDraft]);
+
+  // Dano, PM gastos e efeitos da mesa se salvam sozinhos na conta. As outras
+  // mudanças continuam esperando o "Salvar alterações".
+  const canAutoSave =
+    hasUnsavedChanges &&
+    savedId !== null &&
+    openingId === null &&
+    saved.canSave &&
+    currentText !== failedText &&
+    saveState.status !== "saving" &&
+    differsOnlyInVitals(savedText, snapshotInput);
+  const autoSave = useEffectEvent(() => handleSave({ quiet: true }));
+
+  useEffect(() => {
+    if (!canAutoSave) {
+      return undefined;
+    }
+
+    const timer = setTimeout(autoSave, ACCOUNT_SAVE_DELAY_IN_MILLISECONDS);
+
+    return () => clearTimeout(timer);
+  }, [canAutoSave, currentText]);
 
   function requestLevelUp(count: number) {
     setLevelUpRequest((current) => ({ id: (current?.id ?? 0) + 1, count }));
@@ -321,7 +367,8 @@ function CharacterCreator() {
     });
   }
 
-  async function handleSave() {
+  // `quiet`: salvou sozinho, sem aviso de que deu certo.
+  async function handleSave({ quiet = false } = {}) {
     // Visitantes não veem o botão de salvar; a checagem protege o atalho.
     if (!saved.isLoggedIn) {
       return;
@@ -347,13 +394,16 @@ function CharacterCreator() {
       setSavedText(currentText);
       clearLocalDraft();
       await saved.refresh();
-      setSaveState({ status: "saved", name: record.name });
+      setSaveState(
+        quiet ? { status: "idle" } : { status: "saved", name: record.name },
+      );
     } catch (error) {
       // Personagem apagado em outra aba: o próximo "Salvar" cria um novo.
       if ((error as APIError).statusCode === 404) {
         setSavedId(null);
       }
 
+      setFailedText(currentText);
       setSaveState({
         status: "error",
         message: describeCharacterError(error),
@@ -458,7 +508,7 @@ function CharacterCreator() {
       label: saveLabel,
       icon: Save,
       variant: "default",
-      onClick: handleSave,
+      onClick: () => handleSave(),
       disabled: isSwitching,
     },
     {
@@ -679,6 +729,7 @@ function CharacterCreator() {
             </ErrorAlert>
           )}
           <CharacterSheet
+            key={imported?.id}
             character={character}
             onLevelUp={() => requestLevelUp(1)}
             onPartnersChange={(next) => actions.set("partners", next)}
