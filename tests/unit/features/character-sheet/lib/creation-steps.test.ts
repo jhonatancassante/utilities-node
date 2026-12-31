@@ -42,12 +42,6 @@ describe("features/character-sheet/lib/creation-steps.ts", () => {
       expect(getCreationSteps("golem").map(({ id }) => id)).toContain("race");
     });
 
-    test("Com raças abertas, o anão ganha a etapa de escolhas da raça", () => {
-      expect(
-        getCreationSteps("dwarf", { openRaces: true }).map(({ id }) => id),
-      ).toContain("race");
-    });
-
     const stepIds = (
       raceId: string,
       options?: Parameters<typeof getCreationSteps>[1],
@@ -91,12 +85,17 @@ describe("features/character-sheet/lib/creation-steps.ts", () => {
     test("Com o rascunho inicial, separa os erros e nenhum sobra para a revisão", () => {
       const groups = groupErrorsByStep(validate({}).issues);
 
-      expect(groups.basics).toEqual(["Informe o nome do personagem."]);
+      expect(groups.basics).toEqual([
+        "Informe o nome do personagem.",
+        "Escolha uma perícia do grupo obrigatório 1.",
+      ]);
+      expect(groups.attributes).toEqual([
+        "Escolha 3 atributos para o bônus racial.",
+      ]);
       expect(groups.origin).toEqual([
         "Escolha exatamente dois benefícios da origem.",
       ]);
       expect(groups.race).toEqual([
-        "Escolha 3 atributos para o bônus racial.",
         "Escolha duas perícias para a habilidade Versátil.",
       ]);
       expect(groups.review).toEqual([]);
@@ -131,7 +130,7 @@ describe("features/character-sheet/lib/creation-steps.ts", () => {
       ["deity", "Clérigo deve", { classId: "cleric" }],
       ["deity", "energia", { classId: "cleric", worshipPantheon: true }],
       ["skills", "opções da classe", { raceId: "dwarf" }],
-      ["skills", "grupo obrigatório", { raceId: "dwarf", classId: "warrior" }],
+      ["basics", "grupo obrigatório", { raceId: "dwarf", classId: "warrior" }],
       ["skills", "Especialista", { raceId: "dwarf", classId: "rogue" }],
       ["skills", "Ofício", { raceId: "dwarf", classSkills: ["craft"] }],
       ["origin", "Ofício", { originSkills: ["craft"] }],
@@ -220,6 +219,22 @@ describe("features/character-sheet/lib/creation-steps.ts", () => {
         ]);
       }
     });
+
+    // A origem vem depois e pede os atributos finais.
+    test.each([
+      ["suraggel", "a linhagem"],
+      ["moreau", "a linhagem"],
+      ["nagah", "o gênero"],
+      ["duende", "a natureza do duende"],
+      ["duende", "o tamanho do duende"],
+    ])(
+      "Com %s sem escolher %s, a pendência é da etapa Atributos",
+      (raceId, name) => {
+        expect(
+          findStep(validate({ raceId }).issues, `opção válida para ${name}.`),
+        ).toEqual(["attributes"]);
+      },
+    );
 
     // Um campo novo na validação precisa entrar em uma etapa; sem isso, o erro
     // só apareceria na revisão.

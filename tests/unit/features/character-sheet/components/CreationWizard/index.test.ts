@@ -53,7 +53,7 @@ describe("features/character-sheet/components/CreationWizard/index.tsx", () => {
 
       const html = renderToStaticMarkup(createElement(Page));
 
-      expect(html).toContain('aria-label="Etapa 2: Atributos"');
+      expect(html).toContain('aria-label="Etapa 2: Atributos');
       expect(html).not.toContain("(concluída)");
     });
   });

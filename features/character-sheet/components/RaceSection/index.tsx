@@ -1,23 +1,15 @@
-import SelectField from "@/components/SelectField";
 import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import RaceChoiceField from "@/features/character-sheet/components/RaceChoiceField";
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import SuraggelHeritageFields from "@/features/character-sheet/components/SuraggelHeritageFields";
-import ToggleList from "@/features/character-sheet/components/ToggleList";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   powerOptions,
   skillOptions,
   tormentaPowerOptions,
 } from "@/features/character-sheet/lib/creation-view.ts";
-import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.ts";
-import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.ts";
 import { getRaceBonusSkillCount } from "@/features/character-sheet/lib/rules/choices.ts";
-import {
-  ATTRIBUTE_IDS,
-  ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.ts";
 
 import {
   SheetFieldGrid,
@@ -25,66 +17,10 @@ import {
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
 
-type SubSectionOpenRaceProps = {
-  slots: number[];
-  assignments: string[];
-  onChange: (index: number, attribute: string) => void;
-  error?: string;
-};
-
-function SubSectionOpenRace({
-  slots,
-  assignments,
-  onChange,
-  error,
-}: SubSectionOpenRaceProps) {
-  return (
-    <SheetSubSection
-      label="Modificadores raciais abertos"
-      error={error}
-      errorId="open-race-error"
-    >
-      <h3>Modificadores raciais abertos</h3>
-      <SheetHelper>
-        Aplique cada modificador de atributo da raça no atributo que quiser, no
-        máximo um por atributo.
-      </SheetHelper>
-      <SheetFieldGrid>
-        {slots.map((modifier, index) => (
-          <SelectField
-            key={`${index}-${modifier}`}
-            label={`Modificador ${modifier > 0 ? "+" : "–"}${Math.abs(modifier)}`}
-            value={assignments[index]}
-            onChange={(event) => onChange(index, event.target.value)}
-          >
-            <option value="">Selecione o atributo</option>
-            {ATTRIBUTE_IDS.map((attribute) => (
-              <option
-                key={attribute}
-                value={attribute}
-                disabled={
-                  assignments[index] !== attribute &&
-                  assignments.includes(attribute)
-                }
-              >
-                {ATTRIBUTE_LABELS[attribute]}
-              </option>
-            ))}
-          </SelectField>
-        ))}
-      </SheetFieldGrid>
-    </SheetSubSection>
-  );
-}
-
 function RaceSection({ character }: { character: CharacterCreation }) {
   const { draft, actions, view, validation, getFieldErrors, selectedRace } =
     character;
   const { getUnavailableSkillIds, getPowerOptions, raceChoiceFields } = view;
-  // Chassi de bronze (golem) dá +1 em dois atributos à escolha.
-  const flexibleRace = draft.raceId
-    ? resolveRaceVariant(draft.raceId, draft.raceSelections)
-    : null;
   const trainedSkillIds = new Set(validation.trainedSkills || []);
   const racialSkillCount = getRaceBonusSkillCount(
     draft.raceId,
@@ -98,60 +34,8 @@ function RaceSection({ character }: { character: CharacterCreation }) {
       : skill,
   );
 
-  // Raças abertas: cada modificador fixo da raça vai para um atributo à escolha.
-  const openSlots = draft.openRaces
-    ? getRaceModifierSlots(draft.raceId, draft.raceSelections)
-    : [];
-  // Sem bônus flexíveis nem vagas abertas, o modificador depende de uma escolha
-  // da raça (a linhagem do suraggel).
-  const raceChoicesError = getFieldErrors(
-    "raceChoices",
-    ...(flexibleRace?.flexibleBonuses || openSlots.length > 0
-      ? []
-      : ["raceAttributes"]),
-  ).join(" ");
-  const openAssignments = openSlots.map(
-    (_, index) => draft.openRaceAttributes?.[index] || "",
-  );
-
   return (
     <>
-      {openSlots.length > 0 && (
-        <SubSectionOpenRace
-          slots={openSlots}
-          assignments={openAssignments}
-          onChange={(index, attribute) => {
-            const next = [...openAssignments];
-
-            next[index] = attribute;
-            actions.set("openRaceAttributes", next);
-          }}
-          error={getFieldErrors("raceAttributes").join(" ")}
-        />
-      )}
-
-      {flexibleRace?.flexibleBonuses && (
-        <SheetSubSection>
-          <h3>Bônus flexíveis de atributo</h3>
-          <SheetHelper>
-            {flexibleRace.flexibleBonuses.allowSingleDouble
-              ? `Escolha ${flexibleRace.flexibleBonuses.count} atributos diferentes para receber +1 ou 1 atributo para receber +2.`
-              : `Escolha ${flexibleRace.flexibleBonuses.count} atributos diferentes para receber +1.`}
-          </SheetHelper>
-          <ToggleList
-            name="Atributos flexíveis"
-            error={getFieldErrors("raceAttributes").join(" ")}
-            errorId="flexible-attributes-error"
-            options={flexibleRace.flexibleBonuses.allowedAttributes.map(
-              (id) => ({ id, name: ATTRIBUTE_LABELS[id] }),
-            )}
-            selected={draft.flexibleAttributes}
-            maxSelection={flexibleRace.flexibleBonuses.count}
-            onToggle={(id) => actions.changeArray("flexibleAttributes", id)}
-          />
-        </SheetSubSection>
-      )}
-
       {draft.raceId === "human" && (
         <SheetSubSection
           label="Versátil"
@@ -271,10 +155,10 @@ function RaceSection({ character }: { character: CharacterCreation }) {
         </SheetSubSection>
       )}
 
-      {(raceChoiceFields.length > 0 || raceChoicesError) && (
+      {raceChoiceFields.length > 0 && (
         <SheetSubSection
           label="Escolhas raciais"
-          error={raceChoicesError}
+          error={getFieldErrors("raceChoices").join(" ")}
           errorId="race-choices-error"
         >
           <h3>Escolhas raciais</h3>

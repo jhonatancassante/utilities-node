@@ -519,6 +519,9 @@ describe("features/character-sheet/lib/rules/choices.ts", () => {
   describe(".raceHasCreationChoices()", () => {
     test("Com e sem escolhas raciais a fazer", () => {
       expect(raceHasCreationChoices("dwarf")).toBe(false);
+      // Só escolhem atributos, na etapa Atributos.
+      expect(raceHasCreationChoices("soterrado")).toBe(false);
+      expect(raceHasCreationChoices("nagah")).toBe(false);
       expect(raceHasCreationChoices("human")).toBe(true);
       expect(raceHasCreationChoices("qareen")).toBe(true);
       expect(raceHasCreationChoices("inexistente")).toBe(true);
@@ -546,6 +549,7 @@ describe("features/character-sheet/lib/rules/choices.ts", () => {
       expect(resolveRaceChoices({ raceId: "inexistente" })).toEqual({
         valid: false,
         errors: ["Raça não encontrada."],
+        attributeErrors: [],
       });
     });
 

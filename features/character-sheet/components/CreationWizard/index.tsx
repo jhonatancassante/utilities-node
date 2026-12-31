@@ -17,6 +17,7 @@ import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
 import OriginSection from "@/features/character-sheet/components/OriginSection";
 import RaceClassOriginSection from "@/features/character-sheet/components/RaceClassOriginSection";
 import SheetSection from "@/features/character-sheet/components/SheetSection";
+import RaceAttributeSection from "@/features/character-sheet/components/RaceAttributeSection";
 import RaceSection from "@/features/character-sheet/components/RaceSection";
 import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
@@ -131,12 +132,17 @@ function StepContent({
         </>
       );
     case "attributes":
-      return <AttributeSection character={character} />;
+      return (
+        <>
+          <AttributeSection character={character} />
+          <RaceAttributeSection character={character} />
+        </>
+      );
     case "race":
       return (
         <SheetSection
           title="Escolhas da raça"
-          description="Bônus de atributo, habilidades e perícias que a raça concede. Algumas raças não têm escolhas: nesse caso, é só avançar."
+          description="Habilidades e perícias que a raça concede."
         >
           <RaceSection character={character} />
         </SheetSection>
@@ -224,14 +230,12 @@ function CreationWizard({
   const steps = useMemo(
     () =>
       getCreationSteps(character.draft.raceId, {
-        openRaces: Boolean(character.draft.openRaces),
         ageBracket: character.draft.ageBracket,
         level: creationLevel,
         showPartners,
       }),
     [
       character.draft.raceId,
-      character.draft.openRaces,
       character.draft.ageBracket,
       creationLevel,
       showPartners,

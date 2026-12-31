@@ -2,6 +2,10 @@ import {
   resolveSummaryAttributes,
   type ProgressionSummary,
 } from "@/features/character-sheet/lib/creation-view.ts";
+import {
+  initialDraft,
+  type CharacterDraft,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
 import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
@@ -45,6 +49,32 @@ describe("features/character-sheet/lib/creation-view.ts", () => {
       expect(isDisabled("esquiva", "agePower")).toBe(true);
       expect(isDisabled("esquiva", "versatilityPower")).toBe(false);
       expect(isDisabled("foco-em-arma", "agePower")).toBe(false);
+    });
+
+    test("Com a perícia da classe e os bônus da raça, libera o poder da origem", () => {
+      const getMissing = (changes: Partial<CharacterDraft>) =>
+        makeSheetCharacter({
+          raceId: "human",
+          classId: "warrior",
+          originId: "soldier",
+          baseAttributes: { ...initialDraft.baseAttributes, dexterity: 1 },
+          attributeMethod: "free",
+          classSkills: [],
+          intelligenceSkills: [],
+          versatilitySkills: [],
+          ...changes,
+        }).view.getPowerOptions(
+          [generalPowers["estilo-de-duas-armas"]!],
+          "combatPower",
+        )[0]!.missingRequirements;
+
+      expect(getMissing({ flexibleAttributes: [] })).toHaveLength(2);
+      expect(
+        getMissing({
+          classSkillGroupSelections: { 0: "fight" },
+          flexibleAttributes: ["strength", "dexterity", "constitution"],
+        }),
+      ).toEqual([]);
     });
 
     test("Com uma variante de classe devota, pede dois poderes concedidos", () => {

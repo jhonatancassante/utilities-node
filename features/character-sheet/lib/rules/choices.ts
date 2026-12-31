@@ -19,7 +19,6 @@ import { getExpectedOriginPowers, getOriginSkills } from "./origin-effects.ts";
 import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
 import {
   races as racesById,
-  resolveRaceVariant,
   type PosthumousMemory,
   type Race,
   type RaceSelections,
@@ -855,9 +854,20 @@ export function isPosthumousMemoryRace(raceId: string) {
   );
 }
 
+// Escolhas da raça que mudam os atributos. Ficam na etapa Atributos: as etapas
+// seguintes já precisam do valor final.
+export const RACE_ATTRIBUTE_CHOICES: readonly string[] = Object.freeze([
+  "lineage",
+  "attributeSet",
+  "chassis",
+  "golemSize",
+  "duendeNature",
+  "duendeSize",
+  "animalAttribute",
+]);
+
 // Indica se a etapa "Escolhas da raça" tem algo para decidir. Raças sem
-// bônus flexíveis, perícias livres nem escolhas próprias (como o anão) não
-// precisam dela.
+// perícias livres nem escolhas próprias (como o anão) não precisam dela.
 export function raceHasCreationChoices(raceId: string) {
   const race = racesById[raceId];
 
@@ -865,14 +875,13 @@ export function raceHasCreationChoices(raceId: string) {
     return true;
   }
 
-  const variant = resolveRaceVariant(raceId, {});
-
   return (
     ["human", "lefou", "kliren"].includes(raceId) ||
-    Boolean(variant?.flexibleBonuses || race.flexibleBonuses) ||
     getRaceBonusSkillCount(raceId, {}) > 0 ||
     Object.keys(race.choices || {}).some(
-      (id) => !["versatile", "deformity", "origin"].includes(id),
+      (id) =>
+        !["versatile", "deformity", "origin"].includes(id) &&
+        !RACE_ATTRIBUTE_CHOICES.includes(id),
     )
   );
 }
@@ -938,8 +947,15 @@ export function resolveRaceChoices({
 }) {
   const race = racesById[raceId];
 
+  // Os de `errors` que são de `RACE_ATTRIBUTE_CHOICES`.
+  const attributeErrors: string[] = [];
+
   if (!race) {
-    return { valid: false, errors: ["Raça não encontrada."] };
+    return {
+      valid: false,
+      errors: ["Raça não encontrada."],
+      attributeErrors,
+    };
   }
 
   const errors: string[] = [];
@@ -1092,11 +1108,14 @@ export function resolveRaceChoices({
       }
 
       if (!allowedValues.includes(value as string)) {
-        errors.push(
-          `Escolha uma opção válida para ${
-            RACE_CHOICE_ERROR_NAMES[choiceId] || choiceId
-          }.`,
-        );
+        const error = `Escolha uma opção válida para ${
+          RACE_CHOICE_ERROR_NAMES[choiceId] || choiceId
+        }.`;
+
+        errors.push(error);
+        if (RACE_ATTRIBUTE_CHOICES.includes(choiceId)) {
+          attributeErrors.push(error);
+        }
         continue;
       }
 
@@ -1196,6 +1215,7 @@ export function resolveRaceChoices({
   return {
     valid: errors.length === 0,
     errors,
+    attributeErrors,
     selected: errors.length === 0 ? selected : null,
     originAllowed: race.choices?.origin?.allowed !== false,
   };

@@ -4,6 +4,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import ClassSkillGroups from "@/features/character-sheet/components/ClassSkillGroups";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
@@ -130,6 +131,7 @@ function RaceClassOriginSection({
         )}
       </SheetFieldGrid>
 
+      <ClassSkillGroups character={character} />
       <ClassSection character={character} />
 
       <ConfirmDialog

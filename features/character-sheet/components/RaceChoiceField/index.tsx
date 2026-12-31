@@ -40,13 +40,6 @@ type RaceChoiceFieldProps = {
   allowedValues: CreationView["raceChoiceFields"][number][1];
 };
 
-// Escolhas opcionais do golem desperto: sem escolher, vale o golem do Livro Base.
-const GOLEM_VARIANT_CHOICES: readonly string[] = Object.freeze([
-  "chassis",
-  "golemSize",
-  "energySource",
-]);
-
 const DEFAULT_OPTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
   chassis: "Padrão (Ferro)",
   golemSize: "Padrão (Médio)",
@@ -98,11 +91,11 @@ function RaceChoiceField({
 
     return missing.length > 0 ? ` (exige ${missing.join(", ")})` : "";
   };
-  // Com o livro desligado no filtro, as escolhas de golem desperto somem
-  // (a menos que já estejam escolhidas).
+  // Com o livro desligado no filtro, a fonte de energia do golem desperto some
+  // (a menos que já esteja escolhida).
   const variantSource = races[draft.raceId]?.variants?.source;
   if (
-    GOLEM_VARIANT_CHOICES.includes(choiceId) &&
+    choiceId === "energySource" &&
     variantSource &&
     !enabledSources.includes(variantSource) &&
     !draft.raceSelections[choiceId]

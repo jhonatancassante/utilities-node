@@ -290,9 +290,13 @@ export function validateCharacterCreation(
     }
   }
 
-  let raceChoiceResult: { valid: boolean; errors: string[] } = {
+  let raceChoiceResult: Pick<
+    ReturnType<typeof resolveRaceChoices>,
+    "valid" | "errors" | "attributeErrors"
+  > = {
     valid: true,
     errors: [],
+    attributeErrors: [],
   };
   if (race) {
     raceChoiceResult = resolveRaceChoices({
@@ -301,8 +305,11 @@ export function validateCharacterCreation(
     });
     report(
       draft.raceId === "kliren" ? "vanguardCraft" : "raceChoices",
-      ...raceChoiceResult.errors,
+      ...raceChoiceResult.errors.filter(
+        (error) => !raceChoiceResult.attributeErrors.includes(error),
+      ),
     );
+    report("raceAttributes", ...raceChoiceResult.attributeErrors);
 
     if (draft.raceId === "human") {
       const result = resolveHumanVersatility({
@@ -373,13 +380,13 @@ export function validateCharacterCreation(
     ReturnType<typeof resolveClassSkillSelection>,
     "valid" | "issues" | "selected"
   > = { valid: true, issues: [], selected: [] };
-  if (characterClass && attributes) {
+  if (characterClass) {
     classSkillResult = resolveClassSkillSelection({
       classId: draft.classId,
       selectedSkills: draft.classSkills || [],
       groupSelections: draft.classSkillGroupSelections || {},
       intelligenceSkills: draft.intelligenceSkills || [],
-      intelligence: Math.max(0, attributes.intelligence || 0),
+      intelligence: Math.max(0, attributes?.intelligence || 0),
     });
     issues.push(...classSkillResult.issues);
   }
@@ -511,6 +518,11 @@ export function validateCharacterCreation(
       ids: characterClass?.trainedSkills?.fixed || [],
     },
     {
+      source: "classSkillGroupSelections",
+      field: "classSkillGroups",
+      ids: Object.values(draft.classSkillGroupSelections || {}),
+    },
+    {
       source: "originSkills",
       field: "originBenefits",
       ids: draft.originSkills || [],
@@ -529,11 +541,6 @@ export function validateCharacterCreation(
       source: "versatilitySkills",
       field: "versatility",
       ids: draft.versatilitySkills || [],
-    },
-    {
-      source: "classSkillGroupSelections",
-      field: "classSkillGroups",
-      ids: Object.values(draft.classSkillGroupSelections || {}),
     },
     {
       source: "classSkills",
