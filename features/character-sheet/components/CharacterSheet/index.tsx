@@ -5,6 +5,7 @@ import {
   ArrowUpIcon,
   BackpackIcon,
   CheckIcon,
+  DicesIcon,
   GraduationCapIcon,
   PawPrintIcon,
   PlusIcon,
@@ -22,10 +23,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AttacksCard from "@/features/character-sheet/components/AttacksCard";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
 import LoadMeter from "@/features/character-sheet/components/LoadMeter";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
+import RollDialog, {
+  type TestRoll,
+} from "@/features/character-sheet/components/RollDialog";
 import SkillLegend from "@/features/character-sheet/components/SkillLegend";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
@@ -34,7 +39,10 @@ import {
   getAddablePartners,
   newPartnerEntry,
 } from "@/features/character-sheet/lib/partner-options.ts";
-import { getProficiencyLabel } from "@/features/character-sheet/lib/labels.ts";
+import {
+  getProficiencyLabel,
+  signed,
+} from "@/features/character-sheet/lib/labels.ts";
 import { canLevelUp } from "@/features/character-sheet/lib/level-up.ts";
 import {
   buildSheetView,
@@ -45,12 +53,15 @@ import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.ts";
+import {
+  buildTableContext,
+  getTestBoosts,
+} from "@/features/character-sheet/lib/table-tools.ts";
 import type { PartnerSelection } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 type SheetView = ReturnType<typeof buildSheetView>;
 
-const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const formatScore = (score: number | null | undefined) =>
   score == null ? "—" : signed(score);
 
@@ -379,8 +390,10 @@ function CharacterSheet({
 }: CharacterSheetProps) {
   const { view, draft } = character;
   const sheet = buildSheetView(character);
+  const table = buildTableContext(character, sheet);
   const hasCompanion = sheet.trainer.companions.length > 0;
   const [usesSkillId, setUsesSkillId] = useState<string | null>(null);
+  const [testRoll, setTestRoll] = useState<TestRoll | null>(null);
   // Em telas menores, informações e perícias viram duas abas.
   const [mobileView, setMobileView] = useState("info");
   const isWide = useSyncExternalStore(
@@ -437,7 +450,7 @@ function CharacterSheet({
         <CardContent>
           <ul className="grid grid-cols-3 gap-y-4 text-center md:grid-cols-6 md:divide-x">
             {ATTRIBUTE_IDS.map((id) => (
-              <li key={id} className="flex flex-col">
+              <li key={id} className="flex flex-col items-center">
                 <strong className="text-2xl text-primary tabular-nums">
                   {view.summaryAttributes?.[id] === undefined
                     ? "—"
@@ -446,6 +459,26 @@ function CharacterSheet({
                 <span className="text-xs text-muted-foreground">
                   {ATTRIBUTE_LABELS[id]}
                 </span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="mt-2"
+                  disabled={view.summaryAttributes?.[id] === undefined}
+                  aria-label={`Rolar ${ATTRIBUTE_LABELS[id]}`}
+                  onClick={() =>
+                    setTestRoll({
+                      title: `Teste de ${ATTRIBUTE_LABELS[id]}`,
+                      parts: [
+                        {
+                          label: ATTRIBUTE_LABELS[id],
+                          value: view.summaryAttributes?.[id] || 0,
+                        },
+                      ],
+                    })
+                  }
+                >
+                  <DicesIcon />
+                </Button>
               </li>
             ))}
           </ul>
@@ -523,6 +556,8 @@ function CharacterSheet({
             </Card>
           )}
 
+          {view.summaryAttributes && <AttacksCard context={table} />}
+
           <Card role="region" aria-label="Detalhes da ficha">
             <CardContent>
               <Tabs
@@ -591,11 +626,11 @@ function CharacterSheet({
           <CardContent className="gap-3">
             <ul className="divide-y">
               {view.summarySkillRows.map((skill) => (
-                <li key={skill.id}>
+                <li key={skill.id} className="flex items-center gap-1">
                   <Button
                     variant="ghost"
                     className={cn(
-                      "h-10 w-full justify-start gap-1.5 px-2",
+                      "h-10 min-w-0 flex-1 justify-start gap-1.5 px-2",
                       skill.trained
                         ? "font-semibold"
                         : "font-normal text-muted-foreground",
@@ -617,6 +652,22 @@ function CharacterSheet({
                       {formatScore(skill.score)}
                     </strong>
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    // Sem treinamento, algumas perícias não podem ser usadas.
+                    disabled={skill.score == null}
+                    aria-label={`Rolar ${skill.name}`}
+                    onClick={() =>
+                      setTestRoll({
+                        title: `Teste de ${skill.name}`,
+                        parts: [{ label: skill.name, value: skill.score || 0 }],
+                        boosts: getTestBoosts(table, skill.id),
+                      })
+                    }
+                  >
+                    <DicesIcon />
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -625,6 +676,9 @@ function CharacterSheet({
         </Card>
       </div>
 
+      {testRoll && (
+        <RollDialog {...testRoll} onClose={() => setTestRoll(null)} />
+      )}
       {usesSkillId && (
         <SkillUsesModal
           skillId={usesSkillId}
