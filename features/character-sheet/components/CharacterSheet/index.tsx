@@ -26,8 +26,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AdjustmentField from "@/features/character-sheet/components/AdjustmentField";
 import AttacksCard from "@/features/character-sheet/components/AttacksCard";
+import CarriedItems from "@/features/character-sheet/components/CarriedItems";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
+import GuideDialog from "@/features/character-sheet/components/GuideDialog";
 import LoadMeter from "@/features/character-sheet/components/LoadMeter";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import RollDialog, {
@@ -398,18 +400,46 @@ function PartnersPanel({
 }
 
 function EquipmentTab({
+  character,
   sheet,
   needsMoneyRoll = false,
   onRollMoney,
 }: {
+  character: CharacterCreation;
   sheet: SheetView;
   needsMoneyRoll?: boolean;
   onRollMoney: () => void;
 }) {
   const { equipment, money } = sheet;
+  const { draft, view, actions, getFieldErrors } = character;
+  const [editing, setEditing] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
+      <Button
+        variant="outline"
+        className="self-start"
+        onClick={() => setEditing(true)}
+      >
+        <BackpackIcon />
+        Adicionar ou remover itens
+      </Button>
+      {editing && (
+        <GuideDialog
+          title="Adicionar ou remover itens"
+          regionLabel="Equipamento"
+          onClose={() => setEditing(false)}
+        >
+          <CarriedItems
+            equipment={draft.equipment}
+            onChange={(next) => actions.set("equipment", next)}
+            classId={draft.classId}
+            summary={view.summaryEquipmentLoad}
+            movement={view.summaryMovement}
+            getFieldErrors={getFieldErrors}
+          />
+        </GuideDialog>
+      )}
       <CollapsibleList
         empty="Nenhum item."
         groups={equipment.groups.map((group) => ({
@@ -876,6 +906,7 @@ function CharacterSheet({
                 )}
                 <TabsContent value="equipment">
                   <EquipmentTab
+                    character={character}
                     sheet={sheet}
                     needsMoneyRoll={needsInitialMoneyRoll(character)}
                     onRollMoney={character.actions.rollInitialMoney}

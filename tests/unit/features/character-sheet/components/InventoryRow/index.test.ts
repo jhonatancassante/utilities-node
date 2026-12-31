@@ -42,6 +42,18 @@ describe("features/character-sheet/components/InventoryRow/index.tsx", () => {
       ).toContain("Em uso");
     });
 
+    test("Só trava a quantidade do item inicial durante a criação", () => {
+      const item = {
+        type: "weapon",
+        id: "longsword",
+        quantity: 1,
+        source: "starting-equipment",
+      } as const;
+
+      expect(render({ item, quantityLocked: true })).toContain('disabled=""');
+      expect(render({ item })).not.toContain('disabled=""');
+    });
+
     test("Mostra o valor do item personalizado uma vez só", () => {
       const row = render({
         item: {

@@ -1,62 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { PlusIcon } from "lucide-react";
+import { useEffect, useMemo } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field";
-import { ItemGroup } from "@/components/ui/item";
-import NumberField from "@/features/character-sheet/components/NumberField";
-import TextField from "@/features/character-sheet/components/TextField";
+import CarriedItems from "@/features/character-sheet/components/CarriedItems";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import type { CreationView } from "@/features/character-sheet/lib/creation-view.ts";
-import type {
-  DraftEquipment,
-  EquipmentEntry,
-  EquipmentType,
-} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { DraftEquipment } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
-import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.ts";
-import {
-  weapons,
-  type Weapon,
-} from "@/features/character-sheet/lib/rules/data/weapons.ts";
-import {
-  getInventoryItemName,
-  inventoryOptions,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
-import {
-  HELD_ITEM_LIMIT,
-  describeEquipmentUse,
-  getItemUseSlot,
-} from "@/features/character-sheet/lib/rules/equipment-use.ts";
-import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   collectProficiencies,
   isWeaponProficient,
 } from "@/features/character-sheet/lib/rules/proficiency.ts";
-import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
-import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
 import {
   getStartingChoices,
   wearsStartingArmor,
   type OriginItemChoice,
 } from "@/features/character-sheet/lib/rules/starting-items.ts";
-
-import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import EquippedGear from "@/features/character-sheet/components/EquippedGear";
-import LoadMeter from "@/features/character-sheet/components/LoadMeter";
-import InventoryRow from "@/features/character-sheet/components/InventoryRow";
 import OriginEquipment from "@/features/character-sheet/components/OriginEquipment";
 import StartingEquipment from "@/features/character-sheet/components/StartingEquipment";
-import {
-  SheetHelper,
-  SheetSubSection,
-} from "@/features/character-sheet/components/SheetSection";
 
 type EquipmentInventoryProps = {
   value?: Partial<DraftEquipment>;
@@ -72,77 +35,6 @@ type EquipmentInventoryProps = {
   getFieldErrors: CharacterCreation["getFieldErrors"];
 };
 
-function createCustomItemId() {
-  return "custom-" + Date.now();
-}
-
-const catalogOptions = inventoryOptions.map((item) => ({
-  id: `${item.type}:${item.id}`,
-  name: `${item.name} — ${item.spaces} espaço(s) (${item.categoryLabel})`,
-  source: item.source,
-}));
-
-// Material especial aplicável a uma entrada do inventário (armas e esotéricos).
-function getEntryMaterials(entry: EquipmentEntry) {
-  const catalogWeapon =
-    entry.type === "weapon" && weapons.find(({ id }) => id === entry.id);
-
-  // Armas mágicas específicas já vêm prontas: não recebem material especial.
-  if ((catalogWeapon as Weapon | undefined)?.specific) {
-    return [];
-  }
-  const category =
-    entry.type === "weapon"
-      ? "weapon"
-      : entry.type === "item" &&
-          equipmentItems.find(({ id }) => id === entry.id)?.category ===
-            "esoteric"
-        ? "esoteric"
-        : null;
-
-  return category
-    ? getCompatibleMaterials({ itemCategory: category, itemId: entry.id })
-    : [];
-}
-
-function getMaterialEffectText(entry: EquipmentEntry) {
-  const material = specialMaterials.find(({ id }) => id === entry.materialId);
-  const key = entry.type === "weapon" ? "weapon" : "esoteric";
-
-  return material
-    ? [material.effect[key], material.effect.any].filter(Boolean).join(" ")
-    : undefined;
-}
-
-function getEntryEffectText(entry: EquipmentEntry) {
-  if (entry.type === "item") {
-    return equipmentItems.find(({ id }) => id === entry.id)?.effect;
-  }
-  if (entry.type === "weapon") {
-    return weapons.find(({ id }) => id === entry.id)?.effect;
-  }
-
-  return entry.type === "armor"
-    ? armors.find(({ id }) => id === entry.id)?.effect
-    : undefined;
-}
-
-// Tipo de encanto aceito pela entrada (nenhum para itens mágicos específicos
-// e para peças de armadura/escudo, que são encantadas na seção de equipados).
-function getEntryEnchantmentKind(entry: EquipmentEntry) {
-  if (entry.type === "armor") {
-    return null;
-  }
-  const catalog =
-    entry.type === "weapon"
-      ? weapons.find(({ id }) => id === entry.id)
-      : entry.type === "item"
-        ? equipmentItems.find(({ id }) => id === entry.id)
-        : null;
-
-  return getEnchantableKind(entry.type, catalog);
-}
-
 function EquipmentInventory({
   value = {},
   onChange,
@@ -156,11 +48,6 @@ function EquipmentInventory({
   trainedSkillIds,
   getFieldErrors,
 }: EquipmentInventoryProps) {
-  const [newItem, setNewItem] = useState("");
-  const [customName, setCustomName] = useState("");
-  const [customSpaces, setCustomSpaces] = useState("");
-  const itemsRef = useRef<HTMLDivElement>(null);
-  const customNameRef = useRef<HTMLInputElement>(null);
   const savedStarting = value.startingEquipment;
   const choices = getStartingChoices({
     classId,
@@ -174,12 +61,6 @@ function EquipmentInventory({
     items: Array.isArray(value.items) ? value.items : [],
   };
   const selectedClass = classes[classId];
-  // A primeira linha (mãos e itens vestidos) aparece em selos.
-  const useLines = describeEquipmentUse({
-    load: summary,
-    equipment,
-    proficiencies: selectedClass?.proficiencies || [],
-  }).slice(1);
   const originEntries = useMemo(
     () => originStartingEquipment[originId] || [],
     [originId],
@@ -214,95 +95,11 @@ function EquipmentInventory({
     }
   }, [outdated, onStartingEquipmentChange]);
 
-  function updateEquipment(changes: Partial<DraftEquipment>) {
-    onChange({ ...equipment, ...changes });
-  }
-
-  function updateItemAt(index: number, changes: Partial<EquipmentEntry>) {
-    updateEquipment({
-      items: equipment.items.map((entry, itemIndex) =>
-        itemIndex === index ? { ...entry, ...changes } : entry,
-      ),
-    });
-  }
-
   function updateOriginChoice(index: number, changes: OriginItemChoice) {
     onStartingEquipmentChange({
       origin: { [index]: { ...choices.origin[index], ...changes } },
     });
   }
-
-  // Ao remover a última cópia de uma armadura ou escudo, ele deixa de estar
-  // equipado.
-  function removeItem(index: number) {
-    const removed = equipment.items[index]!;
-    const items = equipment.items.filter((_, itemIndex) => itemIndex !== index);
-    const stillListed = items.some(
-      ({ type, id }) => type === "armor" && id === removed.id,
-    );
-    const changes: Partial<DraftEquipment> = { items };
-    if (removed.type === "armor" && !stillListed) {
-      if (equipment.armorId === removed.id) {
-        changes.armorId = "";
-      }
-      if (equipment.shieldId === removed.id) {
-        changes.shieldId = "";
-      }
-    }
-    // O botão some com a linha: o foco passa ao vizinho.
-    flushSync(() => updateEquipment(changes));
-    const buttons =
-      itemsRef.current?.querySelectorAll<HTMLElement>("[data-remove]");
-    (
-      buttons?.[Math.min(index, items.length - 1)] ?? customNameRef.current
-    )?.focus();
-  }
-
-  function addItem() {
-    if (!newItem) {
-      return;
-    }
-    const [type, id] = newItem.split(":") as [EquipmentType, string];
-    const existing = equipment.items.find(
-      (item) =>
-        item.type === type &&
-        item.id === id &&
-        item.source !== "starting-equipment",
-    );
-    const items = existing
-      ? equipment.items.map((item) =>
-          item === existing
-            ? { ...item, quantity: item.quantity + 1, source: "manual" }
-            : item,
-        )
-      : [...equipment.items, { type, id, quantity: 1 }];
-    updateEquipment({ items });
-    setNewItem("");
-  }
-
-  function addCustomItem() {
-    const name = customName.trim();
-    if (!name) {
-      return;
-    }
-    const spaces = customSpaces === "" ? null : Number(customSpaces);
-    if (spaces !== null && (!Number.isFinite(spaces) || spaces < 0)) {
-      return;
-    }
-    const id = createCustomItemId();
-    updateEquipment({
-      items: [
-        ...equipment.items,
-        { type: "custom", id, name, spaces, quantity: 1 },
-      ],
-    });
-    setCustomName("");
-    setCustomSpaces("");
-    // Sem nome, o botão fica desativado e perderia o foco.
-    customNameRef.current?.focus();
-  }
-
-  const handsError = getFieldErrors("hands").join(" ");
 
   return (
     <>
@@ -326,185 +123,15 @@ function EquipmentInventory({
         trainedSkillIds={trainedSkillIds}
       />
 
-      <SheetSubSection as="section">
-        <h3>Itens carregados</h3>
-        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <PowerChoiceList
-            label="Adicionar item do catálogo"
-            name="Adicionar item do catálogo"
-            allowEmpty={false}
-            emptyLabel="Selecione uma arma, armadura, item ou munição"
-            options={catalogOptions}
-            selected={newItem}
-            onChange={setNewItem}
-          />
-          <Button
-            variant="outline"
-            onClick={addItem}
-            disabled={!newItem}
-            focusableWhenDisabled
-          >
-            <PlusIcon />
-            Adicionar
-          </Button>
-        </div>
-        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_--spacing(52)_auto]">
-          <TextField
-            ref={customNameRef}
-            label="Item inicial ou personalizado"
-            value={customName}
-            onChange={(event) => setCustomName(event.target.value)}
-            placeholder="Ex.: ferramenta agrícola, uniforme militar..."
-          />
-          <NumberField
-            label="Espaços de carga (opcional)"
-            min="0"
-            step="0.5"
-            value={customSpaces}
-            onChange={(event) => setCustomSpaces(event.target.value)}
-            placeholder="Não definido"
-          />
-          <Button
-            variant="outline"
-            onClick={addCustomItem}
-            disabled={!customName.trim()}
-          >
-            <PlusIcon />
-            Adicionar item
-          </Button>
-        </div>
-        <SheetHelper>
-          Use o item personalizado para registrar o que não existe no catálogo.
-          Se o livro não definir espaços, deixe o campo em branco.
-        </SheetHelper>
-        {equipment.items.length ? (
-          <ItemGroup
-            ref={itemsRef}
-            className="gap-2"
-            aria-describedby={
-              getFieldErrors("inventory").length ? "inventory-error" : undefined
-            }
-          >
-            {equipment.items.map((item, index) => (
-              <InventoryRow
-                key={item.type + ":" + item.id + ":" + index}
-                item={item}
-                equipped={
-                  item.type === "armor" &&
-                  [equipment.armorId, equipment.shieldId].includes(item.id)
-                }
-                name={getInventoryItemName(item)}
-                effectText={getEntryEffectText(item)}
-                useSlot={getItemUseSlot(item)}
-                onInUseChange={(inUse) => updateItemAt(index, { inUse })}
-                handsError={handsError}
-                materialOptions={getEntryMaterials(item).map((material) => ({
-                  id: material.id,
-                  name: material.name,
-                  source: material.source,
-                }))}
-                materialEffectText={getMaterialEffectText(item)}
-                onMaterialChange={(materialId) =>
-                  updateItemAt(index, { materialId })
-                }
-                enchantmentKind={getEntryEnchantmentKind(item)}
-                onEnchantmentsChange={(enchantmentIds) =>
-                  updateItemAt(index, { enchantmentIds })
-                }
-                onQuantityChange={(quantity) =>
-                  updateEquipment({
-                    items: equipment.items.map((entry, itemIndex) =>
-                      itemIndex === index ? { ...entry, quantity } : entry,
-                    ),
-                  })
-                }
-                onRemove={() => removeItem(index)}
-              />
-            ))}
-          </ItemGroup>
-        ) : (
-          <SheetHelper>Nenhum item adicional no inventário.</SheetHelper>
-        )}
-        <FieldError id="inventory-error">
-          {getFieldErrors("inventory").join(" ")}
-        </FieldError>
-      </SheetSubSection>
-      <EquippedGear
+      <CarriedItems
         equipment={equipment}
-        onChange={updateEquipment}
-        armorError={getFieldErrors("armor").join(" ")}
-        shieldError={[
-          ...getFieldErrors("shield"),
-          ...(equipment.shieldId ? getFieldErrors("hands") : []),
-        ].join(" ")}
+        onChange={onChange}
+        classId={classId}
+        summary={summary}
+        movement={movement}
+        lockStartingQuantity
+        getFieldErrors={getFieldErrors}
       />
-      <SheetSubSection
-        as="section"
-        label="Carga"
-        error={getFieldErrors("load").join(" ")}
-        errorId="equipment-load-error"
-      >
-        <h3>Carga</h3>
-        <NumberField
-          label="Moedas carregadas (cada 1.000 ocupam 1 espaço)"
-          min="0"
-          step="1"
-          value={equipment.coins ?? 0}
-          onChange={(event) =>
-            updateEquipment({
-              coins: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-            })
-          }
-        />
-        {summary && (
-          <>
-            <LoadMeter
-              carried={summary.carriedSpaces}
-              capacity={summary.carryingCapacity}
-              overloaded={summary.overloaded}
-            />
-            <div className="flex flex-wrap gap-1.5">
-              <Badge
-                variant={
-                  summary.heldHands > HELD_ITEM_LIMIT
-                    ? "destructive"
-                    : "secondary"
-                }
-              >
-                Mãos ocupadas: {summary.heldHands}/{HELD_ITEM_LIMIT}
-              </Badge>
-              <Badge variant="secondary">
-                Itens vestidos: {summary.wornItemCount}/{summary.wornItemLimit}
-              </Badge>
-              <Badge variant="secondary">
-                Capacidade máxima: {summary.maximumCapacity} espaços
-              </Badge>
-              <Badge variant="secondary">
-                Defesa: +{summary.armorDefense + summary.shieldDefense}
-              </Badge>
-              <Badge variant="secondary">
-                Penalidade de armadura: {summary.armorPenalty}
-              </Badge>
-              <Badge variant="secondary">
-                Deslocamento: {movement?.land ?? "—"} m
-              </Badge>
-            </div>
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground empty:hidden">
-              {/* Sem role=alert: os itens empunhados já avisam o leitor de tela. */}
-              {handsError && <li className="text-destructive">{handsError}</li>}
-              {summary.overloaded && (
-                <li className="text-destructive">
-                  Sobrecarregado: −5 nas perícias afetadas e −3 m de
-                  deslocamento.
-                </li>
-              )}
-              {useLines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </>
-        )}
-      </SheetSubSection>
     </>
   );
 }

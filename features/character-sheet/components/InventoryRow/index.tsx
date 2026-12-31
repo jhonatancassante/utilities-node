@@ -34,6 +34,7 @@ type InventoryRowProps = {
   item: EquipmentEntry;
   // Armadura ou escudo que a pessoa está vestindo.
   equipped: boolean;
+  quantityLocked?: boolean;
   // Só um item personalizado antigo fica sem nome (e ele não aceita encantos).
   name?: string;
   effectText?: string;
@@ -52,6 +53,7 @@ type InventoryRowProps = {
 function InventoryRow({
   item,
   equipped,
+  quantityLocked = false,
   name,
   effectText,
   useSlot,
@@ -106,7 +108,7 @@ function InventoryRow({
           className="w-16"
           aria-label={`Quantidade de ${name}`}
           value={item.quantity}
-          disabled={item.source === "starting-equipment"}
+          disabled={quantityLocked}
           onChange={(event) => onQuantityChange(Number(event.target.value))}
         />
         <Hint label="Remover">
