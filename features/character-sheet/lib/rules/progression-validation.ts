@@ -316,7 +316,8 @@ const requiredPowerOptions: Record<string, string[]> = {
   "favored-enemy": ["creatureType"],
   "weapon-specialization": ["weaponId"],
   "foco-em-arma": ["weaponId"],
-  "foco-em-magia": ["schoolId"],
+  "foco-em-magia": ["focusSpellId"],
+  "especializacao-em-magia": ["focusSpellId"],
   "foco-em-pericia": ["skillId"],
   "magic-trick": ["spellId"],
   prayer: ["spellId"],
@@ -510,6 +511,7 @@ function validatePowerChoice({
     partnerType: Object.keys(GENERAL_PARTNER_TYPES),
     formId: Object.keys(druidWildShapeForms),
     spellId: spells.map(({ id }) => id),
+    focusSpellId: spells.map(({ id }) => id),
     mascotId: Object.keys(trainerMascots),
   };
   for (const [optionKey, validValues] of Object.entries(validOptionValues)) {
@@ -577,6 +579,19 @@ function validatePowerChoice({
     if (!isValidSpell) {
       return "Escolha uma magia que atenda aos requisitos do poder selecionado.";
     }
+  }
+
+  if (
+    choice.id === "especializacao-em-magia" &&
+    selectedPowers.options.some(({ id }) => id === "foco-em-magia") &&
+    !powerChoicesAlreadySelected(
+      selectedPowers,
+      "foco-em-magia",
+      "focusSpellId",
+      choice.options?.focusSpellId,
+    )
+  ) {
+    return "Especialização em Magia exige Foco em Magia com a mesma magia.";
   }
 
   if (choice.id === "foco-em-pericia") {

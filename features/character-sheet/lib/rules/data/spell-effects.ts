@@ -46,6 +46,8 @@ export type SpellSituation = {
   uses: (itemId: string) => boolean;
   // Escolas escolhidas num poder.
   schoolsOf: (powerId: string) => readonly string[];
+  // Magias escolhidas em Foco em Magia e em Especialização em Magia.
+  focusSpellsOf: (powerId: string) => readonly string[];
 };
 
 export type SpellRule = {
@@ -107,6 +109,25 @@ const power = (
   applies: (situation) => situation.has(id) && when(situation),
   choice,
 });
+
+// Poder que melhora uma magia escolhida. Entra sozinho nela. Sem a escolha (poder
+// ganho na criação ou ficha antiga), o jogador diz se é esta.
+const focusPower = (
+  id: string,
+  label: string,
+  effect: SpellEffect,
+): SpellRule[] => [
+  power(id, label, effect, (spell) =>
+    spell.focusSpellsOf(id).includes(spell.id),
+  ),
+  power(
+    id,
+    `${label}: é a magia escolhida`,
+    effect,
+    ({ focusSpellsOf }) => !focusSpellsOf(id).length,
+    "off",
+  ),
+];
 
 // Itens que lançam a magia: quem já a conhece paga menos.
 const SPELL_ITEMS: readonly [string, string, string[], SpellEffect][] = [
@@ -425,26 +446,13 @@ export const spellRules: readonly SpellRule[] = [
   power("magia-ilimitada", "Magia Ilimitada", ({ attributeValue }) => ({
     limit: Math.max(0, attributeValue),
   })),
-  {
-    ...power(
-      "foco-em-magia",
-      "Foco em Magia",
-      { reduction: 1, stacks: true },
-      ({ school, schoolsOf }) => {
-        const schools = schoolsOf("foco-em-magia");
-
-        return !schools.length || schools.includes(school);
-      },
-      "on",
-    ),
-  },
-  power(
-    "especializacao-em-magia",
-    "Especialização em Magia",
-    { difficulty: 2 },
-    undefined,
-    "off",
-  ),
+  ...focusPower("foco-em-magia", "Foco em Magia", {
+    reduction: 1,
+    stacks: true,
+  }),
+  ...focusPower("especializacao-em-magia", "Especialização em Magia", {
+    difficulty: 2,
+  }),
   power(
     "wishes",
     "Alguém pediu esta magia (Desejos)",

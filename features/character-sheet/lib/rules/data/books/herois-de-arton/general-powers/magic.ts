@@ -69,7 +69,7 @@ export const heroesMagicPowers = [
     "Especialização em Magia",
     "magic",
     { power: "foco-em-magia" },
-    "Escolha uma magia que possa lançar. A CD para resistir a essa magia aumenta em +2. Pré-requisito (conferir): Foco em Magia com a magia escolhida. A magia escolhida não é modelada pelo motor; anote-a à mão.",
+    "Escolha uma magia que possa lançar. A CD para resistir a essa magia aumenta em +2. Pré-requisito: Foco em Magia com a magia escolhida.",
     83,
     { repeatable: true },
   ),

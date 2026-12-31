@@ -98,7 +98,10 @@ export function buildTableContext(character: SheetCharacter, sheet: SheetView) {
   const powerIds = [
     ...new Set([...view.selectedPowerIds, ...powerChoices.map(({ id }) => id)]),
   ];
-  const optionsOf = (powerId: string, key: "weaponId" | "schoolId") =>
+  const optionsOf = (
+    powerId: string,
+    key: "weaponId" | "schoolId" | "focusSpellId",
+  ) =>
     powerChoices
       .filter(({ id }) => id === powerId)
       .map(({ options }) => options?.[key] || "")
@@ -169,6 +172,7 @@ export function buildTableContext(character: SheetCharacter, sheet: SheetView) {
       ({ id }) => id === "craft-tools",
     ),
     schoolsOf: (powerId: string) => optionsOf(powerId, "schoolId"),
+    focusSpellsOf: (powerId: string) => optionsOf(powerId, "focusSpellId"),
     skillScores,
     skillAttributes: Object.fromEntries(
       view.summarySkillRows.map(({ id, attribute }) => [id, attribute]),
@@ -791,6 +795,7 @@ export function buildSpellCasting(
           entry.id === itemId && (entry.inUse || !getItemUseSlot(entry)),
       ),
     schoolsOf: context.schoolsOf,
+    focusSpellsOf: context.focusSpellsOf,
   };
   const resolve = (rule: SpellRule) => ({
     id: rule.id,

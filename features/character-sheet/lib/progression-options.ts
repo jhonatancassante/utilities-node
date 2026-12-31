@@ -45,11 +45,6 @@ export const extraPowerOptions: Record<
   string,
   { key: string; label: string; options: OptionPair[] }
 > = {
-  "foco-em-magia": {
-    key: "schoolId",
-    label: "Escola de magia escolhida",
-    options: spellSchoolOptions,
-  },
   "school-specialist": {
     key: "schoolId",
     label: "Escola de magia escolhida",

@@ -152,19 +152,34 @@ describe("features/character-sheet/lib/table-tools.ts", () => {
       ).toEqual(["O limite de PM por magia é 7."]);
     });
 
-    test("Foco em Magia já vem ligado, se acumula e para em 1 PM", () => {
-      const cost = (spellId: string, toggled: SpellChoices["toggled"] = {}) =>
+    test("Foco em Magia vale só para a magia escolhida, se acumula e para em 1 PM", () => {
+      const cost = (spellId: string, focus = ["bola-de-fogo", spellId]) =>
         summarizeSpell(
           castAs(spellId, 5, {
             abilities: ["foco-em-magia"],
             repeatedSpellIds: ["bola-de-fogo", "explosao-de-chamas"],
+            focusSpellsOf: () => focus,
           }),
-          { ...choices, toggled },
+          choices,
         ).mana;
 
       expect(cost("bola-de-fogo")).toBe(1);
-      expect(cost("bola-de-fogo", { "foco-em-magia": false })).toBe(2);
       expect(cost("explosao-de-chamas")).toBe(1);
+      expect(cost("bola-de-fogo", ["explosao-de-chamas"])).toBe(2);
+    });
+
+    test("Sem a magia escolhida, o Foco só desconta se o jogador ligar", () => {
+      const casting = castAs("bola-de-fogo", 5, {
+        abilities: ["foco-em-magia"],
+      });
+
+      expect(summarizeSpell(casting, choices).mana).toBe(3);
+      expect(
+        summarizeSpell(casting, {
+          ...choices,
+          toggled: { "foco-em-magia": true },
+        }).mana,
+      ).toBe(2);
     });
 
     test("Itens em uso entram sozinhos, e só um esotérico por vez", () => {

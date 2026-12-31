@@ -247,6 +247,21 @@ export function getClassFeatureDescription(classId: string, featureId: string) {
 }
 
 // Nome de um poder de raça com as escolhas extras (perícia, magia, opção).
+// Magias escolhidas em Foco em Magia e em Especialização em Magia.
+function getFocusSpellNames(
+  powerId: string,
+  powerChoices: readonly SheetPowerChoice[],
+) {
+  const names = powerChoices
+    .filter(({ id }) => id === powerId)
+    .flatMap(
+      ({ options }) =>
+        spellsByName.find(({ id }) => id === options?.focusSpellId)?.name || [],
+    );
+
+  return names.length ? `Escolhida: ${names.join(", ")}.` : "";
+}
+
 function formatRacePowerName(id: string, options: PowerChoiceOptions = {}) {
   const power = racePowers[id];
   const details = (power?.options || [])
@@ -548,6 +563,7 @@ export function buildPowerGroups({
       description: [
         classPower?.description || getPowerDescription(id, owner),
         ...choiceLines,
+        getFocusSpellNames(id, powerChoices),
         id === "ecclesiastical-authority" && devotion?.deityId
           ? `Variante de Deuses de Arton: ${ecclesiasticalAuthorityByDeity[devotion.deityId] || ""}`
           : "",
@@ -1277,6 +1293,39 @@ function buildTrainerCompanions({
   };
 }
 
+// Magias que a raça, a origem, os deuses e as distinções dão ao personagem.
+export const getSheetGrantedSpells = (
+  draft: SheetCharacter["draft"],
+  progression?: {
+    powerChoices?: SheetPowerChoice[];
+    classLevels?: Record<string, number>;
+  } | null,
+) =>
+  getGrantedSpells({
+    raceId: draft.raceId,
+    raceChoices: draft.raceSelections,
+    originId: draft.originId,
+    originSelections: draft.originSpecialSelections,
+    deityPowerIds: draft.deityPowers,
+    distinctionPowerIds: (progression?.powerChoices || [])
+      .filter(({ type }) => type === "distinction")
+      .map(({ id }) => id),
+    classLevels: progression?.classLevels || {
+      [draft.classId]: 1,
+    },
+    racePowerChoices: [
+      ...getCreationRacePowerIds(draft.raceId, draft.raceSelections).map(
+        (id) => ({
+          id,
+          options: draft.raceSelections?.powerOptions?.[id],
+        }),
+      ),
+      ...(progression?.powerChoices || []).filter(
+        ({ type }) => type === "race",
+      ),
+    ],
+  });
+
 export function buildSheetView(character: SheetCharacter) {
   const { draft, validation, progressionSummary, view, selectedRace } =
     character;
@@ -1395,30 +1444,7 @@ export function buildSheetView(character: SheetCharacter) {
       },
     }),
     spells: buildKnownSpells(draft.knownSpellsByClass, {
-      granted: getGrantedSpells({
-        raceId: draft.raceId,
-        raceChoices: draft.raceSelections,
-        originId: draft.originId,
-        originSelections: draft.originSpecialSelections,
-        deityPowerIds: draft.deityPowers,
-        distinctionPowerIds: (progressionSummary?.powerChoices || [])
-          .filter(({ type }) => type === "distinction")
-          .map(({ id }) => id),
-        classLevels: progressionSummary?.classLevels || {
-          [draft.classId]: 1,
-        },
-        racePowerChoices: [
-          ...getCreationRacePowerIds(draft.raceId, draft.raceSelections).map(
-            (id) => ({
-              id,
-              options: draft.raceSelections?.powerOptions?.[id],
-            }),
-          ),
-          ...(progressionSummary?.powerChoices || []).filter(
-            ({ type }) => type === "race",
-          ),
-        ],
-      }),
+      granted: getSheetGrantedSpells(draft, progressionSummary),
       attributes:
         progressionSummary?.effectiveAttributes ?? validation.attributes ?? {},
       level: view.summaryLevel,
