@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import {
   Accordion,
   AccordionContent,
@@ -18,6 +20,7 @@ type CollapsibleListProps = {
       badge?: string;
       details?: string[];
       description?: string;
+      action?: ReactNode;
     }[];
   }[];
   empty: string;
@@ -44,7 +47,7 @@ function CollapsibleList({ groups, empty }: CollapsibleListProps) {
           </p>
           <Accordion multiple className="rounded-lg border">
             {group.entries.map(
-              ({ id, name, badge, details = [], description }) => (
+              ({ id, name, badge, details = [], description, action }) => (
                 <AccordionItem key={id} value={id} className="px-3">
                   <AccordionTrigger className="items-center gap-2 py-2.5">
                     <span className="min-w-0 wrap-anywhere">{name}</span>
@@ -60,6 +63,7 @@ function CollapsibleList({ groups, empty }: CollapsibleListProps) {
                     {!description && details.length === 0 && (
                       <p>Sem descrição cadastrada.</p>
                     )}
+                    {action && <div className="mt-1">{action}</div>}
                   </AccordionContent>
                 </AccordionItem>
               ),

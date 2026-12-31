@@ -51,3 +51,50 @@ export function rollMoney(amount: string, random = Math.random) {
     ? Number(withoutCurrency(amount))
     : rollNotation(withoutCurrency(amount), random).total;
 }
+
+type FormulaTerm = { count: number; sides: number; bonus: number };
+
+// "2d6+1d8+3" em termos somados. Devolve `null` quando o texto não é uma
+// fórmula de dados; o limite evita travar a página com um número enorme.
+export function parseDiceFormula(formula: string): FormulaTerm[] | null {
+  const text = formula.replace(/\s+/g, "").replace(/[−–]/g, "-");
+
+  if (!/^[+-]?\d+(d\d+)?([+-]\d+(d\d+)?)*$/i.test(text)) {
+    return null;
+  }
+
+  const terms = text.match(/[+-]?\d+(?:d\d+)?/gi)!.map((term) => {
+    const [amount, sides] = term.toLowerCase().split("d");
+
+    return sides === undefined
+      ? { count: 0, sides: 0, bonus: Number(amount) }
+      : { count: Number(amount), sides: Number(sides), bonus: 0 };
+  });
+
+  return terms.every(
+    ({ count, sides, bonus }) =>
+      count >= 0 &&
+      count <= 100 &&
+      sides <= 1000 &&
+      (count === 0 || sides >= 2) &&
+      Math.abs(bonus) <= 9999,
+  )
+    ? terms
+    : null;
+}
+
+// Rola a fórmula e devolve os dados e o total com os números fixos.
+export function rollFormula(formula: string, random = Math.random) {
+  const terms = parseDiceFormula(formula);
+
+  if (!terms) {
+    throw new Error(`Fórmula de dados inválida: ${formula}.`);
+  }
+
+  const dice = terms.flatMap(({ count, sides }) =>
+    count > 0 ? rollDice(count, sides, random) : [],
+  );
+  const bonus = terms.reduce((total, term) => total + term.bonus, 0);
+
+  return { dice, bonus, total: sumDice(dice) + bonus };
+}

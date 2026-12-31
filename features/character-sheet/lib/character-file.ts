@@ -41,12 +41,15 @@ import {
   getSourceName,
   SOURCE_BASE_BOOK,
 } from "@/features/character-sheet/lib/rules/data/index.ts";
+import { isPoints, isVitals } from "@/features/character-sheet/lib/vitals.ts";
 
 // Saldo inicial de um nível, com os dados rolados quando houve rolagem.
 export type InitialMoneyState = {
   level: number;
   value: number | null;
   dice?: number[];
+  // Mudado à mão: subir de nível não o troca pelo da tabela.
+  adjusted?: boolean;
 };
 
 // O que a tela guarda de uma ficha aberta.
@@ -328,6 +331,8 @@ const isPartnerOptions = fields({
 // Formato das escolhas dentro de cada campo do rascunho. Um arquivo editado à mão
 // com, por exemplo, um texto no lugar de uma lista faria a tela parar.
 const DRAFT_CHECKS: Partial<Record<keyof CharacterDraft, Check>> = {
+  vitals: isVitals,
+  experience: isPoints,
   attributeRolls: recordOf(isNumber),
   baseAttributes: recordOf(isNumber),
   rolledAttributeAssignments: recordOf(isText),
@@ -693,6 +698,9 @@ function validateEquipment(equipment: unknown, errors: string[]) {
       return;
     }
     checkId(errors, INVENTORY_IDS[entry.type], entry.id, "Item");
+    if (entry.displayName && typeof entry.displayName !== "string") {
+      errors.push("Item com nome em formato errado.");
+    }
     if (entry.materialId) {
       checkId(errors, materialIds, entry.materialId, "Material especial");
     }

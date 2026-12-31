@@ -96,6 +96,7 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
           items: [
             { type: "weapon", id: "dagger", quantity: 1 },
             { type: "custom", name: "Corda", quantity: 2 } as EquipmentEntry,
+            { type: "item", id: "backpack", quantity: 1 },
           ],
         },
         {},
@@ -105,8 +106,14 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
       expect(list.groups.map(({ label }) => label)).toEqual([
         "Armas",
         "Armaduras e escudos",
+        "Itens",
         "Outros itens",
       ]);
+      expect(byId.armor!.entries[0]!.details).toContain(
+        "Penalidade de armadura 0",
+      );
+      // A mochila não ocupa espaço, mas tem preço.
+      expect(byId.item!.entries[0]!.details).toEqual(["T$ 2"]);
       expect(byId.weapon!.entries[0]!.details).toEqual(
         expect.arrayContaining(["Dano 1d4", "Crítico 19"]),
       );
@@ -339,6 +346,25 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
       expect(groups).toHaveLength(1);
       expect(groups[0]!.label).toBe("Magias concedidas (Dahllan)");
       expect(groups[0]!.spells[0]!.description).toMatch(/Sabedoria \(CD 13\)/);
+    });
+  });
+
+  describe(".buildSheetView() experience", () => {
+    test("A guardada, ou a do nível quando ela é menor", () => {
+      const experienceOf = (experience: number, level: number) => {
+        const character = makeSheetCharacter();
+
+        return buildSheetView({
+          ...character,
+          draft: { ...character.draft, experience },
+          view: { ...character.view, summaryLevel: level },
+        }).experience;
+      };
+
+      expect(experienceOf(0, 1)).toBe(0);
+      expect(experienceOf(900, 1)).toBe(900);
+      expect(experienceOf(900, 2)).toBe(1000);
+      expect(experienceOf(1100, 2)).toBe(1100);
     });
   });
 

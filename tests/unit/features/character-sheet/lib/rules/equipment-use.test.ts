@@ -6,7 +6,7 @@ import {
   calculateEquipmentEffects,
   describeEquipmentUse,
   getItemUseSlot,
-  reduceDamageStep,
+  shiftDamageStep,
 } from "@/features/character-sheet/lib/rules/equipment-use.ts";
 import { calculateEquipmentLoad } from "@/features/character-sheet/lib/rules/equipment.ts";
 import type {
@@ -23,16 +23,19 @@ const worn = (id: string): EquipmentEntry => ({
 const armorById = (id: string) => armors.find((armor) => armor.id === id);
 
 describe("features/character-sheet/lib/rules/equipment-use.ts", () => {
-  describe(".reduceDamageStep()", () => {
-    test("Com um e com dois passos", () => {
-      expect(reduceDamageStep("1d4")).toBe("1d3");
-      expect(reduceDamageStep("1d6")).toBe("1d4");
-      expect(reduceDamageStep("1d12", 2)).toBe("1d8");
+  describe(".shiftDamageStep()", () => {
+    test("Com passos para cima e para baixo, como na tabela 3-2", () => {
+      expect(shiftDamageStep("1d4", -1)).toBe("1d3");
+      expect(shiftDamageStep("1d12", -2)).toBe("1d8");
+      expect(shiftDamageStep("2d6", -1)).toBe("1d10");
+      expect(shiftDamageStep("1d8", 1)).toBe("1d10");
+      expect(shiftDamageStep("2d6", 1)).toBe("3d6");
+      expect(shiftDamageStep("2d4", 2)).toBe("1d12");
     });
 
-    test("Com o menor passo e com dado desconhecido", () => {
-      expect(reduceDamageStep("1")).toBe("1");
-      expect(reduceDamageStep("2d4")).toBeNull();
+    test("Com o menor passo e com dado que a tabela não traz", () => {
+      expect(shiftDamageStep("1", -1)).toBe("1");
+      expect(shiftDamageStep("7d7", 1)).toBeNull();
     });
   });
 

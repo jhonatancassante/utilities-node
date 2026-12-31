@@ -15,6 +15,7 @@ import {
   toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.ts";
 import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.ts";
+import { getSheetGrantedSpells } from "@/features/character-sheet/lib/sheet-view.ts";
 import RacePowerOptionFields from "@/features/character-sheet/components/RacePowerOptionFields";
 import { getRaceTierChoiceId } from "@/features/character-sheet/lib/rules/race-powers.ts";
 import { PROFICIENCY_LABELS } from "@/features/character-sheet/lib/labels.ts";
@@ -105,7 +106,9 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
     handlePowerChange,
     updatePowerOption,
     deityId,
+    draft,
     levels,
+    progression,
   } = progress;
   const {
     entry,
@@ -116,6 +119,21 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
     powerOptions,
     selectedPower,
   } = level;
+  const chosenFocusIds = levels.flatMap(({ power }) =>
+    power?.id === "foco-em-magia" ? power.options?.focusSpellId || [] : [],
+  );
+  // Foco em Magia vale para as magias que o personagem lança; a Especialização, só
+  // para as que já têm o Foco.
+  const focusSpellIds =
+    entry.power?.id === "especializacao-em-magia" && chosenFocusIds.length
+      ? chosenFocusIds
+      : [
+          ...allSelectedKnownSpellIds,
+          ...(progression.knownSpellIds || []),
+          ...getSheetGrantedSpells(draft, progression).map(
+            ({ spellId }) => spellId,
+          ),
+        ];
 
   return (
     <>
@@ -263,6 +281,23 @@ function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
               )}
               selected={entry.power?.options?.spellId || ""}
               onChange={(value) => updatePowerOption(index, "spellId", value)}
+            />
+          )}
+          {["foco-em-magia", "especializacao-em-magia"].includes(
+            entry.power?.id as string,
+          ) && (
+            <PowerChoiceList
+              label="Magia escolhida"
+              name="Magia escolhida"
+              allowEmpty={false}
+              emptyLabel="Selecione uma magia"
+              options={toSpellChoiceOptions(
+                spells.filter(({ id }) => focusSpellIds.includes(id)),
+              )}
+              selected={entry.power?.options?.focusSpellId || ""}
+              onChange={(value) =>
+                updatePowerOption(index, "focusSpellId", value)
+              }
             />
           )}
           {entry.power?.id === "spirit-totem" &&

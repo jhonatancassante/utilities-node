@@ -1,3 +1,4 @@
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
 import {
   trainerBreathEnergies,
   trainerCompanionSizes,
@@ -38,11 +39,11 @@ import type {
   AttributeId,
   AttributeModifiers,
 } from "@/features/character-sheet/lib/rules/data/attributes.ts";
-import type { EquipmentItem } from "@/features/character-sheet/lib/rules/data/items.ts";
 import type { Spell } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 import { spellsByName } from "@/features/character-sheet/lib/spell-options.ts";
 import {
   getInventoryItemName,
+  describeCatalogItem,
   inventoryOptions,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
@@ -160,7 +161,14 @@ type SpellGroup = {
   classId: string;
   className: string;
   label?: string;
-  spells: { id: string; name: string; circle: number; description: string }[];
+  spells: {
+    id: string;
+    name: string;
+    circle: number;
+    description: string;
+    // Só nas magias concedidas; `null` quando o livro não define o atributo.
+    attribute?: AttributeId | null;
+  }[];
 };
 
 type GrantedSpellContext = {
@@ -240,6 +248,21 @@ export function getClassFeatureDescription(classId: string, featureId: string) {
 }
 
 // Nome de um poder de raça com as escolhas extras (perícia, magia, opção).
+// Magias escolhidas em Foco em Magia e em Especialização em Magia.
+function getFocusSpellNames(
+  powerId: string,
+  powerChoices: readonly SheetPowerChoice[],
+) {
+  const names = powerChoices
+    .filter(({ id }) => id === powerId)
+    .flatMap(
+      ({ options }) =>
+        spellsByName.find(({ id }) => id === options?.focusSpellId)?.name || [],
+    );
+
+  return names.length ? `Escolhida: ${names.join(", ")}.` : "";
+}
+
 function formatRacePowerName(id: string, options: PowerChoiceOptions = {}) {
   const power = racePowers[id];
   const details = (power?.options || [])
@@ -541,6 +564,7 @@ export function buildPowerGroups({
       description: [
         classPower?.description || getPowerDescription(id, owner),
         ...choiceLines,
+        getFocusSpellNames(id, powerChoices),
         id === "ecclesiastical-authority" && devotion?.deityId
           ? `Variante de Deuses de Arton: ${ecclesiasticalAuthorityByDeity[devotion.deityId] || ""}`
           : "",
@@ -684,6 +708,7 @@ function buildGrantedSpellGroups(
       id: entry.spellId,
       name: entry.name,
       circle: entry.circle,
+      attribute: attribute ?? null,
       description: [details, entry.description].filter(Boolean).join(" "),
     });
     groups.set(key, group);
@@ -729,51 +754,7 @@ function buildClassSpellGroups(
   });
 }
 
-const RANGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  short: "curto",
-  medium: "médio",
-  long: "longo",
-  special: "especial",
-});
-
-const DAMAGE_TYPE_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  slashing: "corte",
-  piercing: "perfuração",
-  bludgeoning: "impacto",
-  "slashing/piercing": "corte/perfuração",
-  "bludgeoning/piercing": "impacto/perfuração",
-  acid: "ácido",
-});
-
-const plural = (count: number, one: string, many: string) =>
-  count === 1 ? one : many;
-
-export const spacesLabel = (spaces?: number | null) =>
-  Number.isFinite(spaces)
-    ? `${String(spaces).replace(".", ",")} ${plural(spaces!, "espaço", "espaços")}`
-    : "";
-
-function weaponDetails(weapon: Weapon) {
-  return [
-    weapon.attackBonus && `Ataque +${weapon.attackBonus}`,
-    weapon.damage && `Dano ${weapon.damage}`,
-    weapon.damageBonus && `Dano +${weapon.damageBonus}`,
-    weapon.critical && `Crítico ${weapon.critical}`,
-    weapon.range && `Alcance ${RANGE_LABELS[weapon.range] || weapon.range}`,
-    DAMAGE_TYPE_LABELS[weapon.damageType!],
-    spacesLabel(weapon.spaces),
-  ].filter(Boolean) as string[];
-}
-
-function armorDetails(armor: Armor) {
-  return [
-    Number.isFinite(armor.defenseBonus) && `Defesa +${armor.defenseBonus}`,
-    armor.armorPenalty > 0 && `Penalidade de armadura ${armor.armorPenalty}`,
-    spacesLabel(armor.spaces),
-  ].filter(Boolean) as string[];
-}
-
-// Dano, defesa, espaços e texto de um item, do catálogo ou personalizado.
+// Preço, dano, defesa, espaços e texto de um item, do catálogo ou personalizado.
 export function describeEquipmentEntry(
   entry: EquipmentEntry,
 ): EntryDescription {
@@ -785,42 +766,26 @@ export function describeEquipmentEntry(
     };
   }
 
-  const catalogItem = inventoryOptions.find(
-    (item) => item.type === entry.type && item.id === entry.id,
-  );
+  // Item que não ocupa espaço, como a mochila, fica fora de `inventoryOptions`.
+  const catalogItem: Parameters<typeof describeCatalogItem>[0] | undefined =
+    inventoryOptions.find(
+      (item) => item.type === entry.type && item.id === entry.id,
+    ) ??
+    (entry.type === "item"
+      ? equipmentItems.find(({ id }) => id === entry.id)
+      : undefined);
 
   if (!catalogItem) {
     return { details: [], description: "", spaces: null };
   }
 
-  const spaces = Number.isFinite(catalogItem.spaces)
-    ? catalogItem.spaces!
-    : null;
-
-  // O `type`, igual ao da linha, diz de que catálogo o item veio.
-  if (entry.type === "weapon") {
-    return {
-      details: weaponDetails(catalogItem as Weapon),
-      description:
-        (catalogItem as Weapon).effect ||
-        (catalogItem as Weapon).description ||
-        "",
-      spaces,
-    };
-  }
-
-  if (entry.type === "armor") {
-    return {
-      details: armorDetails(catalogItem as Armor),
-      description: (catalogItem as Armor).effect || "",
-      spaces,
-    };
-  }
+  // Só as armas têm `description`, e as munições não têm nenhum dos dois.
+  const { effect, description } = catalogItem as Partial<Weapon>;
 
   return {
-    details: [spacesLabel(catalogItem.spaces)].filter(Boolean),
-    description: (catalogItem as EquipmentItem).effect || "",
-    spaces,
+    details: describeCatalogItem(catalogItem),
+    description: effect || description || "",
+    spaces: Number.isFinite(catalogItem.spaces) ? catalogItem.spaces! : null,
   };
 }
 
@@ -925,7 +890,7 @@ export function buildEquipmentList(
         name: worn.name,
         quantity: 1,
         worn: true,
-        details: armorDetails(worn),
+        details: describeCatalogItem(worn),
         description: [
           worn.effect,
           describeEnchantments(
@@ -1269,6 +1234,39 @@ function buildTrainerCompanions({
   };
 }
 
+// Magias que a raça, a origem, os deuses e as distinções dão ao personagem.
+export const getSheetGrantedSpells = (
+  draft: SheetCharacter["draft"],
+  progression?: {
+    powerChoices?: SheetPowerChoice[];
+    classLevels?: Record<string, number>;
+  } | null,
+) =>
+  getGrantedSpells({
+    raceId: draft.raceId,
+    raceChoices: draft.raceSelections,
+    originId: draft.originId,
+    originSelections: draft.originSpecialSelections,
+    deityPowerIds: draft.deityPowers,
+    distinctionPowerIds: (progression?.powerChoices || [])
+      .filter(({ type }) => type === "distinction")
+      .map(({ id }) => id),
+    classLevels: progression?.classLevels || {
+      [draft.classId]: 1,
+    },
+    racePowerChoices: [
+      ...getCreationRacePowerIds(draft.raceId, draft.raceSelections).map(
+        (id) => ({
+          id,
+          options: draft.raceSelections?.powerOptions?.[id],
+        }),
+      ),
+      ...(progression?.powerChoices || []).filter(
+        ({ type }) => type === "race",
+      ),
+    ],
+  });
+
 export function buildSheetView(character: SheetCharacter) {
   const { draft, validation, progressionSummary, view, selectedRace } =
     character;
@@ -1323,6 +1321,16 @@ export function buildSheetView(character: SheetCharacter) {
     raceId: draft.raceId,
     raceChoices: draft.raceSelections,
   });
+  const weaponContext = {
+    originEffects,
+    classProficiencies: proficiencies,
+    alreadyProficient,
+    stoneAxeWeapons:
+      draft.classId === "stone-axe" ||
+      progressionSummary?.classLevels?.["stone-axe"]
+        ? [...stoneAxeWeaponIds, ...proficiencies]
+        : [],
+  };
 
   return {
     trainer: buildTrainerCompanions({ draft, progressionSummary, validation }),
@@ -1332,7 +1340,10 @@ export function buildSheetView(character: SheetCharacter) {
     imageUrl: draft.imageUrl,
     subtitle: `${selectedRace?.name || "Raça"} · ${view.summaryClassLabel}`,
     level: view.summaryLevel,
-    experience: getLevelExperience(view.summaryLevel) ?? null,
+    experience: Math.max(
+      draft.experience,
+      getLevelExperience(view.summaryLevel) ?? 0,
+    ),
     money: getCharacterMoney(character),
     size: SIZE_LABELS[stats?.size as string] || "—",
     movement: buildMovementRows(stats?.movement),
@@ -1377,44 +1388,17 @@ export function buildSheetView(character: SheetCharacter) {
       },
     }),
     spells: buildKnownSpells(draft.knownSpellsByClass, {
-      granted: getGrantedSpells({
-        raceId: draft.raceId,
-        raceChoices: draft.raceSelections,
-        originId: draft.originId,
-        originSelections: draft.originSpecialSelections,
-        deityPowerIds: draft.deityPowers,
-        distinctionPowerIds: (progressionSummary?.powerChoices || [])
-          .filter(({ type }) => type === "distinction")
-          .map(({ id }) => id),
-        classLevels: progressionSummary?.classLevels || {
-          [draft.classId]: 1,
-        },
-        racePowerChoices: [
-          ...getCreationRacePowerIds(draft.raceId, draft.raceSelections).map(
-            (id) => ({
-              id,
-              options: draft.raceSelections?.powerOptions?.[id],
-            }),
-          ),
-          ...(progressionSummary?.powerChoices || []).filter(
-            ({ type }) => type === "race",
-          ),
-        ],
-      }),
+      granted: getSheetGrantedSpells(draft, progressionSummary),
       attributes:
         progressionSummary?.effectiveAttributes ?? validation.attributes ?? {},
       level: view.summaryLevel,
     }),
     defenseTraits: buildDefenseTraits({ equipmentLoad, originEffects }),
-    equipment: buildEquipmentList(draft.equipment, equipmentLoad, {
-      originEffects,
-      classProficiencies: proficiencies,
-      alreadyProficient,
-      stoneAxeWeapons:
-        draft.classId === "stone-axe" ||
-        progressionSummary?.classLevels?.["stone-axe"]
-          ? [...stoneAxeWeaponIds, ...proficiencies]
-          : [],
-    }),
+    equipment: buildEquipmentList(
+      draft.equipment,
+      equipmentLoad,
+      weaponContext,
+    ),
+    weaponContext,
   };
 }

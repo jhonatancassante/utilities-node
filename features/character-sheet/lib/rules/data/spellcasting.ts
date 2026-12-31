@@ -48,29 +48,10 @@ export const spellManaCosts: Readonly<Record<number, number>> = Object.freeze({
   5: 15,
 });
 
-const baseSpellcastingRules: { general: object } & Record<
+const baseSpellcastingRules: Record<
   "arcanist" | "bard" | "cleric" | "friar" | "druid",
   SpellcastingRules
 > = {
-  general: {
-    requiresFreeHand: true,
-    requiresVerbalComponent: true,
-    concentrationChecks: {
-      damage: "damageTaken",
-      difficult: "15 + spellManaCost",
-      terrible: "20 + spellManaCost",
-    },
-    arcaneArmorCheck: "20 + spellManaCost + armorPenalty",
-    maximumManaSpentPerSpell: "characterLevel + applicableBonuses",
-    enhancementRules: {
-      increasesAreCumulative: true,
-      reductionsAreCumulative: false,
-      minimumManaCost: 1,
-      sameCharacteristicChangesDoNotStack: true,
-      trickIsMutuallyExclusive: true,
-      classSpellCirclePrerequisiteUsesLearningClass: true,
-    },
-  },
   arcanist: {
     type: "arcane",
     attributeByPath: {
@@ -140,7 +121,6 @@ const baseSpellcastingRules: { general: object } & Record<
 };
 
 // Variantes conjuram como a classe indicada ou com regras próprias.
-// `general` são regras gerais, não de uma classe: ninguém o procura por id.
 export const spellcastingRules = Object.freeze({
   ...baseSpellcastingRules,
   ...Object.fromEntries(

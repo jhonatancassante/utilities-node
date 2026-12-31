@@ -312,9 +312,8 @@ function useCharacterDraft() {
         moneyByLevel.current[1] = rolled;
         setInitialMoneyState(rolled);
       },
-      setInitialMoney: (level: number, value: number | null) => {
-        const next = { level, value };
-        moneyByLevel.current[level] = next;
+      setInitialMoney: (next: InitialMoneyState) => {
+        moneyByLevel.current[next.level] = next;
         setInitialMoneyState(next);
       },
       // Chamadas pelos componentes filhos (equipamento e evolução).
@@ -333,7 +332,7 @@ function useCharacterDraft() {
             return current;
           }
 
-          return resolveMoneyForLevel(moneyByLevel.current, level);
+          return resolveMoneyForLevel(moneyByLevel.current, level, current);
         });
       },
     }),

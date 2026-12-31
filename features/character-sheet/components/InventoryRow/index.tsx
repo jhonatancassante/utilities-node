@@ -21,19 +21,17 @@ import {
 import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import InlineCheckbox from "@/features/character-sheet/components/InlineCheckbox";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import { SheetHelper } from "@/features/character-sheet/components/SheetSection";
 import type { EquipmentEntry } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import type { EnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
 import type { getItemUseSlot } from "@/features/character-sheet/lib/rules/equipment-use.ts";
-import {
-  describeEquipmentEntry,
-  spacesLabel,
-} from "@/features/character-sheet/lib/sheet-view.ts";
+import { spacesLabel } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
+import { describeEquipmentEntry } from "@/features/character-sheet/lib/sheet-view.ts";
 
 type InventoryRowProps = {
   item: EquipmentEntry;
   // Armadura ou escudo que a pessoa está vestindo.
   equipped: boolean;
+  quantityLocked?: boolean;
   // Só um item personalizado antigo fica sem nome (e ele não aceita encantos).
   name?: string;
   effectText?: string;
@@ -41,7 +39,6 @@ type InventoryRowProps = {
   onInUseChange: (inUse: boolean) => void;
   handsError?: string;
   materialOptions?: ComponentProps<typeof PowerChoiceList>["options"];
-  materialEffectText?: string;
   onMaterialChange: (materialId: string) => void;
   enchantmentKind?: EnchantableKind | null;
   onEnchantmentsChange: (enchantmentIds: string[]) => void;
@@ -52,13 +49,13 @@ type InventoryRowProps = {
 function InventoryRow({
   item,
   equipped,
+  quantityLocked = false,
   name,
   effectText,
   useSlot,
   onInUseChange,
   handsError,
   materialOptions = [],
-  materialEffectText,
   onMaterialChange,
   enchantmentKind = null,
   onEnchantmentsChange,
@@ -106,7 +103,7 @@ function InventoryRow({
           className="w-16"
           aria-label={`Quantidade de ${name}`}
           value={item.quantity}
-          disabled={item.source === "starting-equipment"}
+          disabled={quantityLocked}
           onChange={(event) => onQuantityChange(Number(event.target.value))}
         />
         <Hint label="Remover">
@@ -140,13 +137,13 @@ function InventoryRow({
         {materialOptions.length > 0 && (
           <PowerChoiceList
             name={`Material especial de ${name}`}
+            showDescription
             emptyLabel="Sem material especial"
             options={materialOptions}
             selected={item.materialId || ""}
             onChange={onMaterialChange}
           />
         )}
-        {materialEffectText && <SheetHelper>{materialEffectText}</SheetHelper>}
         {enchantmentKind && (
           <Collapsible className="flex flex-col gap-2">
             <CollapsibleTrigger

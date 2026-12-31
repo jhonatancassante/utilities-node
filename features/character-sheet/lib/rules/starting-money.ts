@@ -35,13 +35,18 @@ export function rollInitialMoneyDetailed(random = Math.random) {
   return { dice, total: sumDice(dice) };
 }
 
-// Saldo inicial de um nível: o que foi rolado ou ajustado naquele nível
+// Saldo de um nível: o atual, se foi mudado à mão; o que foi rolado ou ajustado naquele nível
 // (`moneyByLevel`) ou, sem registro, o valor da Tabela 3-1. No 1º nível, sem
 // rolagem, devolve `null` (a rolagem de 4d6 é obrigatória).
 export function resolveMoneyForLevel(
   moneyByLevel: Record<number, InitialMoneyState | undefined> | undefined,
   level: number,
+  current?: InitialMoneyState | null,
 ): InitialMoneyState | null {
+  if (current?.adjusted) {
+    return { ...current, level };
+  }
+
   return (
     moneyByLevel?.[level] ??
     (level === 1 ? null : { level, value: initialMoneyByLevel[level]! })

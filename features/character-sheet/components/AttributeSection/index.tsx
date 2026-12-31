@@ -22,6 +22,7 @@ import {
   getKhalmyrAvailableValues,
   getKhalmyrRemainingValues,
 } from "@/features/character-sheet/lib/rules/attributes.ts";
+import { signed } from "@/features/character-sheet/lib/labels.ts";
 
 const METHOD_TABS = [
   { id: "free", label: "Livre" },
@@ -42,8 +43,6 @@ const freeValues = Array.from(
   { length: FREE_ATTRIBUTE_MAX - FREE_ATTRIBUTE_MIN + 1 },
   (_, index) => FREE_ATTRIBUTE_MIN + index,
 );
-
-const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
 
 // Valor grande com os botões de menos e mais, que pulam para o próximo valor da
 // lista (os que o método ainda permite).

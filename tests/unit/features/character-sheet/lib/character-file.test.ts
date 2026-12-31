@@ -21,13 +21,21 @@ import {
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { distinctions } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import { initialVitals } from "@/features/character-sheet/lib/vitals.ts";
 import type { ClassChoicesById } from "@/features/character-sheet/lib/rules/progression.ts";
 import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
 
 // Snapshot frouxo: os casos abaixo o estragam de propósito.
 type LooseSnapshot = {
   draft: Record<string, unknown> & {
-    equipment: { items: { type: string; id: string; materialId?: string }[] };
+    equipment: {
+      items: {
+        type: string;
+        id: string;
+        materialId?: string;
+        displayName?: unknown;
+      }[];
+    };
   };
   progression: { levels: { power?: { type: string; id: string } }[] };
 };
@@ -529,9 +537,24 @@ describe("features/character-sheet/lib/character-file.ts", () => {
         'Item desconhecido: "xxx".',
       ],
       [
+        "item com nome que não é texto",
+        (s) => (s.draft.equipment.items[0]!.displayName = { a: 1 }),
+        "Item com nome em formato errado.",
+      ],
+      [
         "parceiro inexistente",
         (s) => (s.draft.partners = [{ id: "xxx", level: "beginner" }]),
         'Parceiro desconhecido: "xxx".',
+      ],
+      [
+        "PV perdidos negativos",
+        (s) => (s.draft.vitals = { ...initialVitals, hitPointsLost: -1 }),
+        "Tipo inválido no campo vitals.",
+      ],
+      [
+        "experiência negativa",
+        (s) => (s.draft.experience = -1),
+        "Tipo inválido no campo experience.",
       ],
       [
         "campo desconhecido",

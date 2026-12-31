@@ -8,6 +8,8 @@ O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do
 - `lib/rules/attributes.ts`: compra por pontos, conversão de rolagens e modificadores raciais.
 - `lib/rules/calculations.ts`: cálculos derivados.
 - `lib/rules/choices.ts`: requisitos e validação de escolhas.
+- `lib/rules/attacks.ts` e `lib/rules/dice.ts`: teste de ataque, dano, crítico e rolagem de fórmulas (`2d6+3`).
+- `lib/rules/spellcasting.ts`: custo, limite de PM, CD e testes para lançar magias.
 - `lib/rules/creation-validation.ts`: validação do rascunho de criação do personagem.
 - `lib/rules/progression-validation.ts`: validação da evolução por níveis e multiclasse.
 
@@ -16,15 +18,52 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 ## Passo a passo da criação
 
 - `lib/creation-steps.ts` lista as etapas e os campos (`fields`) que cada uma mostra. Etapa sem nada a escolher some do passo a passo: origem (raça ou idade sem origem), escolhas da raça e, no 1º nível, parceiros e montaria (só aparece para quem tem ou recebe algum, ver `hasPartners`).
+- **Ordem das etapas:** a origem vem antes das perícias porque a lista dela é a mais curta. O que os poderes da origem costumam exigir vem antes dela: a perícia obrigatória da classe (Luta ou Pontaria) junto da classe, e as escolhas da raça que mudam atributos (`RACE_ATTRIBUTE_CHOICES`, bônus flexíveis e raças abertas) na etapa Atributos.
 - Toda validação devolve as pendências com o campo que as causou (`{ field, message }`, com `createIssues` em `lib/rules/issues.ts`). É o campo, e não o texto, que decide a etapa e onde o erro aparece. O mesmo texto fica no resumo da etapa e junto do campo.
 - **Pendência nova:** use `report("campo", "mensagem")`, inclua o campo em `CREATION_STEPS` e mostre o erro na tela com `getFieldErrors("campo")`. Campo que não está em nenhuma etapa só aparece na revisão; o teste `creation-steps.test.ts` falha se sobrar algum.
 - O caminho e a linhagem do arcanista, as escolas de magia, o protótipo e o melhor amigo são escolhidos junto com a classe. `withCreationFeatureChoices` leva essas escolhas ao 1º nível da evolução.
+
+## Rolagens e ferramentas de mesa
+
+Na ficha pronta, o botão com o ícone de dados rola os testes. A ficha não guarda os resultados, só os PV, os PM e os efeitos ligados (`draft.vitals`) e a experiência (`draft.experience`). O PDF continua com os totais.
+
+As janelas calculam tudo o que a ficha sabe. O que depende da cena (flanquear, gastar PM) vira uma chave, que só aparece para quem tem a habilidade e já mostra o bônus e o custo. Os campos de digitar ficam fechados em "Ajustar à mão" (`components/ManualAdjustments`).
+
+- **PV e PM** (`components/VitalsCard` e `lib/vitals.ts`): a ficha guarda quanto foi **perdido**, não o atual. Por isso uma ficha antiga abre inteira e subir de nível aumenta o atual junto com o total. Os temporários são gastos primeiro (p. 106). Com 0 PV ou menos o personagem sangra, e morre com –10 ou metade negativa do total, o que for mais baixo (p. 236). "Desfazer" volta as mudanças feitas desde que a ficha abriu.
+- **Campos de ajuste** (`components/AdjustmentField`): `-5` desconta, `+3` soma e `20` troca o valor.
+- **Experiência:** fica no cabeçalho e vale no mínimo a do nível (`buildSheetView`). Por isso subir de nível não grava nada nela, e desistir no meio volta ao número de antes. Com o bastante para o próximo nível, a ficha avisa e o botão "Subir de nível" muda de cor; sem o bastante, ele pede confirmação, mas não bloqueia. O "Desfazer" vale para ela também.
+- **Descanso** (`components/RestDialog` e `lib/rules/rest.ts`): condição, comida e cuidados. O que muda o descanso sempre (raça, poder, origem) entra sozinho; o que depende da noite é uma chave de `restRules`.
+- **Gasto de PM:** as janelas recebem um `ManaPool`. Rolar um ataque, lançar uma magia ou ligar uma habilidade num teste desconta os PM, e a janela diz quanto falta quando não dá.
+- **Efeitos ativos:** habilidade com `lasts: true` (as de ataque em `activeAttackRules`, as demais em `data/lasting-effects.ts`) fica no cartão de ataques, é paga ao ligar e vale até ser desligada ou até o descanso. Ela pode mudar ataque, dano, Defesa, perícias e atributos e dar pontos temporários; o que a ficha não soma, como redução de dano, vai em `note`.
+- **Novo turno** (`startTurn`): cobra 1 PM de cada efeito `sustained` (p. 227), aplica a cura por turno (Aura de Cura, Cura Acelerada) e encerra os `oneTurn`, como Baluarte. Sem PM, o sustentado acaba.
+- **Atributos e perícias** (`components/RollDialog`): 1d20 mais o valor da ficha e as habilidades de `getTestBoosts`. Um 20 no dado é sempre sucesso e um 1 é sempre falha (p. 221). Perícia que exige treinamento fica sem rolagem para quem não é treinado.
+- **Ataques** (`components/AttacksCard` e `components/AttackDialog`): armas do inventário, escudo, arma natural e ataque desarmado. Um botão rola o ataque e o dano, com o crítico. `lib/rules/attacks.ts` faz a conta e `lib/rules/data/attack-effects.ts` lista as habilidades: `passiveAttackRules` valem sempre e `activeAttackRules` são as chaves. No crítico só os dados da arma são multiplicados (p. 230).
+- **Magias** (`components/SpellDialog`): custo, limite, CD e dados já com esotéricos, itens mágicos, linhagens e poderes (`lib/rules/data/spell-effects.ts`). Um botão rola os testes que a magia pede (armadura, foco, concentração, Usurpar) e, se passar, os dados.
+- **Ferramentas de mesa** (`components/TableTools`): Forma Selvagem (só para quem tem o poder), fabricar item (só para quem é treinado em um Ofício que fabrica algo) e desafio divino (só para deuses menores). Sem nenhuma, o cartão não aparece.
+- **Fabricar item** (`components/CraftDialog` e `lib/crafting.ts`): lista só o que os Ofícios do personagem fazem (p. 121), com a penalidade por falta de instrumentos. Melhorias e materiais especiais mostram preço, CD e tempo para todos, mas a rolagem exige Fabricar Item Superior ou outra habilidade de `SUPERIOR_ABILITIES` (p. 166). Consumíveis podem sair em mais de uma unidade com –5 (`getCraftQuantity`): duas, ou até cinco nos pratos especiais (p. 162).
+
+Item, poder ou habilidade nova que mexa num ataque ou numa magia entra como uma linha nessas duas tabelas.
+
+### Limitações conhecidas (rolagens)
+
+- A ficha não acompanha munição nem condições.
+- Bônus que crescem por acerto (Sanguinário, Estudar o Adversário), as poses do Henshin, Força da Natureza e as magias lançadas em si não entram sozinhos: use "Ajustar à mão".
+- Constituição aumentada por um efeito não muda os PV.
+- Só o Ataque Especial deixa gastar menos PM. As outras habilidades usam sempre o máximo do nível.
+- Só entram efeitos com número. Os que dependem de interpretação ficam na descrição do poder.
+- Os dados de uma magia saem do texto dela (`getSpellRolls` e `parseSpellEnhancement`).
+- Tiro de Abate também dobra os dados da Marca da Presa no crítico; isso não entra sozinho.
+- O preço de alguns materiais fica com o mestre e não entra no custo de fabricar.
 
 ## Exportar, importar, PDF e personagens salvos
 
 - `lib/character-file.ts`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida, id inexistente e escolha em formato errado (`DRAFT_CHECKS`): um texto no lugar de uma lista faria a tela parar. É o mesmo conteúdo guardado no banco.
 - `lib/character-pdf-model.ts` e `lib/character-pdf.ts`: PDF no navegador com pdf-lib, nas versões resumida (só nomes) e completa (com descrições). A página 1 traz a experiência (acima de Tamanho), o equipamento, os parceiros e montarias e, logo depois, Carga e Dinheiro; a versão completa detalha os parceiros nas páginas seguintes. Parceiros e montarias também aparecem na ficha em tela, em abas próprias abaixo do card de Defesa/Poderes/Magias/Equipamento (`buildPartnerGroups`).
 - Personagens salvos (só logados): `models/character.ts` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.ts` e `components/SavedCharacters` formam a lista "Meus personagens".
+- Numa ficha já salva na conta, mudar só os PV, os PM, os efeitos, a experiência, o equipamento e o dinheiro salva sozinho depois de 2 segundos (`differsOnlyInTableState`, em `components/CharacterCreator`). Qualquer outra mudança, e as feitas no passo a passo, esperam o "Salvar alterações".
+- **Itens carregados** (`components/CarriedItems`): a mesma lista serve à criação e à aba Equipamento da ficha pronta, onde "Adicionar ou remover itens" a abre em uma janela.
+- **Campos que escolhem um item**: a descrição de cada opção vem de `toItemOption` (preço, espaços, dano e crítico, Defesa e penalidade) e a dos materiais especiais, de `getMaterialOptions`, com o preço da peça que os recebe.
+- **Dinheiro**: o campo da aba Equipamento grava em `initialMoneyState` com `adjusted`. Assim, subir de nível não o troca pelo valor da Tabela 3-1.
 - `hooks/use-local-draft.ts`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.
 - Ao mudar o formato de forma incompatível, aumente `SCHEMA_VERSION` e escreva a conversão das versões antigas antes de recusá-las.
 
@@ -263,7 +302,7 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 
 - **Atributos variados — Khalmyr (p. 281):** quarto método na aba de atributos ("Khalmyr"). Distribui os valores fixos 3, 3, 2, 1, 0 e –1, um por atributo, sem rolagem. O rascunho começa numa distribuição válida e, ao escolher um valor já usado, a tela troca os dois atributos. A validação (`validateKhalmyrAttributes`) exige exatamente esses valores. Os outros métodos novos (Clássica, Épica, Valkaria, Nimb e Pontos Variados) ficaram de fora.
 - **Devoções abertas (p. 281):** switch "Devoções abertas" na etapa de divindade (`openDevotions` no rascunho, preservado ao trocar de raça). Com ele ligado, `canChooseDeity` libera qualquer divindade, sem as listas de raça e de classe (inclui druida e paladino). As exigências da própria divindade continuam: gênero (Lena, Tenebra...), povo Duyshidakk e clériga de Lena. A validação da criação e a da evolução usam o mesmo parâmetro.
-- **Raças abertas (p. 281):** switch "Raças abertas" na etapa de identidade e raça (`openRaces` no rascunho). Ligado, cada modificador fixo da raça (e do conjunto escolhido, como na linhagem do suraggel) vira uma "vaga" (`getRaceModifierSlots`) que o jogador aplica no atributo que quiser, no máximo um por atributo, na etapa de escolhas da raça (que passa a aparecer nas raças que têm modificadores fixos). `applyRaceModifiers` valida a distribuição. Bônus flexíveis (humano, golem de bronze), duende animal e herança de Al-Gazara continuam como eram.
+- **Raças abertas (p. 281):** switch "Raças abertas" na etapa de identidade e raça (`openRaces` no rascunho). Ligado, cada modificador fixo da raça (e do conjunto escolhido, como na linhagem do suraggel) vira uma "vaga" (`getRaceModifierSlots`) que o jogador aplica no atributo que quiser, no máximo um por atributo, na etapa Atributos. `applyRaceModifiers` valida a distribuição. Bônus flexíveis (humano, golem de bronze), duende animal e herança de Al-Gazara continuam como eram.
 - **Idades variadas (pp. 288–291):** seção "Idade" na etapa de identidade (`ageBracket`, `ageComplications` e `agePower` no rascunho; `lib/rules/age.ts` e `data/books/herois-de-arton/ages.ts`). As sete faixas (criança a ancião) mostram os anos escalados pela raça (`getAgeRanges`). São aplicados: modificadores de atributo da Tabela 4-2, níveis extras (maduro +1, idoso +2, ancião +3, criados em `handleFinish`), +2 Defesa e +5 em resistências da criança, +3 PM do adolescente, tamanho uma categoria menor para a criança, criança sem origem (etapa oculta), adolescente com um único benefício de origem, poder "Já Vi Coisas" do adulto, complicações obrigatórias (maduro 2, idoso 3, ancião 4) e o bloqueio de Aumento de Atributo em Força, Destreza e Constituição. Das 19 complicações só os efeitos numéricos entram nas contas (–2 PV/nível, –1 PM/nível, –3 m de deslocamento, penalidades de perícia); as demais aparecem como texto na ficha. Não modelados: regional/"benefício único perde perícia de classe" do adolescente, envelhecimento durante a campanha e Fonte da Juventude.
 
 ## Deuses Menores

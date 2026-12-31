@@ -3,7 +3,6 @@
 // tem campo cai na revisão final, então nada passa sem ser notado.
 
 import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.ts";
-import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.ts";
 import {
   raceAllowsOrigin,
   raceHasCreationChoices,
@@ -25,6 +24,8 @@ export const CREATION_STEPS: readonly CreationStep[] = Object.freeze([
       "image",
       "race",
       "class",
+      "classSkillGroups",
+      "craft-classSkillGroupSelections",
       "origin",
       "classPath",
       "bloodline",
@@ -37,7 +38,11 @@ export const CREATION_STEPS: readonly CreationStep[] = Object.freeze([
       "age",
     ],
   },
-  { id: "attributes", label: "Atributos", fields: ["attributes"] },
+  {
+    id: "attributes",
+    label: "Atributos",
+    fields: ["attributes", "raceAttributes"],
+  },
   {
     id: "origin",
     label: "Origem",
@@ -52,7 +57,6 @@ export const CREATION_STEPS: readonly CreationStep[] = Object.freeze([
     id: "race",
     label: "Escolhas da raça",
     fields: [
-      "raceAttributes",
       "versatility",
       "craft-versatilitySkills",
       "deformity",
@@ -68,8 +72,6 @@ export const CREATION_STEPS: readonly CreationStep[] = Object.freeze([
     label: "Perícias",
     fields: [
       "craft-fixedClassSkills",
-      "classSkillGroups",
-      "craft-classSkillGroupSelections",
       "classSkills",
       "craft-classSkills",
       "intelligenceSkills",
@@ -99,18 +101,14 @@ export const CREATION_STEPS: readonly CreationStep[] = Object.freeze([
 // origem, e raças sem escolhas próprias (como o anão) não passam pela etapa
 // de escolhas da raça: elas somem do passo a passo e os erros delas caem na
 // revisão.
-// Com raças abertas, a etapa de escolhas da raça também aparece nas raças que
-// têm modificadores de atributo fixos, para distribuí-los.
 // No 1º nível, a de parceiros só aparece para quem tem ou recebe algum.
 export function getCreationSteps(
   raceId: string,
   {
-    openRaces = false,
     ageBracket,
     level = 1,
     showPartners = false,
   }: {
-    openRaces?: boolean;
     ageBracket?: string;
     level?: number;
     showPartners?: boolean;
@@ -120,9 +118,7 @@ export function getCreationSteps(
     ({ id }) =>
       (id !== "origin" ||
         (raceAllowsOrigin(raceId) && ageAllowsOrigin(ageBracket))) &&
-      (id !== "race" ||
-        raceHasCreationChoices(raceId) ||
-        (openRaces && getRaceModifierSlots(raceId).length > 0)) &&
+      (id !== "race" || raceHasCreationChoices(raceId)) &&
       (id !== "partners" || level > 1 || showPartners),
   );
 }

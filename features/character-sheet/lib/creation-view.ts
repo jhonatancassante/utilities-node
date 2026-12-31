@@ -15,7 +15,10 @@ import type {
   ProgressionLevel,
 } from "@/features/character-sheet/lib/rules/progression.ts";
 import type { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.ts";
-import { evaluateRequirements } from "@/features/character-sheet/lib/rules/choices.ts";
+import {
+  RACE_ATTRIBUTE_CHOICES,
+  evaluateRequirements,
+} from "@/features/character-sheet/lib/rules/choices.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_POINT_BUY_COSTS,
@@ -437,7 +440,7 @@ export function buildCreationView({
     ];
   });
 
-  const raceChoiceFields = Object.entries(selectedRace?.choices || {}).filter(
+  const visibleRaceChoices = Object.entries(selectedRace?.choices || {}).filter(
     ([id]) => {
       const condition = selectedRace?.conditionalChoices?.[id];
 
@@ -448,6 +451,14 @@ export function buildCreationView({
           (condition.orUnset && !draft.raceSelections?.[condition.choice]))
       );
     },
+  );
+
+  // As que mudam os atributos aparecem na etapa Atributos.
+  const raceAttributeFields = visibleRaceChoices.filter(([id]) =>
+    RACE_ATTRIBUTE_CHOICES.includes(id),
+  );
+  const raceChoiceFields = visibleRaceChoices.filter(
+    ([id]) => !RACE_ATTRIBUTE_CHOICES.includes(id),
   );
 
   const summaryAttributes = resolveSummaryAttributes(
@@ -543,6 +554,7 @@ export function buildCreationView({
     craftSpecializationLabels,
     formattedCraftSpecializationLabels,
     skillSummaryRows,
+    raceAttributeFields,
     raceChoiceFields,
     summaryAttributes,
     summaryHitPoints,

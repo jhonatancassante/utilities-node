@@ -641,30 +641,47 @@ describe("features/character-sheet/lib/rules/progression-validation.ts", () => {
       expect(result.knownSpellIds).toContain("acalmar-animal");
     });
 
-    test("Valida Foco em Magia e sua escola escolhida", () => {
-      const result = validateCharacterProgression({
-        levels: [
-          { classId: "arcanist" },
-          {
-            classId: "arcanist",
-            power: {
-              type: "general",
-              id: "foco-em-magia",
-              options: { schoolId: "evocation" },
-            },
-          },
-        ],
-        attributes: { intelligence: 2 },
-        classChoices: { arcanist: { magicPath: "wizard" } },
-        knownSpellsByClass: {
-          arcanist: spells
-            .filter((spell) => spell.type === "arcane" && spell.circle === 1)
-            .slice(0, 5)
-            .map(({ id }) => id),
-        },
-      });
+    test("Foco e Especialização em Magia exigem a magia escolhida", () => {
+      const knownSpellIds = spells
+        .filter((spell) => spell.type === "arcane" && spell.circle === 1)
+        .slice(0, 5)
+        .map(({ id }) => id);
+      const validate = (
+        ...powers: [id: string, options: Record<string, string>][]
+      ) =>
+        validateCharacterProgression({
+          levels: [
+            { classId: "arcanist" },
+            ...powers.map(([id, options]) => ({
+              classId: "arcanist",
+              power: { type: "general" as const, id, options },
+            })),
+          ],
+          attributes: { intelligence: 2 },
+          classChoices: { arcanist: { magicPath: "wizard" } },
+          knownSpellsByClass: { arcanist: knownSpellIds },
+        });
+      const [first, second] = knownSpellIds as [string, string];
+      const errorsOf = (...powers: Parameters<typeof validate>) =>
+        validate(...powers).errors.join();
 
-      expect(result.valid).toBe(true);
+      expect(errorsOf(["foco-em-magia", { focusSpellId: first }])).toBe("");
+      // Escolha das fichas antigas.
+      expect(errorsOf(["foco-em-magia", { schoolId: "evocation" }])).toContain(
+        "Complete as opções adicionais",
+      );
+      expect(
+        errorsOf(
+          ["foco-em-magia", { focusSpellId: first }],
+          ["foco-em-magia", { focusSpellId: first }],
+        ),
+      ).toContain("já foi escolhida");
+      expect(
+        errorsOf(
+          ["foco-em-magia", { focusSpellId: first }],
+          ["especializacao-em-magia", { focusSpellId: second }],
+        ),
+      ).toContain("Foco em Magia com a mesma magia");
     });
 
     test("Permite treinar Ofício de novo com outra especialização e rejeita repetida", () => {

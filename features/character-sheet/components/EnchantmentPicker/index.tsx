@@ -30,6 +30,7 @@ function toOption(
       ? `${enchantment.name} (conta como dois encantos)`
       : enchantment.name,
     source: enchantment.source,
+    description: enchantment.description,
   };
 }
 
@@ -68,6 +69,7 @@ function EnchantmentPicker({
           key={`${id}:${index}`}
           name={`Encanto ${index + 1} de ${itemName}`}
           emptyLabel="Remover encanto"
+          showDescription
           options={options}
           selected={id}
           onChange={(value) => replaceAt(index, value)}

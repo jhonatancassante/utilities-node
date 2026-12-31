@@ -32,7 +32,9 @@ export type PowerChoiceOptions = {
   skillIds?: string[];
   craftSpecialization?: string;
   attributeId?: string;
+  // Magia que o poder ensina; a que ele só melhora fica em `focusSpellId`.
   spellId?: string;
+  focusSpellId?: string;
   schoolId?: string;
   weaponId?: string;
   proficiencyId?: string;

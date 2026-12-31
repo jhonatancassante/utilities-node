@@ -2,12 +2,12 @@ import EnchantmentPicker from "@/features/character-sheet/components/Enchantment
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import type { DraftEquipment } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
-import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.ts";
+import { getMaterialOptions } from "@/features/character-sheet/lib/rules/equipment.ts";
 import {
   armors,
   type Armor,
 } from "@/features/character-sheet/lib/rules/data/armors.ts";
-import { describeArmor } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
+import { toItemOption } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
   SheetFieldGrid,
   SheetSubSection,
@@ -25,23 +25,11 @@ function toMaterialOptions(piece?: Armor) {
     return [];
   }
 
-  return getCompatibleMaterials({
+  return getMaterialOptions({
     itemCategory: piece.category === "shield" ? "shield" : "armor",
     itemId: piece.id,
     armorCategory: piece.category,
-  }).map((material) => ({
-    id: material.id,
-    name: material.name,
-    source: material.source,
-  }));
-}
-
-function toGearOptions(list: readonly Armor[]) {
-  return list.map((armor) => ({
-    id: armor.id,
-    name: `${armor.name} — ${describeArmor(armor)}`,
-    source: armor.source,
-  }));
+  });
 }
 
 // Armadura vestida e escudo equipado: só aparece o que está na lista de itens.
@@ -89,9 +77,10 @@ function EquippedGear({
         <div className="flex min-w-0 flex-col gap-4">
           <PowerChoiceList
             label="Armadura vestida"
+            showDescription
             name="Armadura vestida"
             emptyLabel="Nenhuma"
-            options={toGearOptions(available(false, equipment.armorId))}
+            options={available(false, equipment.armorId).map(toItemOption)}
             selected={equipment.armorId}
             errorId="equipped-armor-error"
             error={armorError}
@@ -106,6 +95,7 @@ function EquippedGear({
           {armorMaterials.length > 0 && (
             <PowerChoiceList
               label="Material da armadura"
+              showDescription
               name="Material da armadura"
               emptyLabel="Sem material especial"
               options={armorMaterials}
@@ -125,9 +115,10 @@ function EquippedGear({
         <div className="flex min-w-0 flex-col gap-4">
           <PowerChoiceList
             label="Escudo equipado"
+            showDescription
             name="Escudo equipado"
             emptyLabel="Nenhum"
-            options={toGearOptions(available(true, equipment.shieldId))}
+            options={available(true, equipment.shieldId).map(toItemOption)}
             selected={equipment.shieldId}
             errorId="equipped-shield-error"
             error={shieldError}
@@ -142,6 +133,7 @@ function EquippedGear({
           {shieldMaterials.length > 0 && (
             <PowerChoiceList
               label="Material do escudo"
+              showDescription
               name="Material do escudo"
               emptyLabel="Sem material especial"
               options={shieldMaterials}

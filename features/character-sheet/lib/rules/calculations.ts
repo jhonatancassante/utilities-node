@@ -34,6 +34,10 @@ type SkillAttributeInput = {
   skillAttributeOverrides?: SkillAttributeOverrides;
 };
 
+// Bônus de treinamento em perícias, pelo nível do personagem (p. 114).
+export const getTrainingBonus = (level: number) =>
+  level <= 6 ? 2 : level <= 14 ? 4 : 6;
+
 // Atributo-chave da perícia, já com as trocas da raça, da origem e dos poderes.
 export function getSkillAttribute({
   skillId,
@@ -108,7 +112,7 @@ export function calculateSkillBonus({
     throw new Error("Este uso da perícia exige treinamento.");
   }
 
-  const trainingBonus = trained ? (level <= 6 ? 2 : level <= 14 ? 4 : 6) : 0;
+  const trainingBonus = trained ? getTrainingBonus(level) : 0;
   const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
 
   if (raceId && !race) {

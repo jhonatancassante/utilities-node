@@ -3,10 +3,7 @@ import type { ClassEquipmentChoices } from "@/features/character-sheet/lib/rules
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import type { CharacterClass } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import type { Weapon } from "@/features/character-sheet/lib/rules/data/weapons.ts";
-import {
-  toArmorOption,
-  toWeaponOption,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
+import { toItemOption } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
   SheetFieldGrid,
   SheetHelper,
@@ -51,8 +48,9 @@ function StartingEquipment({
         <PowerChoiceList
           label="Arma simples"
           name="Arma simples"
+          showDescription
           allowEmpty={false}
-          options={simpleWeapons.map(toWeaponOption)}
+          options={simpleWeapons.map(toItemOption)}
           selected={classChoices.simpleWeaponId}
           onChange={(value) => onChange({ simpleWeaponId: value })}
         />
@@ -60,8 +58,9 @@ function StartingEquipment({
           <PowerChoiceList
             label="Arma marcial"
             name="Arma marcial"
+            showDescription
             allowEmpty={false}
-            options={martialWeapons.map(toWeaponOption)}
+            options={martialWeapons.map(toItemOption)}
             selected={classChoices.martialWeaponId}
             onChange={(value) => onChange({ martialWeaponId: value })}
           />
@@ -70,6 +69,7 @@ function StartingEquipment({
           <PowerChoiceList
             label="Armadura inicial"
             name="Armadura inicial"
+            showDescription
             allowEmpty={!wearsStartingArmor}
             options={startingArmors
               .filter(
@@ -77,7 +77,7 @@ function StartingEquipment({
                   category !== "heavy" ||
                   selectedClass?.proficiencies.includes("heavy-armor"),
               )
-              .map(toArmorOption)}
+              .map(toItemOption)}
             selected={classChoices.armorId}
             onChange={(value) => onChange({ armorId: value })}
           />

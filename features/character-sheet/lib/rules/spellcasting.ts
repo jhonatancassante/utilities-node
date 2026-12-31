@@ -158,18 +158,16 @@ export function getSpellManaCost(circle: number) {
   return cost;
 }
 
-export function getMaximumSpellMana(characterLevel: number, bonuses = 0) {
-  if (
-    !Number.isInteger(characterLevel) ||
-    characterLevel < 1 ||
-    characterLevel > 20
-  ) {
-    throw new Error("O nível do personagem deve estar entre 1 e 20.");
+// O limite é o nível na classe que concede a magia ou, para magias de raça,
+// origem e poderes, o nível do personagem (p. 224).
+export function getMaximumSpellMana(level: number, bonuses = 0) {
+  if (!Number.isInteger(level) || level < 1 || level > 20) {
+    throw new Error("O nível do conjurador deve estar entre 1 e 20.");
   }
   if (!Number.isInteger(bonuses)) {
     throw new Error("Os bônus ao limite de PM devem ser inteiros.");
   }
-  return characterLevel + bonuses;
+  return level + bonuses;
 }
 
 type SpellManaCostInput = {
@@ -178,6 +176,8 @@ type SpellManaCostInput = {
   // Número: redução que não acumula com outras.
   reductions?: (number | { amount: number; cumulative?: boolean })[];
   cumulativeReductions?: number[];
+  // Alta Arcana: metade do custo, depois de tudo o mais.
+  halved?: boolean;
   isTrick?: boolean;
 };
 
@@ -186,6 +186,7 @@ export function calculateSpellManaCost({
   enhancementCosts = [],
   reductions = [],
   cumulativeReductions = [],
+  halved = false,
   isTrick = false,
 }: SpellManaCostInput) {
   const baseCost = getSpellManaCost(circle);
@@ -238,9 +239,9 @@ export function calculateSpellManaCost({
     .reduce((total, { amount }) => total + amount, 0);
   const totalReduction = highestNonCumulativeReduction + cumulativeReduction;
 
-  return isTrick
-    ? 0
-    : Math.max(1, baseCost + totalEnhancementCost - totalReduction);
+  const cost = baseCost + totalEnhancementCost - totalReduction;
+
+  return isTrick ? 0 : Math.max(1, halved ? Math.floor(cost / 2) : cost);
 }
 
 type SpellEnhancementsInput = {
@@ -280,15 +281,14 @@ type SpellCastingInput = {
   circle: number;
   isTrick?: boolean;
   manaSpent?: number;
-  characterLevel: number;
+  // Nível na classe que concede a magia ou, nas demais fontes, do personagem.
+  casterLevel: number;
   manaLimitBonus?: number;
   spellSource?: string;
   spellType?: string;
   classId?: string;
   classPath?: string;
   armorCategory?: string;
-  armorPenalty?: number;
-  bardCanIgnoreLightArmor?: boolean;
   hasFreeHand?: boolean;
   canSpeak?: boolean;
   discreetMagic?: boolean;
@@ -302,15 +302,13 @@ export function validateSpellCasting({
   circle,
   isTrick = false,
   manaSpent = isTrick ? 0 : getSpellManaCost(circle),
-  characterLevel,
+  casterLevel,
   manaLimitBonus = 0,
   spellSource = "class",
   spellType = "arcane",
   classId,
   classPath,
   armorCategory = "none",
-  armorPenalty = 0,
-  bardCanIgnoreLightArmor = classId === "bard",
   hasFreeHand = true,
   canSpeak = true,
   discreetMagic = false,
@@ -320,7 +318,7 @@ export function validateSpellCasting({
   concentration = null,
 }: SpellCastingInput) {
   const errors: string[] = [];
-  const baseManaLimit = getMaximumSpellMana(characterLevel, manaLimitBonus);
+  const baseManaLimit = getMaximumSpellMana(casterLevel, manaLimitBonus);
   const maximumMana = isRitual ? baseManaLimit * 2 : baseManaLimit;
 
   if (isRitual && !canCastRitual) {
@@ -339,7 +337,10 @@ export function validateSpellCasting({
         ? "Truques não possuem custo em PM."
         : "O gasto de PM deve ser um número inteiro positivo.",
     );
-  } else if (manaSpent > maximumMana) {
+  } else if (
+    // O custo mínimo pode sempre ser pago, mesmo acima do limite.
+    manaSpent > Math.max(maximumMana, isTrick ? 0 : getSpellManaCost(circle))
+  ) {
     errors.push(`O limite de PM por magia é ${maximumMana}.`);
   }
 
@@ -349,26 +350,25 @@ export function validateSpellCasting({
     );
   }
 
-  if (
+  // Sem o foco, o Bruxo ainda lança a magia se passar em Misticismo (p. 37).
+  const requiresFocusCheck =
     spellSource === "class" &&
     classId === "arcanist" &&
     classPath === "witch" &&
-    !hasRequiredFocus
-  ) {
-    errors.push(
-      "O caminho Bruxo exige que o foco esteja disponível para conjurar.",
-    );
-  }
+    !hasRequiredFocus;
 
   const ignoresArcaneArmor =
     discreetMagic || spellSource !== "class" || spellType !== "arcane";
-  const bardIgnoresArmor = bardCanIgnoreLightArmor && armorCategory === "light";
+  const ignoresLightArmor =
+    armorCategory === "light" &&
+    Boolean(
+      spellcastingRules[classId as string]?.canCastInLightArmorWithoutCheck,
+    );
   const requiresArmorCheck =
-    !ignoresArcaneArmor && !bardIgnoresArmor && armorCategory !== "none";
+    !ignoresArcaneArmor && !ignoresLightArmor && armorCategory !== "none";
 
-  const armorCheckDifficulty = requiresArmorCheck
-    ? 20 + manaSpent + armorPenalty
-    : null;
+  // A penalidade de armadura vale para o teste, não para a CD (p. 170).
+  const armorCheckDifficulty = requiresArmorCheck ? 20 + manaSpent : null;
 
   let concentrationCheckDifficulty = null;
   if (concentration?.type === "damage") {
@@ -377,7 +377,7 @@ export function validateSpellCasting({
         "O dano para o teste de concentração deve ser um inteiro não negativo.",
       );
     } else {
-      concentrationCheckDifficulty = 10 + concentration.damage!;
+      concentrationCheckDifficulty = concentration.damage!;
     }
   } else if (concentration?.type === "difficult") {
     concentrationCheckDifficulty = 15 + manaSpent;
@@ -396,6 +396,7 @@ export function validateSpellCasting({
     ritualMaterialCost: isRitual ? manaSpent * 10 : 0,
     executionMinutes: isRitual ? 60 : null,
     armorCheckDifficulty,
+    focusCheckDifficulty: requiresFocusCheck ? 20 + manaSpent : null,
     concentrationCheckDifficulty,
     requiresArcaneArmorCheck: requiresArmorCheck,
     ignoresGesturesAndWords: discreetMagic,
