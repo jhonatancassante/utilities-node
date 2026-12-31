@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import GuideDialog from "@/features/character-sheet/components/GuideDialog";
 import ManualAdjustments from "@/features/character-sheet/components/ManualAdjustments";
+import MissingMana from "@/features/character-sheet/components/MissingMana";
 import NumberField from "@/features/character-sheet/components/NumberField";
 import RollResult from "@/features/character-sheet/components/RollResult";
 import TextField from "@/features/character-sheet/components/TextField";
@@ -29,6 +30,8 @@ import {
   type SheetAttack,
 } from "@/features/character-sheet/lib/table-tools.ts";
 
+import type { ManaPool } from "@/features/character-sheet/lib/vitals.ts";
+
 const MODE_LABELS: Readonly<Record<AttackMode, string>> = {
   melee: "Corpo a corpo (Luta)",
   ranged: "À distância (Pontaria)",
@@ -40,12 +43,17 @@ const sum = (parts: readonly { value: number }[]) =>
 // ficha; o que depende da cena são as chaves.
 function AttackDialog({
   attack,
+  effects,
+  mana: pool,
   active,
   onActiveChange,
   onClose,
 }: {
   attack: SheetAttack;
-  // Habilidades ligadas: ficam de um ataque para o outro.
+  // O que está valendo na cena, já pago.
+  effects: readonly string[];
+  mana: ManaPool;
+  // Habilidades ligadas para cada ataque: ficam de um para o outro.
   active: string[];
   onActiveChange: (active: string[]) => void;
   onClose: () => void;
@@ -59,7 +67,18 @@ function AttackDialog({
     damage: ReturnType<typeof rollFormula> | null;
   } | null>(null);
 
-  const result = calculateAttack({ ...attack.input, mode, twoHanded, active });
+  const [specialAttackMana, setSpecialAttackMana] = useState<number>();
+
+  const result = calculateAttack({
+    ...attack.input,
+    mode,
+    twoHanded,
+    specialAttackMana,
+    active: [...effects, ...active],
+  });
+  const options = result.options.filter(
+    ({ lasts, automatic }) => !lasts && !automatic,
+  );
   const attackParts = [
     ...result.attackParts,
     { label: "Ajuste", value: Math.trunc(Number(attackBonus)) || 0 },
@@ -67,7 +86,7 @@ function AttackDialog({
   const outcome = roll && describeAttackDie(roll.die, result.threat);
   const validExtra =
     !extraDamage.trim() || parseDiceFormula(extraDamage) !== null;
-  const mana = result.options
+  const mana = options
     .filter(({ id }) => active.includes(id))
     .reduce((total, option) => total + option.mana, 0);
   // Uma escolha nova depois de rolar deixaria o resultado antigo na tela.
@@ -77,7 +96,10 @@ function AttackDialog({
       set(value);
       setRoll(null);
     };
+  const affordable = mana <= pool.available;
   const rollAttack = () => {
+    pool.spend(mana, attack.name);
+
     const die = rollDie(20);
     const kind = describeAttackDie(die, result.threat);
     const formula = [
@@ -136,9 +158,12 @@ function AttackDialog({
               />
             )}
           </div>
+          {!affordable && (
+            <MissingMana cost={mana} available={pool.available} />
+          )}
           <Button
             className="w-full sm:w-auto sm:self-start"
-            disabled={!validExtra}
+            disabled={!validExtra || !affordable}
             onClick={rollAttack}
           >
             <DicesIcon />
@@ -169,7 +194,7 @@ function AttackDialog({
           ))}
         </SelectField>
       )}
-      {(attack.adaptable || result.options.length > 0) && (
+      {(attack.adaptable || options.length > 0) && (
         <section aria-label="Neste ataque" className="flex flex-col gap-2">
           <h3 className="font-semibold">Neste ataque</h3>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -181,7 +206,7 @@ function AttackDialog({
                 Usar com as duas mãos
               </CheckboxField>
             )}
-            {result.options.map((option) => (
+            {options.map((option) => (
               <CheckboxField
                 key={option.id}
                 checked={active.includes(option.id)}
@@ -198,6 +223,26 @@ function AttackDialog({
               </CheckboxField>
             ))}
           </div>
+          {result.maxSpecialAttackMana > 1 &&
+            (active.includes("special-attack") ||
+              active.includes("special-damage")) && (
+              <SelectField
+                label="PM no Ataque Especial"
+                value={specialAttackMana ?? result.maxSpecialAttackMana}
+                onChange={(event) =>
+                  choose(setSpecialAttackMana)(Number(event.target.value))
+                }
+              >
+                {Array.from(
+                  { length: result.maxSpecialAttackMana },
+                  (_, index) => index + 1,
+                ).map((amount) => (
+                  <option key={amount} value={amount}>
+                    {amount} PM (+{4 * amount})
+                  </option>
+                ))}
+              </SelectField>
+            )}
         </section>
       )}
       <ManualAdjustments>

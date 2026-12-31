@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import GuideDialog from "@/features/character-sheet/components/GuideDialog";
 import ManualAdjustments from "@/features/character-sheet/components/ManualAdjustments";
+import MissingMana from "@/features/character-sheet/components/MissingMana";
 import NumberField from "@/features/character-sheet/components/NumberField";
 import RollResult from "@/features/character-sheet/components/RollResult";
 import TextField from "@/features/character-sheet/components/TextField";
@@ -27,6 +28,7 @@ import {
   type SpellCasting,
   type SpellChoices,
 } from "@/features/character-sheet/lib/table-tools.ts";
+import type { ManaPool } from "@/features/character-sheet/lib/vitals.ts";
 
 const toAmount = (text: string) => Math.max(0, Math.trunc(Number(text)) || 0);
 
@@ -42,9 +44,11 @@ type Result = {
 // que os itens e poderes dão, e os testes que ela pede são rolados juntos.
 function SpellDialog({
   casting,
+  mana: pool,
   onClose,
 }: {
   casting: SpellCasting;
+  mana: ManaPool;
   onClose: () => void;
 }) {
   const { spell } = casting;
@@ -75,9 +79,11 @@ function SpellDialog({
   };
   const setCount = (id: string, count: number) =>
     change({ counts: { ...choices.counts, [id]: count } });
+  const affordable = summary.mana <= pool.available;
   const cast = () => {
     const rolled: Result[] = [];
 
+    pool.spend(summary.mana, spell.name);
     for (const { skill, reason, bonus, difficulty } of tests) {
       const die = rollDie(20);
       const total = die + (bonus || 0);
@@ -123,10 +129,16 @@ function SpellDialog({
               </p>
             )}
           </div>
+          {!affordable && (
+            <MissingMana cost={summary.mana} available={pool.available} />
+          )}
           <Button
             className="w-full sm:w-auto sm:self-start"
             disabled={
-              !validExtra || summary.errors.length > 0 || impossible.length > 0
+              !validExtra ||
+              !affordable ||
+              summary.errors.length > 0 ||
+              impossible.length > 0
             }
             onClick={cast}
           >
@@ -341,9 +353,6 @@ function SpellDialog({
           }}
         />
       </ManualAdjustments>
-      <p className="text-xs text-muted-foreground">
-        A ficha não guarda os PM gastos.
-      </p>
     </GuideDialog>
   );
 }

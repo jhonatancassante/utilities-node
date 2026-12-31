@@ -136,6 +136,51 @@ describe("features/character-sheet/lib/rules/attacks.ts", () => {
       expect(special("special-attack", "special-damage")).toEqual([15, 13, 5]);
     });
 
+    test("Ataque Especial com menos PM, e +4 em cada com os dois ligados", () => {
+      const special = (specialAttackMana: number, ...active: string[]) => {
+        const { options, maxSpecialAttackMana } = attackWith("longsword", {
+          powerIds: ["special-attack-8"],
+          specialAttackMana,
+          active,
+        });
+
+        expect(maxSpecialAttackMana).toBe(2);
+        return options
+          .filter(({ id }) => id.startsWith("special-"))
+          .map(({ effect, mana }) => [effect.attack ?? effect.damage, mana]);
+      };
+
+      expect(special(2, "special-attack")).toEqual([
+        [8, 2],
+        [8, 0],
+      ]);
+      expect(special(2, "special-attack", "special-damage")).toEqual([
+        [4, 2],
+        [4, 0],
+      ]);
+      expect(special(1, "special-damage")).toEqual([
+        [4, 0],
+        [4, 1],
+      ]);
+      expect(special(99, "special-attack")[0]).toEqual([8, 2]);
+    });
+
+    test("Vingador Sagrado custa 10 PM e corta o Golpe Divino pela metade", () => {
+      const options = (...active: string[]) =>
+        Object.fromEntries(
+          attackWith("longsword", {
+            powerIds: ["divine-strike-4d8", "holy-avenger"],
+            active,
+          }).options.map(({ id, mana, lasts }) => [id, [mana, lasts]]),
+        );
+
+      expect(options()).toMatchObject({
+        "divine-strike": [5, false],
+        "holy-avenger": [10, true],
+      });
+      expect(options("holy-avenger")["divine-strike"]).toEqual([2, false]);
+    });
+
     test("Ataque Furtivo entra nos dados que o crítico não multiplica", () => {
       expect(
         attackWith("dagger", {

@@ -6,20 +6,39 @@ import { DicesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AttackDialog from "@/features/character-sheet/components/AttackDialog";
+import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import { signed } from "@/features/character-sheet/lib/labels.ts";
 import { calculateAttack } from "@/features/character-sheet/lib/rules/attacks.ts";
 import {
   buildAttacks,
+  describeAttackOption,
   describeCritical,
+  getLastingEffects,
   type TableContext,
 } from "@/features/character-sheet/lib/table-tools.ts";
+import type { ManaPool } from "@/features/character-sheet/lib/vitals.ts";
 
 // As armas do inventário, o escudo, a arma natural da raça e o soco, já com as
 // contas feitas. O dado abre a rolagem.
-function AttacksCard({ context }: { context: TableContext }) {
+function AttacksCard({
+  context,
+  effects,
+  mana,
+  onEffectChange,
+}: {
+  context: TableContext;
+  // O que está valendo na cena.
+  effects: readonly string[];
+  mana: ManaPool;
+  onEffectChange: (
+    effect: { id: string; label: string; mana: number },
+    active: boolean,
+  ) => void;
+}) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [active, setActive] = useState<string[]>([]);
   const attacks = buildAttacks(context);
+  const lasting = getLastingEffects(attacks, effects);
   const open = attacks.find(({ id }) => id === openId);
 
   return (
@@ -29,12 +48,45 @@ function AttacksCard({ context }: { context: TableContext }) {
           <h3 className="text-lg">Ataques</h3>
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="gap-4">
+        {lasting.length > 0 && (
+          <section aria-label="Efeitos ativos" className="flex flex-col gap-2">
+            <h4 className="font-semibold">Efeitos ativos</h4>
+            <p className="text-sm text-muted-foreground">
+              Duram a cena: os PM saem uma vez, ao ligar, e os ataques abaixo já
+              contam o bônus.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {lasting.map((option) => {
+                const checked = effects.includes(option.id);
+                const missing = checked ? 0 : option.mana - mana.available;
+
+                return (
+                  <CheckboxField
+                    key={option.id}
+                    checked={checked}
+                    disabled={missing > 0}
+                    description={[
+                      describeAttackOption(option),
+                      missing > 0 && `faltam ${missing} PM`,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                    onChange={(next) => onEffectChange(option, next)}
+                  >
+                    {option.label}
+                  </CheckboxField>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <ul className="divide-y">
           {attacks.map((attack) => {
             const result = calculateAttack({
               ...attack.input,
               mode: attack.modes[0]!,
+              active: effects,
             });
 
             return (
@@ -43,7 +95,7 @@ function AttacksCard({ context }: { context: TableContext }) {
                   <p className="font-medium wrap-anywhere">{attack.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {result.damage
-                      ? `${result.damage}${result.damageBonus ? signed(result.damageBonus) : ""} de dano, crítico ${describeCritical(result)}`
+                      ? `${result.damage}${result.damageBonus ? signed(result.damageBonus) : ""}${result.extraDamage ? `+${result.extraDamage}` : ""} de dano, crítico ${describeCritical(result)}`
                       : "Não causa dano"}
                   </p>
                 </div>
@@ -66,6 +118,8 @@ function AttacksCard({ context }: { context: TableContext }) {
       {open && (
         <AttackDialog
           attack={open}
+          effects={effects}
+          mana={mana}
           active={active}
           onActiveChange={setActive}
           onClose={() => setOpenId(null)}

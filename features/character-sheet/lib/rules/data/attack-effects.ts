@@ -33,6 +33,8 @@ export type AttackSituation = {
   attributes: AttributeModifiers;
   classLevels: Readonly<Record<string, number>>;
   highestCircle: number;
+  // PM a gastar em Ataque Especial.
+  specialAttackMana: number;
   // Quantos poderes da Tormenta o personagem tem.
   tormentaPowers: number;
   // Maior número no fim da habilidade: 3 para `rage-3`, 0 se não tiver.
@@ -57,6 +59,10 @@ export type AttackRule = {
 export type ActiveAttackRule = AttackRule & {
   id: string;
   mana?: number | ((situation: AttackSituation) => number);
+  // Dura a cena (ou mais): paga uma vez, ao ligar, e vale em todos os ataques.
+  lasts?: boolean;
+  // A ficha sabe quando vale; o jogador não liga nem desliga.
+  automatic?: boolean;
 };
 
 const SWORD =
@@ -243,9 +249,10 @@ export const passiveAttackRules: readonly AttackRule[] = [
   },
 ];
 
-// Ataque Especial nos dois ao mesmo tempo divide o bônus (e o custo) por igual.
-const specialAttack = ({ rank, isActive }: AttackSituation) =>
-  rank("special-attack-") /
+// Ataque Especial: +4 por PM, no ataque ou no dano. Nos dois ao mesmo tempo, divide
+// o bônus por igual e paga uma vez só.
+const specialAttack = ({ specialAttackMana, isActive }: AttackSituation) =>
+  (4 * specialAttackMana) /
   (isActive("special-attack") && isActive("special-damage") ? 2 : 1);
 
 export const activeAttackRules: readonly ActiveAttackRule[] = [
@@ -280,6 +287,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Fúria",
     applies: isMelee,
     mana: ({ rank }) => rank("rage-"),
+    lasts: true,
     effect: ({ rank, has, natural }) => {
       const bonus = rank("rage-") * (has("titanic-rage") ? 2 : 1);
       const savage = natural && has("furia-natural") ? 1 : 0;
@@ -292,7 +300,11 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "divine-strike-",
     label: "Golpe Divino",
     applies: isMelee,
-    mana: ({ rank }) => rank("divine-strike-") + 1,
+    mana: ({ rank, isActive }) => {
+      const cost = rank("divine-strike-") + 1;
+
+      return isActive("holy-avenger") ? Math.floor(cost / 2) : cost;
+    },
     effect: (situation) => ({
       attack: charisma(situation),
       dice: situation.diceOf("divine-strike-"),
@@ -301,9 +313,13 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
   {
     id: "holy-avenger",
     source: "holy-avenger",
-    label: "Vingador Sagrado (Golpe Divino pela metade dos PM)",
-    applies: ({ isActive }) => isActive("divine-strike"),
-    effect: { dice: "2d8" },
+    label: "Vingador Sagrado",
+    applies: isMelee,
+    mana: 10,
+    lasts: true,
+    // Mais dois dados no Golpe Divino, que também custa metade.
+    effect: ({ isActive }) =>
+      isActive("divine-strike") ? { dice: "2d8" } : {},
   },
   {
     id: "duel",
@@ -311,20 +327,25 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Duelo",
     mana: ({ rank, has }) =>
       Math.max(1, rank("duel-") - (has("um-contra-um") ? 1 : 0)),
+    lasts: true,
     effect: ({ rank }) => ({ attack: rank("duel-"), damage: rank("duel-") }),
   },
   {
     id: "special-attack",
     source: "special-attack-",
     label: "Ataque Especial no ataque",
-    mana: (situation) => specialAttack(situation) / 4,
+    mana: ({ specialAttackMana, isActive }) =>
+      isActive("special-damage") && !isActive("special-attack")
+        ? 0
+        : specialAttackMana,
     effect: (situation) => ({ attack: specialAttack(situation) }),
   },
   {
     id: "special-damage",
     source: "special-attack-",
     label: "Ataque Especial no dano",
-    mana: (situation) => specialAttack(situation) / 4,
+    mana: ({ specialAttackMana, isActive }) =>
+      isActive("special-attack") ? 0 : specialAttackMana,
     effect: (situation) => ({ damage: specialAttack(situation) }),
   },
   {
@@ -345,6 +366,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
       ["1d4", "1d8", "1d12", "2d8", "2d10"].indexOf(
         diceOf("prey-mark-") || "",
       ) + 1,
+    lasts: true,
     effect: ({ diceOf, has }) => ({
       dice: diceOf("prey-mark-"),
       threat: has("weak-point") ? 2 : 0,
@@ -366,6 +388,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "inspiration-",
     label: "Inspiração",
     mana: ({ rank }) => rank("inspiration-") * 2,
+    lasts: true,
     effect: ({ rank, has }) => ({
       attack: rank("inspiration-"),
       damage: has("martial-inspiration") ? rank("inspiration-") : 0,
@@ -375,6 +398,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     id: "magification",
     source: "magification-",
     label: "Magificação",
+    lasts: true,
     effect: ({ rank }) => ({
       attack: rank("magification-"),
       damage: rank("magification-"),
@@ -391,6 +415,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "combat-litany-",
     label: "Ladainha de Combate",
     mana: ({ rank }) => rank("combat-litany-") * 2,
+    lasts: true,
     effect: ({ rank }) => ({
       attack: rank("combat-litany-"),
       damage: rank("combat-litany-"),
@@ -402,6 +427,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Sequência Especial completa",
     applies: ({ natural }) => !natural,
     mana: ({ rank }) => rank("special-sequence-") / 2 + 1,
+    lasts: true,
     effect: ({ rank }) => ({
       attack: rank("special-sequence-"),
       damage: rank("special-sequence-"),
@@ -412,6 +438,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "find-weakness",
     label: "Encontrar Fraqueza",
     mana: 2,
+    lasts: true,
     effect: { attack: 2 },
   },
   {
@@ -456,6 +483,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "armed-tower",
     label: "Torre Armada",
     mana: 1,
+    lasts: true,
     effect: { damage: 5 },
   },
   {
@@ -474,6 +502,8 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "stance-heavy-armament",
     label: "Postura: Armamento Pesado",
     applies: ({ melee, twoHanded }) => melee && twoHanded,
+    mana: 2,
+    lasts: true,
     effect: { damage: 2 },
   },
   {
@@ -501,6 +531,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "warm-up",
     label: "Aquecimento",
     applies: ({ unarmed }) => unarmed,
+    lasts: true,
     effect: (situation) => ({
       attack: Math.min(
         constitution(situation),
@@ -513,6 +544,8 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "en-garde",
     label: "En Garde",
     applies: ({ agile, natural }) => agile && !natural,
+    mana: 1,
+    lasts: true,
     effect: { threat: 2 },
   },
   {
@@ -527,6 +560,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     id: "reckless-bravado",
     source: "reckless-bravado",
     label: "Bravata Imprudente vencida",
+    lasts: true,
     effect: { attack: 2, threat: 2 },
   },
   {
@@ -535,6 +569,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Pedra de Amolar",
     applies: ({ melee, natural }) => melee && !natural,
     mana: intelligence,
+    lasts: true,
     effect: (situation) => ({ damage: intelligence(situation) }),
   },
   {
@@ -543,6 +578,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Ajuste de Mira",
     applies: ({ melee }) => !melee,
     mana: intelligence,
+    lasts: true,
     effect: (situation) => ({ damage: intelligence(situation) }),
   },
   {
@@ -550,6 +586,8 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "field-workshop",
     label: "Oficina de Campo",
     applies: ({ natural }) => !natural,
+    mana: 2,
+    lasts: true,
     effect: { attack: 1 },
   },
   // Poderes gerais
@@ -627,6 +665,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Fúria Divina",
     applies: isMelee,
     mana: 2,
+    lasts: true,
     effect: { attack: 2, damage: 2 },
   },
   {
@@ -636,6 +675,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     // Quem tem Duelo só paga menos por ele.
     applies: ({ rank }) => rank("duel-") === 0,
     mana: 2,
+    lasts: true,
     effect: { attack: 2, damage: 2 },
   },
   {
@@ -643,6 +683,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "sangue-de-ferro",
     label: "Sangue de Ferro",
     mana: 3,
+    lasts: true,
     effect: { damage: 2 },
   },
   {
@@ -664,6 +705,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Revoada de Texugos",
     applies: isMelee,
     mana: 3,
+    lasts: true,
     effect: { damage: 2 },
   },
   {
@@ -672,6 +714,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Pólvora Sagrada",
     applies: isFirearm,
     mana: 1,
+    lasts: true,
     effect: { damage: 2, threat: 1 },
   },
   {
@@ -686,6 +729,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Visco Rubro",
     applies: isMelee,
     mana: 1,
+    lasts: true,
     effect: ({ tormentaPowers }) => ({
       damage: 1 + Math.floor(Math.max(0, tormentaPowers - 1) / 2),
     }),
@@ -707,6 +751,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     id: "coragem-aguerrida",
     source: "coragem-aguerrida",
     label: "Com metade dos PV ou menos (Coragem Aguerrida)",
+    automatic: true,
     effect: { attack: 2 },
   },
   {

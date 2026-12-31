@@ -8,6 +8,7 @@ import type {
 } from "@/features/character-sheet/lib/sheet-view.ts";
 import { getPowerName, signed } from "@/features/character-sheet/lib/labels.ts";
 import {
+  calculateAttack,
   getAttackModes,
   isAdaptable,
   type AttackInput,
@@ -25,6 +26,8 @@ import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormen
 import { getTrainingBonus } from "@/features/character-sheet/lib/rules/calculations.ts";
 import type { AttackEffect } from "@/features/character-sheet/lib/rules/data/attack-effects.ts";
 import { parseDiceFormula } from "@/features/character-sheet/lib/rules/dice.ts";
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.ts";
+import type { RestContext } from "@/features/character-sheet/lib/rules/rest.ts";
 import { getItemUseSlot } from "@/features/character-sheet/lib/rules/equipment-use.ts";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
@@ -106,6 +109,11 @@ export function buildTableContext(character: SheetCharacter, sheet: SheetView) {
       .filter(({ id }) => id === powerId)
       .map(({ options }) => options?.[key] || "")
       .filter(Boolean);
+  const raceFeatures = draft.raceId
+    ? getRaceFeatureDetails(draft.raceId, draft.raceSelections || {}).map(
+        ({ id }) => id,
+      )
+    : [];
   const featureChoices = [
     draft.classFeatureChoices || {},
     ...(progressionSummary?.levels || []).map(
@@ -138,11 +146,7 @@ export function buildTableContext(character: SheetCharacter, sheet: SheetView) {
     abilities: [
       ...powerIds,
       ...features,
-      ...(draft.raceId
-        ? getRaceFeatureDetails(draft.raceId, draft.raceSelections || {}).map(
-            ({ id }) => id,
-          )
-        : []),
+      ...raceFeatures,
       ...(duelSchool ? [`duel-school:${String(duelSchool)}`] : []),
     ],
     specialistSkillIds: featureChoices.flatMap(
@@ -171,6 +175,28 @@ export function buildTableContext(character: SheetCharacter, sheet: SheetView) {
     hasCraftTools: (equipment?.items || []).some(
       ({ id }) => id === "craft-tools",
     ),
+    rest: {
+      level: Object.values(classLevels).reduce((sum, level) => sum + level, 0),
+      // A origem também conta: algumas mudam o descanso.
+      abilities: [
+        ...powerIds,
+        ...features,
+        ...raceFeatures,
+        ...(ageAllowsOrigin(draft.ageBracket) ? [draft.originId] : []),
+      ],
+      deityId: draft.deityId,
+      ageComplications: draft.ageComplications,
+      itemIds: (equipment?.items || []).flatMap(
+        ({ id, enchantmentIds = [] }) => [id, ...enchantmentIds],
+      ),
+    } satisfies RestContext,
+    // Cura que passa do total vira PV temporários: sempre em Transbordar Cura; no
+    // conceito Morte, do Exegeta de Akzath, só nas curas dele.
+    healingOverflow: powerIds.includes("transbordar-cura")
+      ? ("always" as const)
+      : powerChoices.some(({ options }) => options?.conceptId === "death")
+        ? ("sometimes" as const)
+        : null,
     schoolsOf: (powerId: string) => optionsOf(powerId, "schoolId"),
     focusSpellsOf: (powerId: string) => optionsOf(powerId, "focusSpellId"),
     skillScores,
@@ -370,6 +396,23 @@ export function buildAttacks(context: TableContext): SheetAttack[] {
   ];
 }
 
+// Habilidades que duram a cena e servem a algum ataque do personagem.
+export function getLastingEffects(
+  attacks: readonly SheetAttack[],
+  active: readonly string[],
+) {
+  const options = attacks.flatMap(({ input, modes }) =>
+    modes.flatMap(
+      (mode) => calculateAttack({ ...input, mode, active }).options,
+    ),
+  );
+
+  return options.filter(
+    ({ id, lasts }, index) =>
+      lasts && options.findIndex((other) => other.id === id) === index,
+  );
+}
+
 // O que o jogador pode ligar num teste de perícia, com o custo.
 export type TestBoost = {
   id: string;
@@ -377,6 +420,8 @@ export type TestBoost = {
   mana: number;
   value: number;
   dice?: string;
+  // Vale sozinha enquanto o efeito de mesmo id está ativo na ficha.
+  automatic?: boolean;
 };
 
 export function getTestBoosts(
@@ -440,6 +485,7 @@ export function getTestBoosts(
       label: "Inspiração",
       mana: 2 * inspiration,
       value: inspiration,
+      automatic: true,
       when: inspiration > 0,
     },
     {
@@ -462,6 +508,7 @@ export function getTestBoosts(
       label: "Com metade dos PV ou menos",
       mana: 0,
       value: 2,
+      automatic: true,
       when: has("coragem-aguerrida"),
     },
     {

@@ -35,6 +35,7 @@ import SkillLegend from "@/features/character-sheet/components/SkillLegend";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import SpellDialog from "@/features/character-sheet/components/SpellDialog";
 import TableTools from "@/features/character-sheet/components/TableTools";
+import VitalsCard from "@/features/character-sheet/components/VitalsCard";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import {
@@ -59,16 +60,30 @@ import {
   buildSpellCasting,
   buildTableContext,
   getTestBoosts,
+  type TestBoost,
   type SpellCasting,
   type TableContext,
 } from "@/features/character-sheet/lib/table-tools.ts";
 import type { PartnerSelection } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import {
+  changeMana,
+  getAvailableMana,
+  type ManaPool,
+  type Vitals,
+} from "@/features/character-sheet/lib/vitals.ts";
 
 type SheetView = ReturnType<typeof buildSheetView>;
 
 const formatScore = (score: number | null | undefined) =>
   score == null ? "—" : signed(score);
+
+const formatPoints = (total: number | null, lost: number) =>
+  total === null ? "—" : `${total - lost}/${total}`;
+const formatTemporary = (points: number) =>
+  points
+    ? `+${points} ${points === 1 ? "temporário" : "temporários"}`
+    : undefined;
 
 const WIDE_SCREEN = "(min-width: 901px)";
 
@@ -210,9 +225,11 @@ function CompanionTab({ sheet }: { sheet: SheetView }) {
 function SpellsTab({
   sheet,
   context,
+  mana,
 }: {
   sheet: SheetView;
   context: TableContext;
+  mana: ManaPool;
 }) {
   const [casting, setCasting] = useState<SpellCasting | null>(null);
 
@@ -250,7 +267,11 @@ function SpellsTab({
         }))}
       />
       {casting && (
-        <SpellDialog casting={casting} onClose={() => setCasting(null)} />
+        <SpellDialog
+          casting={casting}
+          mana={mana}
+          onClose={() => setCasting(null)}
+        />
       )}
     </>
   );
@@ -437,6 +458,65 @@ function CharacterSheet({
     () => window.matchMedia(WIDE_SCREEN).matches,
     () => true,
   );
+  // Mudanças de PV e PM desde que a ficha abriu, para o "Desfazer".
+  const [history, setHistory] = useState<{ label: string; vitals: Vitals }[]>(
+    [],
+  );
+  const { vitals } = draft;
+  const totalHitPoints = view.summaryHitPoints ?? null;
+  const totalMana = view.summaryMana ?? null;
+  const changeVitals = (label: string, next: Vitals) => {
+    setHistory([...history, { label, vitals }]);
+    character.actions.set("vitals", next);
+  };
+  const undo = () => {
+    character.actions.set("vitals", history.at(-1)!.vitals);
+    setHistory(history.slice(0, -1));
+  };
+  const mana: ManaPool =
+    totalMana === null
+      ? { available: 0, spend: () => {} }
+      : {
+          available: getAvailableMana(vitals, totalMana),
+          spend: (cost, label) => {
+            if (cost > 0) {
+              changeVitals(
+                `${label} (−${cost} PM)`,
+                changeMana(vitals, -cost, totalMana),
+              );
+            }
+          },
+        };
+  const isHurt =
+    totalHitPoints !== null &&
+    totalHitPoints - vitals.hitPointsLost <= totalHitPoints / 2;
+  const effects = [
+    ...vitals.activeEffects,
+    ...(isHurt ? ["coragem-aguerrida"] : []),
+  ];
+  const changeEffect = (
+    { id, label, mana: cost }: { id: string; label: string; mana: number },
+    active: boolean,
+  ) =>
+    active
+      ? changeVitals(`${label}${cost > 0 ? ` (−${cost} PM)` : ""}`, {
+          ...changeMana(vitals, -cost, totalMana ?? 0),
+          activeEffects: [...vitals.activeEffects, id],
+        })
+      : changeVitals(`fim de ${label}`, {
+          ...vitals,
+          activeEffects: vitals.activeEffects.filter((other) => other !== id),
+        });
+  // Inspiração e Coragem Aguerrida somam sozinhas quando estão valendo.
+  const splitBoosts = (label: string, score: number, all: TestBoost[]) => ({
+    parts: [
+      { label, value: score },
+      ...all
+        .filter(({ id }) => effects.includes(id))
+        .map(({ label, value }) => ({ label, value })),
+    ],
+    boosts: all.filter(({ automatic }) => !automatic),
+  });
   // Em tela larga as duas partes aparecem juntas, sem abas: não há painel a anunciar.
   const getPanelProps = (view: string) => ({
     id: `sheet-${view}`,
@@ -476,11 +556,35 @@ function CharacterSheet({
           </CardContent>
         </Card>
         <div className="grid grid-cols-3 gap-3">
-          <StatCard label="PV" value={view.summaryHitPoints ?? "—"} />
-          <StatCard label="PM" value={view.summaryMana ?? "—"} />
+          <StatCard
+            label="PV"
+            value={formatPoints(totalHitPoints, vitals.hitPointsLost)}
+            hint={formatTemporary(vitals.temporaryHitPoints)}
+          />
+          <StatCard
+            label="PM"
+            value={formatPoints(
+              totalMana,
+              Math.min(vitals.manaLost, totalMana ?? 0),
+            )}
+            hint={formatTemporary(vitals.temporaryMana)}
+          />
           <StatCard label="Defesa" value={view.summaryDefense ?? "—"} />
         </div>
       </div>
+
+      {totalHitPoints !== null && totalMana !== null && (
+        <VitalsCard
+          vitals={vitals}
+          hitPoints={totalHitPoints}
+          mana={totalMana}
+          healingOverflow={table.healingOverflow}
+          rest={table.rest}
+          undoLabel={history.at(-1)?.label}
+          onChange={changeVitals}
+          onUndo={undo}
+        />
+      )}
 
       <Card role="region" aria-label="Atributos">
         <CardContent>
@@ -592,7 +696,14 @@ function CharacterSheet({
             </Card>
           )}
 
-          {view.summaryAttributes && <AttacksCard context={table} />}
+          {view.summaryAttributes && (
+            <AttacksCard
+              context={table}
+              effects={effects}
+              mana={mana}
+              onEffectChange={changeEffect}
+            />
+          )}
 
           <Card role="region" aria-label="Detalhes da ficha">
             <CardContent>
@@ -626,7 +737,7 @@ function CharacterSheet({
                   <PowersTab sheet={sheet} />
                 </TabsContent>
                 <TabsContent value="spells">
-                  <SpellsTab sheet={sheet} context={table} />
+                  <SpellsTab sheet={sheet} context={table} mana={mana} />
                 </TabsContent>
                 {hasCompanion && (
                   <TabsContent value="companion">
@@ -650,6 +761,8 @@ function CharacterSheet({
           />
           <TableTools
             context={table}
+            effects={effects}
+            mana={mana}
             divineStatus={draft.divineStatus || 0}
             craftSkills={view.summarySkillRows.filter(({ id }) =>
               id.startsWith("craft"),
@@ -705,8 +818,11 @@ function CharacterSheet({
                     onClick={() =>
                       setTestRoll({
                         title: `Teste de ${skill.name}`,
-                        parts: [{ label: skill.name, value: skill.score || 0 }],
-                        boosts: getTestBoosts(table, skill.id),
+                        ...splitBoosts(
+                          skill.name,
+                          skill.score || 0,
+                          getTestBoosts(table, skill.id),
+                        ),
                       })
                     }
                   >
@@ -721,7 +837,11 @@ function CharacterSheet({
       </div>
 
       {testRoll && (
-        <RollDialog {...testRoll} onClose={() => setTestRoll(null)} />
+        <RollDialog
+          {...testRoll}
+          mana={mana}
+          onClose={() => setTestRoll(null)}
+        />
       )}
       {usesSkillId && (
         <SkillUsesModal

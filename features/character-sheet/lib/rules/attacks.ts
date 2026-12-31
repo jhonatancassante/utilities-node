@@ -60,6 +60,8 @@ export type AttackInput = {
   // Não segura mais nada além da arma.
   freeHand?: boolean;
   twoHanded?: boolean;
+  // PM a gastar em Ataque Especial; sem isto, o máximo do nível.
+  specialAttackMana?: number;
   // Habilidades ligadas pelo jogador (`activeAttackRules`).
   active?: readonly string[];
 };
@@ -146,6 +148,7 @@ export function calculateAttack({
   heavyArmor = false,
   freeHand = false,
   twoHanded = weapon.size === "two-handed",
+  specialAttackMana,
   active = [],
 }: AttackInput) {
   const has = (id: string) => powerIds.includes(id);
@@ -345,6 +348,7 @@ export function calculateAttack({
   const [oneHandDamage, twoHandDamage] = (weapon.damage || "").split("/");
   const baseDamage =
     (twoHanded && isAdaptable(weapon) ? twoHandDamage : oneHandDamage) || null;
+  const maxSpecialAttackMana = getRank(powerIds, "special-attack-") / 4;
   const situation: AttackSituation = {
     name: weaponName,
     melee,
@@ -364,6 +368,10 @@ export function calculateAttack({
     classLevels,
     highestCircle,
     tormentaPowers,
+    specialAttackMana: Math.min(
+      specialAttackMana ?? maxSpecialAttackMana,
+      maxSpecialAttackMana,
+    ),
     rank: (prefix) => getRank(powerIds, prefix),
     diceOf: (prefix) =>
       powerIds.findLast((id) => id.startsWith(prefix))?.slice(prefix.length),
@@ -423,10 +431,13 @@ export function calculateAttack({
       .join("+"),
     threat: 21 - threatRange,
     multiplier: critical.multiplier + (precise ? 1 : 0) + total("multiplier"),
+    maxSpecialAttackMana,
     options: options.map((rule) => ({
       id: rule.id,
       label: rule.label,
       mana: resolveMana(rule, situation),
+      lasts: Boolean(rule.lasts),
+      automatic: Boolean(rule.automatic),
       effect: resolve(rule),
     })),
   };

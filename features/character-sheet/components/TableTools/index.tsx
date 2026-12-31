@@ -20,16 +20,21 @@ import {
   getWildShapeTiers,
   type TableContext,
 } from "@/features/character-sheet/lib/table-tools.ts";
+import type { ManaPool } from "@/features/character-sheet/lib/vitals.ts";
 
 // Contas que se faz na mesa, cada uma na sua janela. Só aparece o que o
 // personagem pode usar.
 function TableTools({
   context,
+  effects,
+  mana,
   divineStatus,
   craftSkills,
   onLevelUp,
 }: {
   context: TableContext;
+  effects: readonly string[];
+  mana: ManaPool;
   divineStatus: number;
   craftSkills: readonly CraftSkill[];
   onLevelUp?: () => void;
@@ -69,7 +74,12 @@ function TableTools({
         )}
       </CardContent>
       {open === "wild-shape" && (
-        <WildShapeDialog context={context} onClose={onClose} />
+        <WildShapeDialog
+          context={context}
+          effects={effects}
+          mana={mana}
+          onClose={onClose}
+        />
       )}
       {open === "craft" && (
         <CraftDialog context={context} skills={craftSkills} onClose={onClose} />

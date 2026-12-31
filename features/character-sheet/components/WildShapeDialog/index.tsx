@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { DicesIcon } from "lucide-react";
+import { DicesIcon, PawPrintIcon } from "lucide-react";
 
 import SelectField from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
 import AttackDialog from "@/features/character-sheet/components/AttackDialog";
 import FactList from "@/features/character-sheet/components/FactList";
 import GuideDialog from "@/features/character-sheet/components/GuideDialog";
+import MissingMana from "@/features/character-sheet/components/MissingMana";
+import type { ManaPool } from "@/features/character-sheet/lib/vitals.ts";
 import { druidWildShapeForms } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import {
   buildWildShape,
@@ -21,9 +23,13 @@ import {
 // Escolhe a forma e mostra como o personagem fica, com o ataque dela.
 function WildShapeDialog({
   context,
+  effects,
+  mana,
   onClose,
 }: {
   context: TableContext;
+  effects: readonly string[];
+  mana: ManaPool;
   onClose: () => void;
 }) {
   const tiers = getWildShapeTiers(context);
@@ -45,10 +51,14 @@ function WildShapeDialog({
     movementType,
   });
 
+  const cost = tiers.find(({ id }) => id === tierId)!.mana;
+
   if (attacking && shape.attack) {
     return (
       <AttackDialog
         attack={shape.attack}
+        effects={effects}
+        mana={mana}
         active={active}
         onActiveChange={setActive}
         onClose={() => setAttacking(false)}
@@ -62,12 +72,27 @@ function WildShapeDialog({
       regionLabel="Detalhes da forma"
       onClose={onClose}
       footer={
-        shape.attack && (
-          <Button onClick={() => setAttacking(true)}>
-            <DicesIcon />
-            Atacar nesta forma
-          </Button>
-        )
+        <div className="flex flex-col gap-3">
+          {cost > mana.available && (
+            <MissingMana cost={cost} available={mana.available} />
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={cost > mana.available}
+              onClick={() => mana.spend(cost, "Forma Selvagem")}
+            >
+              <PawPrintIcon />
+              Assumir a forma ({cost} PM)
+            </Button>
+            {shape.attack && (
+              <Button onClick={() => setAttacking(true)}>
+                <DicesIcon />
+                Atacar nesta forma
+              </Button>
+            )}
+          </div>
+        </div>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -118,8 +143,8 @@ function WildShapeDialog({
       <p className="text-sm text-muted-foreground">
         Custa uma ação completa. Na forma, você não fala, não empunha itens nem
         lança magias (a menos que tenha Magia Natural), mas mantém os efeitos do
-        que está vestindo. A ficha não muda: use estes números enquanto a forma
-        durar.
+        que está vestindo. Assumir a forma só desconta os PM: use estes números
+        enquanto a forma durar.
       </p>
     </GuideDialog>
   );
