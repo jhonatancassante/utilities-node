@@ -1,3 +1,7 @@
+import {
+  getAuraHealing,
+  lastingEffectRules,
+} from "@/features/character-sheet/lib/rules/data/lasting-effects.ts";
 import type { AttributeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 
 // O que uma habilidade muda no ataque. `dice` são dados extras, que o crítico
@@ -9,6 +13,19 @@ export type AttackEffect = {
   steps?: number;
   threat?: number;
   multiplier?: number;
+  // O que uma habilidade que dura a cena muda fora do ataque.
+  defense?: number;
+  // Por perícia, por atributo-chave, em todas (`all`) ou em todas menos os testes
+  // de ataque (`nonAttack`).
+  skills?: Readonly<Record<string, number>>;
+  attributes?: AttributeModifiers;
+  temporaryHitPoints?: number;
+  temporaryMana?: number;
+  // PV que recupera, e PV temporários que recebe, no início de cada turno.
+  turnHitPoints?: number;
+  turnTemporaryHitPoints?: number;
+  // O que a ficha não soma, como redução de dano.
+  note?: string;
 };
 
 // A arma e a situação do golpe, para a regra decidir se vale e quanto dá.
@@ -28,10 +45,16 @@ export type AttackSituation = {
   magic: boolean;
   shield: boolean;
   heavyArmor: boolean;
+  // Veste armadura, de qualquer tipo.
+  armored: boolean;
+  // "slashing", "piercing", "slashing/piercing"…
+  damageType: string;
   // Lados do dado da arma (o 8 de "1d8").
   dieSides: number;
   attributes: AttributeModifiers;
   classLevels: Readonly<Record<string, number>>;
+  // 1 (iniciante) a 4 (lenda).
+  characterTier: number;
   highestCircle: number;
   // PM a gastar em Ataque Especial.
   specialAttackMana: number;
@@ -41,6 +64,8 @@ export type AttackSituation = {
   rank: (prefix: string) => number;
   // Dados da habilidade: "2d8" para `divine-strike-2d8`.
   diceOf: (prefix: string) => string | undefined;
+  // Quantos poderes começam com `prefix`.
+  count: (prefix: string) => number;
   // Tem o poder ou a habilidade.
   has: (id: string) => boolean;
   // Está com a habilidade ligada neste golpe.
@@ -61,6 +86,10 @@ export type ActiveAttackRule = AttackRule & {
   mana?: number | ((situation: AttackSituation) => number);
   // Dura a cena (ou mais): paga uma vez, ao ligar, e vale em todos os ataques.
   lasts?: boolean;
+  // Mantida com 1 PM no início de cada turno (p. 227).
+  sustained?: boolean;
+  // Acaba no início do próximo turno.
+  oneTurn?: boolean;
   // A ficha sabe quando vale; o jogador não liga nem desliga.
   automatic?: boolean;
 };
@@ -288,11 +317,23 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     applies: isMelee,
     mana: ({ rank }) => rank("rage-"),
     lasts: true,
-    effect: ({ rank, has, natural }) => {
+    effect: ({ rank, has, natural, isActive }) => {
       const bonus = rank("rage-") * (has("titanic-rage") ? 2 : 1);
       const savage = natural && has("furia-natural") ? 1 : 0;
 
-      return { attack: bonus, damage: bonus, steps: savage, threat: savage };
+      const rigidity = has("savage-rigidity") ? bonus : 0;
+
+      return {
+        attack: bonus,
+        damage: bonus,
+        steps: savage,
+        threat: savage,
+        defense: rigidity,
+        skills: { fortitude: rigidity },
+        turnHitPoints:
+          has("supernatural-regeneration") && isActive("under-half") ? 5 : 0,
+        note: rigidity ? `redução de dano ${rigidity}` : undefined,
+      };
     },
   },
   {
@@ -392,6 +433,11 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     effect: ({ rank, has }) => ({
       attack: rank("inspiration-"),
       damage: has("martial-inspiration") ? rank("inspiration-") : 0,
+      defense: has("resolute-inspiration") ? rank("inspiration-") : 0,
+      skills: { all: rank("inspiration-") },
+      temporaryHitPoints: has("invigorating-inspiration")
+        ? 5 * rank("inspiration-")
+        : 0,
     }),
   },
   {
@@ -416,9 +462,13 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Ladainha de Combate",
     mana: ({ rank }) => rank("combat-litany-") * 2,
     lasts: true,
-    effect: ({ rank }) => ({
-      attack: rank("combat-litany-"),
-      damage: rank("combat-litany-"),
+    sustained: true,
+    // Conta como Aura Sagrada para os poderes de paladino.
+    effect: (situation) => ({
+      attack: situation.rank("combat-litany-"),
+      damage: situation.rank("combat-litany-"),
+      defense: situation.rank("combat-litany-"),
+      turnHitPoints: getAuraHealing(situation),
     }),
   },
   {
@@ -484,6 +534,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Torre Armada",
     mana: 1,
     lasts: true,
+    oneTurn: true,
     effect: { damage: 5 },
   },
   {
@@ -502,15 +553,18 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     source: "stance-heavy-armament",
     label: "Postura: Armamento Pesado",
     applies: ({ melee, twoHanded }) => melee && twoHanded,
-    mana: 2,
+    mana: ({ has }) => (has("stance-master") ? 1 : 2),
     lasts: true,
-    effect: { damage: 2 },
+    effect: { damage: 2, skills: { fortitude: 2 } },
   },
   {
     id: "avenging-aura",
     source: "avenging-aura",
     label: "Aura Vingadora",
-    applies: isMelee,
+    // Vale enquanto a aura estiver ativa.
+    applies: ({ melee, isActive }) =>
+      melee && (isActive("holy-aura") || isActive("combat-litany")),
+    automatic: true,
     effect: { dice: "1d6" },
   },
   {
@@ -546,7 +600,7 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     applies: ({ agile, natural }) => agile && !natural,
     mana: 1,
     lasts: true,
-    effect: { threat: 2 },
+    effect: { threat: 2, defense: 2 },
   },
   {
     id: "touche",
@@ -736,23 +790,11 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
   },
   // Bônus em testes de perícia também valem no teste de ataque.
   {
-    id: "lobo-solitario",
-    source: "lobo-solitario",
-    label: "Sem aliados por perto (Lobo Solitário)",
-    effect: { attack: 1 },
-  },
-  {
-    id: "torcida",
-    source: "torcida",
-    label: "Torcida",
-    effect: { attack: 2 },
-  },
-  {
     id: "coragem-aguerrida",
     source: "coragem-aguerrida",
     label: "Com metade dos PV ou menos (Coragem Aguerrida)",
     automatic: true,
-    effect: { attack: 2 },
+    effect: { attack: 2, defense: 2, skills: { all: 2 } },
   },
   {
     id: "conviccao-ambiciosa",
@@ -760,4 +802,5 @@ export const activeAttackRules: readonly ActiveAttackRule[] = [
     label: "Em desvantagem (Convicção Ambiciosa)",
     effect: { attack: 2 },
   },
+  ...lastingEffectRules,
 ];

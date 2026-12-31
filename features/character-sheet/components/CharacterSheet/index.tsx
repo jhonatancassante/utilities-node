@@ -59,8 +59,11 @@ import {
 import {
   buildSpellCasting,
   buildTableContext,
+  buildAttacks,
+  getLastingEffects,
+  getSkillEffects,
   getTestBoosts,
-  type TestBoost,
+  raiseAttributes,
   type SpellCasting,
   type TableContext,
 } from "@/features/character-sheet/lib/table-tools.ts";
@@ -69,10 +72,12 @@ import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   changeMana,
   getAvailableMana,
+  startTurn,
   type ManaPool,
   type Vitals,
 } from "@/features/character-sheet/lib/vitals.ts";
 
+type LastingEffect = ReturnType<typeof getLastingEffects>[number];
 type SheetView = ReturnType<typeof buildSheetView>;
 
 const formatScore = (score: number | null | undefined) =>
@@ -119,7 +124,14 @@ function IconTab({
   );
 }
 
-function DefenseTab({ sheet }: { sheet: SheetView }) {
+function DefenseTab({
+  sheet,
+  effectDefense,
+}: {
+  sheet: SheetView;
+  // O que os efeitos ligados somam.
+  effectDefense: number;
+}) {
   const { defense } = sheet;
 
   if (!defense) {
@@ -133,6 +145,10 @@ function DefenseTab({ sheet }: { sheet: SheetView }) {
     ["Atributos e habilidades", defense.other],
   ];
 
+  if (effectDefense) {
+    parts.push(["Efeitos ativos", effectDefense]);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <dl className="divide-y">
@@ -144,7 +160,7 @@ function DefenseTab({ sheet }: { sheet: SheetView }) {
         ))}
         <div className="flex justify-between gap-3 py-2 text-base font-semibold text-primary">
           <dt>Defesa</dt>
-          <dd className="tabular-nums">{defense.total}</dd>
+          <dd className="tabular-nums">{defense.total + effectDefense}</dd>
         </div>
       </dl>
       <p className="text-muted-foreground">
@@ -447,7 +463,7 @@ function CharacterSheet({
 }: CharacterSheetProps) {
   const { view, draft } = character;
   const sheet = buildSheetView(character);
-  const table = buildTableContext(character, sheet);
+  const baseTable = buildTableContext(character, sheet);
   const hasCompanion = sheet.trainer.companions.length > 0;
   const [usesSkillId, setUsesSkillId] = useState<string | null>(null);
   const [testRoll, setTestRoll] = useState<TestRoll | null>(null);
@@ -487,35 +503,85 @@ function CharacterSheet({
             }
           },
         };
-  const isHurt =
-    totalHitPoints !== null &&
-    totalHitPoints - vitals.hitPointsLost <= totalHitPoints / 2;
+  const currentHitPoints = (totalHitPoints ?? 0) - vitals.hitPointsLost;
+  const halfHitPoints = (totalHitPoints ?? 0) / 2;
+  // Os efeitos ligados e os que a ficha sabe quando valem.
   const effects = [
     ...vitals.activeEffects,
-    ...(isHurt ? ["coragem-aguerrida"] : []),
+    ...(currentHitPoints <= halfHitPoints ? ["coragem-aguerrida"] : []),
+    ...(currentHitPoints < halfHitPoints ? ["under-half"] : []),
+    "avenging-aura",
   ];
-  const changeEffect = (
-    { id, label, mana: cost }: { id: string; label: string; mana: number },
-    active: boolean,
-  ) =>
-    active
-      ? changeVitals(`${label}${cost > 0 ? ` (−${cost} PM)` : ""}`, {
-          ...changeMana(vitals, -cost, totalMana ?? 0),
-          activeEffects: [...vitals.activeEffects, id],
-        })
-      : changeVitals(`fim de ${label}`, {
-          ...vitals,
-          activeEffects: vitals.activeEffects.filter((other) => other !== id),
-        });
-  // Inspiração e Coragem Aguerrida somam sozinhas quando estão valendo.
-  const splitBoosts = (label: string, score: number, all: TestBoost[]) => ({
-    parts: [
-      { label, value: score },
-      ...all
-        .filter(({ id }) => effects.includes(id))
-        .map(({ label, value }) => ({ label, value })),
-    ],
-    boosts: all.filter(({ automatic }) => !automatic),
+  const lasting = getLastingEffects(buildAttacks(baseTable), effects);
+  const activeEffects = lasting.filter(({ id }) => effects.includes(id));
+  const table = raiseAttributes(baseTable, activeEffects);
+  const effectDefense = activeEffects.reduce(
+    (sum, { effect }) => sum + (effect.defense || 0),
+    0,
+  );
+  const newTurn = activeEffects.some(
+    ({ sustained, oneTurn, effect }) =>
+      sustained ||
+      oneTurn ||
+      effect.turnHitPoints ||
+      effect.turnTemporaryHitPoints,
+  )
+    ? () =>
+        changeVitals(
+          "novo turno",
+          startTurn(
+            vitals,
+            activeEffects,
+            totalMana ?? 0,
+            table.healingOverflow === "always" ? 2 * table.rest.level : 0,
+          ),
+        )
+    : undefined;
+  const changeEffect = (option: LastingEffect, active: boolean) => {
+    const { id, label, mana: cost, effect } = option;
+
+    if (!active) {
+      const others = vitals.activeEffects.filter((other) => other !== id);
+      // O que só vale com ele, como a Fúria Rústica com a Fúria, acaba junto.
+      const possible = getLastingEffects(buildAttacks(baseTable), others);
+
+      changeVitals(`fim de ${label}`, {
+        ...vitals,
+        activeEffects: others.filter((other) =>
+          possible.some(({ id }) => id === other),
+        ),
+      });
+      return;
+    }
+
+    const paid = changeMana(vitals, -cost, totalMana ?? 0);
+    // Uma postura de combate tira a outra, a não ser com Mestre das Posturas.
+    const kept =
+      id.startsWith("stance-") && !table.abilities.includes("stance-master")
+        ? paid.activeEffects.filter((other) => !other.startsWith("stance-"))
+        : paid.activeEffects;
+
+    changeVitals(`${label}${cost > 0 ? ` (−${cost} PM)` : ""}`, {
+      ...paid,
+      temporaryHitPoints:
+        paid.temporaryHitPoints + (effect.temporaryHitPoints || 0),
+      temporaryMana: paid.temporaryMana + (effect.temporaryMana || 0),
+      activeEffects: [...kept, id],
+    });
+  };
+  const skillRows = view.summarySkillRows.map((skill) => {
+    const base = table.skillScores[skill.id] ?? skill.score;
+    const bonuses = getSkillEffects(table, activeEffects, skill.id);
+
+    return {
+      ...skill,
+      base,
+      bonuses,
+      score:
+        base == null
+          ? base
+          : bonuses.reduce((sum, { value }) => sum + value, base),
+    };
   });
   // Em tela larga as duas partes aparecem juntas, sem abas: não há painel a anunciar.
   const getPanelProps = (view: string) => ({
@@ -555,7 +621,7 @@ function CharacterSheet({
             </div>
           </CardContent>
         </Card>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:*:last:col-span-2 sm:grid-cols-3">
           <StatCard
             label="PV"
             value={formatPoints(totalHitPoints, vitals.hitPointsLost)}
@@ -569,7 +635,19 @@ function CharacterSheet({
             )}
             hint={formatTemporary(vitals.temporaryMana)}
           />
-          <StatCard label="Defesa" value={view.summaryDefense ?? "—"} />
+          <StatCard
+            label="Defesa"
+            value={
+              view.summaryDefense == null
+                ? "—"
+                : view.summaryDefense + effectDefense
+            }
+            hint={
+              effectDefense
+                ? `${signed(effectDefense)} dos efeitos ativos`
+                : undefined
+            }
+          />
         </div>
       </div>
 
@@ -592,9 +670,9 @@ function CharacterSheet({
             {ATTRIBUTE_IDS.map((id) => (
               <li key={id} className="flex flex-col items-center">
                 <strong className="text-2xl text-primary tabular-nums">
-                  {view.summaryAttributes?.[id] === undefined
+                  {table.attributes[id] === undefined
                     ? "—"
-                    : signed(view.summaryAttributes[id])}
+                    : signed(table.attributes[id])}
                 </strong>
                 <span className="text-xs text-muted-foreground">
                   {ATTRIBUTE_LABELS[id]}
@@ -603,7 +681,7 @@ function CharacterSheet({
                   variant="outline"
                   size="icon"
                   className="mt-2"
-                  disabled={view.summaryAttributes?.[id] === undefined}
+                  disabled={table.attributes[id] === undefined}
                   aria-label={`Rolar ${ATTRIBUTE_LABELS[id]}`}
                   onClick={() =>
                     setTestRoll({
@@ -611,7 +689,7 @@ function CharacterSheet({
                       parts: [
                         {
                           label: ATTRIBUTE_LABELS[id],
-                          value: view.summaryAttributes?.[id] || 0,
+                          value: table.attributes[id] || 0,
                         },
                       ],
                     })
@@ -699,9 +777,11 @@ function CharacterSheet({
           {view.summaryAttributes && (
             <AttacksCard
               context={table}
+              lasting={lasting.filter(({ automatic }) => !automatic)}
               effects={effects}
               mana={mana}
               onEffectChange={changeEffect}
+              onNewTurn={newTurn}
             />
           )}
 
@@ -731,7 +811,7 @@ function CharacterSheet({
                   </IconTab>
                 </TabsList>
                 <TabsContent value="defense">
-                  <DefenseTab sheet={sheet} />
+                  <DefenseTab sheet={sheet} effectDefense={effectDefense} />
                 </TabsContent>
                 <TabsContent value="powers">
                   <PowersTab sheet={sheet} />
@@ -782,7 +862,7 @@ function CharacterSheet({
           </CardHeader>
           <CardContent className="gap-3">
             <ul className="divide-y">
-              {view.summarySkillRows.map((skill) => (
+              {skillRows.map((skill) => (
                 <li key={skill.id} className="flex items-center gap-1">
                   <Button
                     variant="ghost"
@@ -818,11 +898,11 @@ function CharacterSheet({
                     onClick={() =>
                       setTestRoll({
                         title: `Teste de ${skill.name}`,
-                        ...splitBoosts(
-                          skill.name,
-                          skill.score || 0,
-                          getTestBoosts(table, skill.id),
-                        ),
+                        parts: [
+                          { label: skill.name, value: skill.base || 0 },
+                          ...skill.bonuses,
+                        ],
+                        boosts: getTestBoosts(table, skill.id),
                       })
                     }
                   >

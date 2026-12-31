@@ -14,7 +14,12 @@ import {
   type AttackInput,
   type AttackWeapon,
 } from "@/features/character-sheet/lib/rules/attacks.ts";
-import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import {
+  attributes,
+  type AttributeId,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   catalystRules,
   spellRules,
@@ -67,11 +72,13 @@ export const describeCritical = ({
 export function describeAttackOption({
   effect,
   mana,
+  sustained,
 }: {
   effect: AttackEffect;
   mana: number;
+  sustained?: boolean;
 }) {
-  const { attack, damage, dice, steps, threat } = effect;
+  const { attack, damage, dice, steps, threat, defense } = effect;
 
   return [
     attack && `${signed(attack)} no ataque`,
@@ -79,10 +86,55 @@ export function describeAttackOption({
     dice && `+${dice} de dano`,
     steps && `dado de dano ${steps} ${steps > 1 ? "passos" : "passo"} maior`,
     threat && `${signed(threat)} na margem de ameaça`,
-    mana && `${mana} PM`,
+    defense && `${signed(defense)} na Defesa`,
+    ...describeBonuses(effect.skills, SKILL_GROUPS),
+    ...describeBonuses(effect.attributes, {}),
+    effect.temporaryHitPoints && `PV temporários: ${effect.temporaryHitPoints}`,
+    effect.temporaryMana && `PM temporários: ${effect.temporaryMana}`,
+    effect.turnHitPoints && `${effect.turnHitPoints} PV por turno`,
+    effect.turnTemporaryHitPoints &&
+      `${effect.turnTemporaryHitPoints} PV temporários por turno`,
+    effect.note,
+    mana && `${mana} PM${sustained ? " ao ligar e 1 PM por turno" : ""}`,
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+const ATTRIBUTE_LABELS: Readonly<Record<AttributeId, string>> =
+  attributes.labels;
+const SKILL_GROUPS: Readonly<Record<string, string>> = {
+  all: "todas as perícias",
+  nonAttack: "perícias, menos testes de ataque",
+  ...Object.fromEntries(
+    Object.entries(ATTRIBUTE_LABELS).map(([id, name]) => [
+      id,
+      `perícias de ${name}`,
+    ]),
+  ),
+};
+
+// "+2 em Fortitude, Reflexos e Vontade".
+function describeBonuses(
+  bonuses: Readonly<Record<string, number | undefined>> = {},
+  names: Readonly<Record<string, string>>,
+) {
+  const byValue = Map.groupBy(
+    Object.entries(bonuses).filter(([, value]) => value),
+    ([, value]) => value!,
+  );
+
+  return [...byValue].map(
+    ([value, entries]) =>
+      `${signed(value)} em ${new Intl.ListFormat("pt-BR").format(
+        entries.map(
+          ([id]) =>
+            names[id] ||
+            skills[id]?.name ||
+            ATTRIBUTE_LABELS[id as AttributeId],
+        ),
+      )}`,
+  );
 }
 
 type SheetView = ReturnType<typeof buildSheetView>;
@@ -148,6 +200,7 @@ export function buildTableContext(character: SheetCharacter, sheet: SheetView) {
       ...features,
       ...raceFeatures,
       ...(duelSchool ? [`duel-school:${String(duelSchool)}`] : []),
+      `energy:${draft.pantheonEnergy || deities[draft.deityId]?.energy || "none"}`,
     ],
     specialistSkillIds: featureChoices.flatMap(
       ({ specialistSkillIds }) => specialistSkillIds || [],
@@ -279,6 +332,7 @@ export function buildAttacks(context: TableContext): SheetAttack[] {
     tormentaPowers: context.tormentaPowerCount,
     shield: Boolean(equipment?.shieldId),
     heavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
+    armored: Boolean(equipment?.armorId),
     archerLevel: context.archerLevel,
     focusedWeapons: context.focusedWeapons,
     specializedWeapons: context.specializedWeapons,
@@ -396,7 +450,9 @@ export function buildAttacks(context: TableContext): SheetAttack[] {
   ];
 }
 
-// Habilidades que duram a cena e servem a algum ataque do personagem.
+// Habilidades que duram a cena, ou que valem sozinhas, e servem a algum ataque do
+// personagem. O ataque desarmado existe sempre, então as que só mexem na Defesa ou
+// em perícias também entram.
 export function getLastingEffects(
   attacks: readonly SheetAttack[],
   active: readonly string[],
@@ -408,9 +464,62 @@ export function getLastingEffects(
   );
 
   return options.filter(
-    ({ id, lasts }, index) =>
-      lasts && options.findIndex((other) => other.id === id) === index,
+    ({ id, lasts, automatic }, index) =>
+      (lasts || automatic) &&
+      options.findIndex((other) => other.id === id) === index,
   );
+}
+
+type LastingEffect = ReturnType<typeof getLastingEffects>[number];
+
+// O personagem com os atributos que os efeitos aumentam.
+export function raiseAttributes(
+  context: TableContext,
+  effects: readonly LastingEffect[],
+): TableContext {
+  const raise = (attribute: string | undefined) =>
+    effects.reduce(
+      (sum, { effect }) =>
+        sum + (effect.attributes?.[attribute as AttributeId] || 0),
+      0,
+    );
+
+  return {
+    ...context,
+    attributes: Object.fromEntries(
+      Object.entries(context.attributes).map(([id, value]) => [
+        id,
+        (value || 0) + raise(id),
+      ]),
+    ),
+    skillScores: Object.fromEntries(
+      Object.entries(context.skillScores).map(([id, score]) => [
+        id,
+        score == null ? score : score + raise(context.skillAttributes[id]),
+      ]),
+    ),
+  };
+}
+
+// O que cada efeito soma num teste de perícia.
+export function getSkillEffects(
+  context: TableContext,
+  effects: readonly LastingEffect[],
+  skillId: string,
+) {
+  const keys = [
+    skillId,
+    context.skillAttributes[skillId],
+    "all",
+    ...(skillId === "fight" || skillId === "aim" ? [] : ["nonAttack"]),
+  ];
+
+  return effects
+    .map(({ label, effect }) => ({
+      label,
+      value: keys.reduce((sum, key) => sum + (effect.skills?.[key!] || 0), 0),
+    }))
+    .filter(({ value }) => value !== 0);
 }
 
 // O que o jogador pode ligar num teste de perícia, com o custo.
@@ -420,8 +529,6 @@ export type TestBoost = {
   mana: number;
   value: number;
   dice?: string;
-  // Vale sozinha enquanto o efeito de mesmo id está ativo na ficha.
-  automatic?: boolean;
 };
 
 export function getTestBoosts(
@@ -433,10 +540,6 @@ export function getTestBoosts(
   const attacking = skillId === "fight" || skillId === "aim";
   const intelligence = Math.max(0, attributes.intelligence || 0);
   const charisma = Math.max(0, attributes.charisma || 0);
-  const inspiration = Math.max(
-    0,
-    ...abilities.map((id) => Number(/^inspiration-(\d)$/.exec(id)?.[1] ?? 0)),
-  );
   const boosts: (TestBoost & { when: boolean })[] = [
     {
       id: "expertise",
@@ -481,14 +584,6 @@ export function getTestBoosts(
       when: !attacking && has("right-person-for-the-job"),
     },
     {
-      id: "inspiration",
-      label: "Inspiração",
-      mana: 2 * inspiration,
-      value: inspiration,
-      automatic: true,
-      when: inspiration > 0,
-    },
-    {
       id: "vangloria",
       label: "Vanglória",
       mana: 1,
@@ -504,33 +599,11 @@ export function getTestBoosts(
       when: has("dom-da-profecia"),
     },
     {
-      id: "coragem-aguerrida",
-      label: "Com metade dos PV ou menos",
-      mana: 0,
-      value: 2,
-      automatic: true,
-      when: has("coragem-aguerrida"),
-    },
-    {
       id: "conviccao-ambiciosa",
       label: "Em desvantagem no combate",
       mana: 0,
       value: 2,
       when: has("conviccao-ambiciosa"),
-    },
-    {
-      id: "torcida",
-      label: "Com torcida",
-      mana: 0,
-      value: 2,
-      when: has("torcida"),
-    },
-    {
-      id: "lobo-solitario",
-      label: "Sem aliados por perto",
-      mana: 0,
-      value: 1,
-      when: has("lobo-solitario"),
     },
   ];
 

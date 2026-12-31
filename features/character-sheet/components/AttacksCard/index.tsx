@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DicesIcon } from "lucide-react";
+import { DicesIcon, RotateCwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +13,7 @@ import {
   buildAttacks,
   describeAttackOption,
   describeCritical,
-  getLastingEffects,
+  type getLastingEffects,
   type TableContext,
 } from "@/features/character-sheet/lib/table-tools.ts";
 import type { ManaPool } from "@/features/character-sheet/lib/vitals.ts";
@@ -22,23 +22,28 @@ import type { ManaPool } from "@/features/character-sheet/lib/vitals.ts";
 // contas feitas. O dado abre a rolagem.
 function AttacksCard({
   context,
+  lasting,
   effects,
   mana,
   onEffectChange,
+  onNewTurn,
 }: {
   context: TableContext;
+  // O que o personagem pode ligar.
+  lasting: ReturnType<typeof getLastingEffects>;
   // O que está valendo na cena.
   effects: readonly string[];
   mana: ManaPool;
   onEffectChange: (
-    effect: { id: string; label: string; mana: number },
+    effect: ReturnType<typeof getLastingEffects>[number],
     active: boolean,
   ) => void;
+  // Só existe com um efeito que muda a cada turno.
+  onNewTurn?: () => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [active, setActive] = useState<string[]>([]);
   const attacks = buildAttacks(context);
-  const lasting = getLastingEffects(attacks, effects);
   const open = attacks.find(({ id }) => id === openId);
 
   return (
@@ -53,8 +58,9 @@ function AttacksCard({
           <section aria-label="Efeitos ativos" className="flex flex-col gap-2">
             <h4 className="font-semibold">Efeitos ativos</h4>
             <p className="text-sm text-muted-foreground">
-              Duram a cena: os PM saem uma vez, ao ligar, e os ataques abaixo já
-              contam o bônus.
+              Os PM saem ao ligar, e os ataques, a Defesa e as perícias já
+              contam o bônus. Efeito sustentado gasta mais 1 PM a cada novo
+              turno.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {lasting.map((option) => {
@@ -79,6 +85,16 @@ function AttacksCard({
                 );
               })}
             </div>
+            {onNewTurn && (
+              <Button
+                variant="outline"
+                className="self-start"
+                onClick={onNewTurn}
+              >
+                <RotateCwIcon />
+                Novo turno
+              </Button>
+            )}
           </section>
         )}
         <ul className="divide-y">

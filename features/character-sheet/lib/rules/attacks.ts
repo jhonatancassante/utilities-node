@@ -1,3 +1,5 @@
+import { CHARACTER_TIERS } from "@/features/character-sheet/lib/rules/constants.ts";
+import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.ts";
 import type {
   AttributeId,
   AttributeModifiers,
@@ -57,6 +59,7 @@ export type AttackInput = {
   tormentaPowers?: number;
   shield?: boolean;
   heavyArmor?: boolean;
+  armored?: boolean;
   // Não segura mais nada além da arma.
   freeHand?: boolean;
   twoHanded?: boolean;
@@ -146,6 +149,7 @@ export function calculateAttack({
   tormentaPowers = 0,
   shield = false,
   heavyArmor = false,
+  armored = false,
   freeHand = false,
   twoHanded = weapon.size === "two-handed",
   specialAttackMana,
@@ -363,6 +367,14 @@ export function calculateAttack({
     magic: Boolean(weapon.magic) || enchantmentIds.length > 0,
     shield,
     heavyArmor,
+    armored,
+    damageType: weapon.damageType || "",
+    characterTier:
+      CHARACTER_TIERS.indexOf(
+        getCharacterTier(
+          Object.values(classLevels).reduce((sum, level) => sum + level, 0),
+        ),
+      ) + 1,
     dieSides: Number(/d(\d+)/.exec(baseDamage || "")?.[1] ?? 0),
     attributes,
     classLevels,
@@ -375,6 +387,7 @@ export function calculateAttack({
     rank: (prefix) => getRank(powerIds, prefix),
     diceOf: (prefix) =>
       powerIds.findLast((id) => id.startsWith(prefix))?.slice(prefix.length),
+    count: (prefix) => powerIds.filter((id) => id.startsWith(prefix)).length,
     has,
     isActive: (id) => active.includes(id),
   };
@@ -438,6 +451,8 @@ export function calculateAttack({
       mana: resolveMana(rule, situation),
       lasts: Boolean(rule.lasts),
       automatic: Boolean(rule.automatic),
+      sustained: Boolean(rule.sustained),
+      oneTurn: Boolean(rule.oneTurn),
       effect: resolve(rule),
     })),
   };

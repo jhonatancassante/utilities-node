@@ -111,6 +111,50 @@ export function changeMana(
   return { ...vitals, manaLost: Math.max(0, lost - amount) };
 }
 
+type TurnEffect = {
+  id: string;
+  sustained: boolean;
+  oneTurn: boolean;
+  effect: { turnHitPoints?: number; turnTemporaryHitPoints?: number };
+};
+
+// Início do turno: o que só durava até aqui acaba, cada efeito sustentado custa 1 PM
+// (sem PM, também acaba) e os que ficam curam.
+export function startTurn(
+  vitals: Vitals,
+  effects: readonly TurnEffect[],
+  totalMana: number,
+  overflowLimit = 0,
+): Vitals {
+  let next = vitals;
+  const ended = new Set<string>();
+
+  for (const { id, sustained, oneTurn, effect } of effects) {
+    if (oneTurn || (sustained && getAvailableMana(next, totalMana) < 1)) {
+      ended.add(id);
+      continue;
+    }
+
+    next = changeHitPoints(
+      sustained ? changeMana(next, -1, totalMana) : next,
+      effect.turnHitPoints || 0,
+      overflowLimit,
+    );
+    next = {
+      ...next,
+      temporaryHitPoints: Math.max(
+        next.temporaryHitPoints,
+        effect.turnTemporaryHitPoints || 0,
+      ),
+    };
+  }
+
+  return {
+    ...next,
+    activeEffects: next.activeEffects.filter((id) => !ended.has(id)),
+  };
+}
+
 // Morre com –10 PV ou com metade do total, negativa, o que for mais baixo (p. 236).
 export const getDeathThreshold = (total: number) =>
   Math.min(-10, -Math.floor(total / 2));

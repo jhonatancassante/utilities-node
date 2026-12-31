@@ -5,6 +5,10 @@ import { calculateAttack } from "@/features/character-sheet/lib/rules/attacks.ts
 import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.ts";
 import {
   buildAttacks,
+  describeAttackOption,
+  getLastingEffects,
+  getSkillEffects,
+  raiseAttributes,
   buildSpellCasting,
   buildTableContext,
   buildWildShape,
@@ -340,11 +344,90 @@ describe("features/character-sheet/lib/table-tools.ts", () => {
       expect(boosts("stealth")).toEqual([
         ["expertise", 4, 1],
         ["audacity", 3, 2],
-        ["inspiration", 2, 4],
       ]);
-      expect(boosts("fight")).toEqual([["inspiration", 2, 4]]);
+      expect(boosts("fight")).toEqual([]);
       expect(getTestBoosts(makeContext({ abilities: [] }), "fight")).toEqual(
         [],
+      );
+    });
+  });
+
+  describe(".getLastingEffects()", () => {
+    const activate = (context: TableContext, ...ids: string[]) =>
+      getLastingEffects(buildAttacks(context), ids).filter(({ id }) =>
+        ids.includes(id),
+      );
+
+    test("Cada efeito aparece uma vez, só para quem tem a habilidade", () => {
+      const ids = (abilities: string[]) =>
+        getLastingEffects(buildAttacks(makeContext({ abilities })), [])
+          .filter(({ lasts }) => lasts)
+          .map(({ id }) => id);
+
+      expect(ids([])).toEqual([]);
+      expect(ids(["rage-2", "torcida"])).toEqual(["rage", "torcida"]);
+      expect(ids(["holy-aura", "avenging-aura"])).toEqual(["holy-aura"]);
+    });
+
+    test("A Aura Sagrada soma Carisma nas resistências e cura por turno", () => {
+      const context = makeContext({
+        attributes: { charisma: 3 },
+        abilities: ["holy-aura", "healing-aura", "avenging-aura"],
+      });
+      const effects = activate(context, "holy-aura", "avenging-aura");
+      const aura = effects.find(({ id }) => id === "holy-aura")!;
+
+      expect(effects).toHaveLength(2);
+      expect(aura).toMatchObject({
+        mana: 1,
+        sustained: true,
+        effect: { turnHitPoints: 8 },
+      });
+      expect(describeAttackOption(aura)).toBe(
+        "+3 em Fortitude, Reflexos e Vontade, 8 PV por turno, 1 PM ao ligar e 1 PM por turno",
+      );
+      expect(getSkillEffects(context, effects, "will")).toEqual([
+        { label: "Aura Sagrada", value: 3 },
+      ]);
+      expect(getSkillEffects(context, effects, "stealth")).toEqual([]);
+    });
+
+    test("Bônus por atributo, em tudo e fora dos testes de ataque", () => {
+      const context = makeContext({
+        abilities: ["torcida", "coro-sibilante", "cancioneiro-da-esperanca"],
+      });
+      const effects = activate(context, ...context.abilities);
+      const total = (skillId: string) =>
+        getSkillEffects(context, effects, skillId).reduce(
+          (sum, { value }) => sum + value,
+          0,
+        );
+
+      expect(["fight", "stealth", "diplomacy"].map(total)).toEqual([2, 4, 6]);
+    });
+
+    test("Atributo aumentado muda as perícias dele e o ataque", () => {
+      const context = makeContext({ abilities: ["poder-oculto"] });
+      const raised = raiseAttributes(
+        context,
+        activate(context, "poder-oculto-forca"),
+      );
+      const unarmed = (table: TableContext) =>
+        calculateAttack({
+          ...buildAttacks(table).at(-1)!.input,
+          mode: "melee",
+        });
+
+      expect(raised.attributes.strength).toBe(
+        (context.attributes.strength || 0) + 2,
+      );
+      expect(raised.skillScores.athletics).toBe(
+        context.skillScores.athletics! + 2,
+      );
+      expect(raised.skillScores.stealth).toBe(context.skillScores.stealth);
+      expect(unarmed(raised).attack).toBe(unarmed(context).attack + 2);
+      expect(unarmed(raised).damageBonus).toBe(
+        unarmed(context).damageBonus + 2,
       );
     });
   });

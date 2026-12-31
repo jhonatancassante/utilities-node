@@ -7,6 +7,7 @@ import {
   initialVitals,
   isVitals,
   parseAdjustment,
+  startTurn,
 } from "@/features/character-sheet/lib/vitals.ts";
 
 describe("features/character-sheet/lib/vitals.ts", () => {
@@ -69,6 +70,56 @@ describe("features/character-sheet/lib/vitals.ts", () => {
 
       expect(getAvailableMana(vitals, 10)).toBe(0);
       expect(getAvailableMana(changeMana(vitals, 1, 10), 10)).toBe(1);
+    });
+  });
+
+  describe(".startTurn()", () => {
+    const turnEffect = (id: string, overrides = {}) => ({
+      id,
+      sustained: false,
+      oneTurn: false,
+      effect: {},
+      ...overrides,
+    });
+    const aura = turnEffect("holy-aura", {
+      sustained: true,
+      effect: { turnHitPoints: 8 },
+    });
+    const vitals = {
+      ...initialVitals,
+      hitPointsLost: 10,
+      activeEffects: ["holy-aura", "bulwark", "rage"],
+    };
+
+    test("Cobra o sustentado, cura e encerra o que durava um turno", () => {
+      const effects = [aura, turnEffect("bulwark", { oneTurn: true })];
+
+      expect(startTurn(vitals, effects, 5)).toEqual({
+        ...vitals,
+        hitPointsLost: 2,
+        manaLost: 1,
+        activeEffects: ["holy-aura", "rage"],
+      });
+    });
+
+    test("Sem PM a aura acaba, e não cura", () => {
+      const empty = { ...vitals, manaLost: 5 };
+
+      expect(startTurn(empty, [aura], 5)).toEqual({
+        ...empty,
+        activeEffects: ["bulwark", "rage"],
+      });
+    });
+
+    test("PV temporários de cada turno não se acumulam", () => {
+      const trance = turnEffect("trance", {
+        effect: { turnTemporaryHitPoints: 9 },
+      });
+      const after = (temporaryHitPoints: number) =>
+        startTurn({ ...vitals, temporaryHitPoints }, [trance], 5)
+          .temporaryHitPoints;
+
+      expect([0, 4, 9, 12].map(after)).toEqual([9, 9, 9, 12]);
     });
   });
 

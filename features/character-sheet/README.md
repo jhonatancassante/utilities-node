@@ -31,7 +31,8 @@ As janelas calculam tudo o que a ficha sabe. O que depende da cena (flanquear, g
 - **PV e PM** (`components/VitalsCard` e `lib/vitals.ts`): a ficha guarda quanto foi **perdido**, não o atual. Por isso uma ficha antiga abre inteira e subir de nível aumenta o atual junto com o total. Os temporários são gastos primeiro (p. 106). Com 0 PV ou menos o personagem sangra, e morre com –10 ou metade negativa do total, o que for mais baixo (p. 236). "Desfazer" volta as mudanças feitas desde que a ficha abriu.
 - **Descanso** (`components/RestDialog` e `lib/rules/rest.ts`): condição, comida e cuidados. O que muda o descanso sempre (raça, poder, origem) entra sozinho; o que depende da noite é uma chave de `restRules`.
 - **Gasto de PM:** as janelas recebem um `ManaPool`. Rolar um ataque, lançar uma magia ou ligar uma habilidade num teste desconta os PM, e a janela diz quanto falta quando não dá.
-- **Efeitos ativos:** habilidade com `lasts: true` em `activeAttackRules` (Fúria, por exemplo) fica no cartão de ataques, é paga uma vez ao ligar e vale em todos os ataques até ser desligada ou até o descanso.
+- **Efeitos ativos:** habilidade com `lasts: true` (as de ataque em `activeAttackRules`, as demais em `data/lasting-effects.ts`) fica no cartão de ataques, é paga ao ligar e vale até ser desligada ou até o descanso. Ela pode mudar ataque, dano, Defesa, perícias e atributos e dar pontos temporários; o que a ficha não soma, como redução de dano, vai em `note`.
+- **Novo turno** (`startTurn`): cobra 1 PM de cada efeito `sustained` (p. 227), aplica a cura por turno (Aura de Cura, Cura Acelerada) e encerra os `oneTurn`, como Baluarte. Sem PM, o sustentado acaba.
 - **Atributos e perícias** (`components/RollDialog`): 1d20 mais o valor da ficha e as habilidades de `getTestBoosts`. Um 20 no dado é sempre sucesso e um 1 é sempre falha (p. 221). Perícia que exige treinamento fica sem rolagem para quem não é treinado.
 - **Ataques** (`components/AttacksCard` e `components/AttackDialog`): armas do inventário, escudo, arma natural e ataque desarmado. Um botão rola o ataque e o dano, com o crítico. `lib/rules/attacks.ts` faz a conta e `lib/rules/data/attack-effects.ts` lista as habilidades: `passiveAttackRules` valem sempre e `activeAttackRules` são as chaves. No crítico só os dados da arma são multiplicados (p. 230).
 - **Magias** (`components/SpellDialog`): custo, limite, CD e dados já com esotéricos, itens mágicos, linhagens e poderes (`lib/rules/data/spell-effects.ts`). Um botão rola os testes que a magia pede (armadura, foco, concentração, Usurpar) e, se passar, os dados.
@@ -41,7 +42,9 @@ Item, poder ou habilidade nova que mexa num ataque ou numa magia entra como uma 
 
 ### Limitações conhecidas (rolagens)
 
-- A ficha não acompanha munição nem condições, e não cobra de novo por turno os efeitos sustentados.
+- A ficha não acompanha munição nem condições.
+- Bônus que crescem por acerto (Sanguinário, Estudar o Adversário), as poses do Henshin, Força da Natureza e as magias lançadas em si não entram sozinhos: use "Ajustar à mão".
+- Constituição aumentada por um efeito não muda os PV.
 - Só o Ataque Especial deixa gastar menos PM. As outras habilidades usam sempre o máximo do nível.
 - Só entram efeitos com número. Os que dependem de interpretação ficam na descrição do poder.
 - Os dados de uma magia saem do texto dela (`getSpellRolls` e `parseSpellEnhancement`).
