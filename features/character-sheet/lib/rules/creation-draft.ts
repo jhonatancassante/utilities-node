@@ -19,6 +19,10 @@ import {
   getOriginSkills,
   getRegionalOriginDefaults,
 } from "@/features/character-sheet/lib/rules/origin-effects.ts";
+import {
+  initialVitals,
+  type Vitals,
+} from "@/features/character-sheet/lib/vitals.ts";
 
 export type EquipmentType =
   "item" | "weapon" | "armor" | "shield" | "ammunition" | "custom";
@@ -228,6 +232,8 @@ export type CharacterDraft = {
   deformitySkills: string[];
   deformityPower: string;
   skillSpecializations: Record<string, string | string[]>;
+  // PV e PM perdidos e efeitos ligados na mesa.
+  vitals: Vitals;
 };
 
 type ListKey = {
@@ -375,6 +381,7 @@ export const initialDraft: CharacterDraft = {
   deformitySkills: [],
   deformityPower: "",
   skillSpecializations: {},
+  vitals: initialVitals,
 };
 
 const withStartingEquipment = (

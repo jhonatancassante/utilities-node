@@ -21,6 +21,7 @@ import {
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { distinctions } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import { initialVitals } from "@/features/character-sheet/lib/vitals.ts";
 import type { ClassChoicesById } from "@/features/character-sheet/lib/rules/progression.ts";
 import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
 
@@ -544,6 +545,11 @@ describe("features/character-sheet/lib/character-file.ts", () => {
         "parceiro inexistente",
         (s) => (s.draft.partners = [{ id: "xxx", level: "beginner" }]),
         'Parceiro desconhecido: "xxx".',
+      ],
+      [
+        "PV perdidos negativos",
+        (s) => (s.draft.vitals = { ...initialVitals, hitPointsLost: -1 }),
+        "Tipo inválido no campo vitals.",
       ],
       [
         "campo desconhecido",
