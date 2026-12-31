@@ -135,6 +135,13 @@ describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
       ).toBe(1);
     });
 
+    test("No 20º nível, a Alta Arcana cobra metade, no mínimo 1 PM", () => {
+      const cost = (circle: number, enhancementCosts: number[] = []) =>
+        calculateSpellManaCost({ circle, enhancementCosts, halved: true });
+      expect(cost(5, [2])).toBe(8);
+      expect(cost(1)).toBe(1);
+    });
+
     test("Impede combinar truque com outros aprimoramentos", () => {
       expect(() =>
         calculateSpellManaCost({
@@ -170,16 +177,15 @@ describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
       expect(
         validateSpellCasting({
           circle: 2,
-          characterLevel: 5,
+          casterLevel: 5,
           spellType: "arcane",
           armorCategory: "heavy",
-          armorPenalty: 5,
         }),
       ).toMatchObject({
         valid: true,
         manaLimit: 5,
         baseManaCost: 3,
-        armorCheckDifficulty: 28,
+        armorCheckDifficulty: 23,
         requiresArcaneArmorCheck: true,
       });
     });
@@ -188,7 +194,7 @@ describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 1,
+          casterLevel: 1,
           spellType: "arcane",
           armorCategory: "heavy",
           hasFreeHand: false,
@@ -207,7 +213,7 @@ describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
         validateSpellCasting({
           circle: 5,
           manaSpent: 30,
-          characterLevel: 15,
+          casterLevel: 15,
           isRitual: true,
           canCastRitual: true,
         }),
@@ -224,10 +230,9 @@ describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 1,
+          casterLevel: 1,
           spellSource: "race",
           armorCategory: "heavy",
-          armorPenalty: 5,
         }).armorCheckDifficulty,
       ).toBeNull();
     });
@@ -236,29 +241,28 @@ describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 1,
+          casterLevel: 1,
           spellType: "divine",
           armorCategory: "heavy",
-          armorPenalty: 5,
         }).requiresArcaneArmorCheck,
       ).toBe(false);
     });
 
-    test("Soma 10 ao dano sofrido para calcular a CD de concentração", () => {
+    test("Usa o dano sofrido como CD de concentração", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 5,
+          casterLevel: 5,
           concentration: { type: "damage", damage: 12 },
         }).concentrationCheckDifficulty,
-      ).toBe(22);
+      ).toBe(12);
     });
 
     test("Não permite custo zero para magias, mas permite truques sem custo", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 1,
+          casterLevel: 1,
           manaSpent: 0,
         }).valid,
       ).toBe(false);
@@ -266,53 +270,72 @@ describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 1,
+          casterLevel: 1,
           isTrick: true,
         }),
       ).toMatchObject({ valid: true, baseManaCost: 0 });
     });
 
-    test("Bruxo precisa estar com o foco disponível", () => {
+    test("Bruxo sem o foco precisa passar em Misticismo", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 1,
+          casterLevel: 1,
           classId: "arcanist",
           classPath: "witch",
           hasRequiredFocus: false,
-        }).valid,
-      ).toBe(false);
+        }).focusCheckDifficulty,
+      ).toBe(21);
     });
 
     test("Mago e Feiticeiro não exigem foco arcano", () => {
       expect(
         validateSpellCasting({
           circle: 1,
-          characterLevel: 1,
+          casterLevel: 1,
           classId: "arcanist",
           classPath: "wizard",
           hasRequiredFocus: false,
-        }).valid,
-      ).toBe(true);
+        }).focusCheckDifficulty,
+      ).toBeNull();
     });
 
     test("Recusa gasto acima do limite e ritual sem o poder Celebrar Ritual", () => {
       expect(
-        validateSpellCasting({ circle: 2, characterLevel: 2 }).errors,
-      ).toEqual(["O limite de PM por magia é 2."]);
+        validateSpellCasting({ circle: 2, casterLevel: 3, manaSpent: 4 })
+          .errors,
+      ).toEqual(["O limite de PM por magia é 3."]);
       expect(
-        validateSpellCasting({ circle: 1, characterLevel: 1, isRitual: true })
+        validateSpellCasting({ circle: 1, casterLevel: 1, isRitual: true })
           .errors,
       ).toEqual([
         "Celebrar Ritual é necessário para conjurar uma magia como ritual.",
       ]);
     });
 
+    test("O custo mínimo da magia pode ser pago mesmo acima do limite", () => {
+      expect(validateSpellCasting({ circle: 2, casterLevel: 1 }).valid).toBe(
+        true,
+      );
+    });
+
+    test("Bardo com armadura leve não faz o teste, e com pesada faz", () => {
+      const difficulty = (armorCategory: string) =>
+        validateSpellCasting({
+          circle: 1,
+          casterLevel: 1,
+          classId: "bard",
+          armorCategory,
+        }).armorCheckDifficulty;
+      expect(difficulty("light")).toBeNull();
+      expect(difficulty("heavy")).toBe(21);
+    });
+
     test("Soma o gasto de PM à CD de concentração em situação difícil e terrível", () => {
       const difficultyOf = (type: string) =>
         validateSpellCasting({
           circle: 2,
-          characterLevel: 5,
+          casterLevel: 5,
           concentration: { type },
         }).concentrationCheckDifficulty;
 

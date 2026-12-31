@@ -48,14 +48,58 @@ export const COINS_PER_SPACE = 1000;
 
 const listFormat = new Intl.ListFormat("pt-BR");
 const SAVING_THROW_IDS = ["fortitude", "reflexes", "will"];
-const damageSteps = ["1", "1d2", "1d3", "1d4", "1d6", "1d8", "1d10", "1d12"];
+// Tabela 3-2 (p. 143): o dano um passo acima e um passo abaixo.
+const NEXT_DAMAGE: Readonly<Record<string, string>> = {
+  "1": "1d2",
+  "1d2": "1d3",
+  "1d3": "1d4",
+  "1d4": "1d6",
+  "1d6": "1d8",
+  "1d8": "1d10",
+  "2d4": "1d10",
+  "1d10": "1d12",
+  "1d12": "3d6",
+  "2d6": "3d6",
+  "3d4": "3d6",
+  "3d6": "4d6",
+  "4d6": "4d8",
+  "2d8": "3d8",
+  "3d8": "4d8",
+  "4d8": "4d10",
+  "2d10": "3d10",
+  "3d10": "4d10",
+  "4d10": "4d12",
+  "4d12": "4d12",
+};
+const PREVIOUS_DAMAGE: Readonly<Record<string, string>> = {
+  "1": "1",
+  "1d2": "1",
+  "1d3": "1d2",
+  "1d4": "1d3",
+  "1d6": "1d4",
+  "1d8": "1d6",
+  "2d4": "1d6",
+  "1d10": "1d8",
+  "1d12": "1d10",
+  "2d6": "1d10",
+  "3d4": "1d10",
+  "2d8": "2d6",
+  "2d10": "2d8",
+  "3d6": "1d12",
+  "4d6": "3d6",
+};
 
-// Reduz o dado de dano em um passo (ex.: 1d4 → 1d3). Devolve null quando o
-// valor não está na escada simples de dados.
-export function reduceDamageStep(damage: string, steps = 1) {
-  const index = damageSteps.indexOf(damage);
+// Aumenta (ou, com passos negativos, reduz) o dano. Devolve null quando a
+// tabela não traz o valor.
+export function shiftDamageStep(damage: string, steps: number) {
+  const table = steps < 0 ? PREVIOUS_DAMAGE : NEXT_DAMAGE;
+  let result: string | undefined = damage;
 
-  return index < 0 ? null : damageSteps[Math.max(0, index - steps)]!;
+  for (let step = 0; step < Math.abs(steps) && result; step += 1) {
+    result = table[result];
+  }
+
+  return result && result in NEXT_DAMAGE ? result : null;
 }
 
 // Item de catálogo de uma entrada do inventário (arma, item geral ou outro).
@@ -637,7 +681,7 @@ export function describeEquipmentUse({
     lines.push(
       hasStones
         ? `Funda com pedras: dano ${sling.damage}.`
-        : `Funda sem pedras adequadas: dano ${reduceDamageStep(sling.damage!, sling.improperAmmunitionDamageSteps)} (um passo abaixo de ${sling.damage}).`,
+        : `Funda sem pedras adequadas: dano ${shiftDamageStep(sling.damage!, -sling.improperAmmunitionDamageSteps!)} (um passo abaixo de ${sling.damage}).`,
     );
   }
 
