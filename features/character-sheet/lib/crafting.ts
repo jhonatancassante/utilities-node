@@ -1,6 +1,7 @@
 import { craftMatches } from "@/features/character-sheet/lib/rules/craft.ts";
 import {
   calculateSuperiorItemCrafting,
+  calculateSuperiorItemPrice,
   getCompatibleMaterials,
   getSuperiorItemPriceIncrease,
 } from "@/features/character-sheet/lib/rules/equipment.ts";
@@ -223,19 +224,23 @@ export function getSuperiorCrafting(
   const gains = (again: "cheaper" | "faster") =>
     learnedTwice && others.some((other) => other.again === again);
 
-  return {
-    maximum: Math.max(
-      inventor,
-      ...others.map(({ extraPrefix }) =>
-        extraPrefix
-          ? Math.min(
-              4,
-              new Set(abilities.filter((id) => id.startsWith(extraPrefix)))
-                .size,
-            )
-          : 1,
-      ),
+  const maximum = Math.max(
+    inventor,
+    ...others.map(({ extraPrefix }) =>
+      extraPrefix
+        ? Math.min(
+            4,
+            new Set(abilities.filter((id) => id.startsWith(extraPrefix))).size,
+          )
+        : 1,
     ),
+  );
+  // Gênio Inovador: uma melhoria a mais, de graça, e um segundo material.
+  const genius = maximum > 0 && abilities.includes("innovative-genius");
+
+  return {
+    maximum: genius ? maximum + 1 : maximum,
+    genius,
     cheaper: gains("cheaper"),
     faster: gains("faster"),
   };
@@ -250,39 +255,89 @@ export const getCraftMaterials = (item: CraftableItem) =>
       })
     : [];
 
-// Preço, matéria-prima, CD e tempo para fabricar o item. O material especial é uma
-// das `improvements`.
+// Quantas unidades de um consumível saem num teste só, quantas delas sem o –5 e
+// quantas pagam matéria-prima (p. 121; pratos especiais, p. 162).
+export function getCraftQuantity(
+  { category, consumable }: Pick<CraftableItem, "category" | "consumable">,
+  abilities: readonly string[],
+) {
+  if (!consumable) {
+    return { maximum: 1, withoutPenalty: 1, paysOnce: false };
+  }
+
+  if (category === "food") {
+    // Água no Feijão e Gororoba.
+    const heartyMeal = abilities.includes("hearty-meal");
+
+    return {
+      maximum: 5,
+      withoutPenalty: heartyMeal ? 5 : abilities.includes("slop") ? 2 : 1,
+      paysOnce: heartyMeal,
+    };
+  }
+
+  // Síntese Rápida: o dobro de doses de itens alquímicos.
+  return CATEGORY_CRAFTS[category] === "alchemist" &&
+    abilities.includes("rapid-synthesis")
+    ? { maximum: 4, withoutPenalty: 2, paysOnce: false }
+    : { maximum: 2, withoutPenalty: 1, paysOnce: false };
+}
+
+// Preço, matéria-prima, CD e tempo para fabricar o item. Cada material especial é uma
+// das `improvements`; `paidUnits` é por quantas unidades se paga matéria-prima.
 export function planCrafting(
   item: CraftableItem,
   {
     improvements = 0,
-    materialId,
+    materialIds = [],
+    paidUnits = 1,
+    genius = false,
     cheaper = false,
     faster = false,
   }: {
     improvements?: number;
-    materialId?: string;
+    materialIds?: readonly string[];
+    paidUnits?: number;
+    genius?: boolean;
     cheaper?: boolean;
     faster?: boolean;
   },
 ) {
-  const plan = calculateSuperiorItemCrafting({
-    basePrice: item.price,
-    improvementCount: improvements,
+  // A grátis se soma a um item que já é superior: nunca é a única.
+  const paid = genius && improvements > 1 ? improvements - 1 : improvements;
+  const kind = {
     itemCategory: item.category,
     armorCategory: item.armorCategory,
+  };
+  const [materialId, secondMaterialId] = materialIds;
+  const { price, difficultyClass } = calculateSuperiorItemCrafting({
+    ...kind,
+    basePrice:
+      item.price +
+      calculateSuperiorItemPrice({
+        ...kind,
+        basePrice: 0,
+        improvementCount: 0,
+        materialId: secondMaterialId,
+      }),
+    improvementCount: paid,
     materialId,
     baseDifficultyClass: item.difficulty,
   });
-  const improvementPrice = getSuperiorItemPriceIncrease(improvements);
+  const improvementPrice = getSuperiorItemPriceIncrease(paid);
 
   return {
-    ...plan,
-    craftingCost: cheaper
-      ? Math.floor((plan.price - improvementPrice) / 3 + improvementPrice / 4)
-      : plan.craftingCost,
+    price,
+    difficultyClass,
+    craftingCost: Math.floor(
+      cheaper
+        ? (price - improvementPrice) / 3 + improvementPrice / 4
+        : (price * paidUnits) / 3,
+    ),
     time: item.consumable
-      ? "1 dia"
+      ? item.category === "food"
+        ? "1 hora"
+        : "1 dia"
       : improvements === 0
         ? "1 semana"
         : faster

@@ -25,7 +25,7 @@ import {
 import AdjustmentField from "@/features/character-sheet/components/AdjustmentField";
 import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import RestDialog from "@/features/character-sheet/components/RestDialog";
-import { signed } from "@/features/character-sheet/lib/labels.ts";
+import { describeAdjustment } from "@/features/character-sheet/lib/labels.ts";
 import type { RestContext } from "@/features/character-sheet/lib/rules/rest.ts";
 import {
   adjust,
@@ -35,12 +35,8 @@ import {
   getDeathThreshold,
   getLifeStatus,
   toPoints,
-  type Adjustment,
   type Vitals,
 } from "@/features/character-sheet/lib/vitals.ts";
-
-const describe = ({ amount, replaces }: Adjustment, unit: string) =>
-  replaces ? `${unit} em ${amount}` : `${signed(amount)} ${unit}`;
 
 // PV e PM da mesa: dano, cura, gasto, temporários, descanso e desfazer.
 function VitalsCard({
@@ -133,7 +129,7 @@ function VitalsCard({
             label="PV"
             onApply={(adjustment) =>
               onChange(
-                describe(adjustment, "PV"),
+                describeAdjustment(adjustment, "PV"),
                 adjustment.replaces
                   ? {
                       ...vitals,
@@ -150,7 +146,7 @@ function VitalsCard({
           <AdjustmentField
             label="PV temporários"
             onApply={(adjustment) =>
-              onChange(describe(adjustment, "PV temporários"), {
+              onChange(describeAdjustment(adjustment, "PV temporários"), {
                 ...vitals,
                 temporaryHitPoints: toPoints(
                   adjust(vitals.temporaryHitPoints, adjustment),
@@ -169,7 +165,7 @@ function VitalsCard({
               }
 
               return onChange(
-                describe(adjustment, "PM"),
+                describeAdjustment(adjustment, "PM"),
                 replaces
                   ? { ...vitals, manaLost: toPoints(mana - amount) }
                   : changeMana(vitals, amount, mana),
@@ -179,7 +175,7 @@ function VitalsCard({
           <AdjustmentField
             label="PM temporários"
             onApply={(adjustment) =>
-              onChange(describe(adjustment, "PM temporários"), {
+              onChange(describeAdjustment(adjustment, "PM temporários"), {
                 ...vitals,
                 temporaryMana: toPoints(
                   adjust(vitals.temporaryMana, adjustment),

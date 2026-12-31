@@ -14,6 +14,7 @@ import NumberField from "@/features/character-sheet/components/NumberField";
 import RollResult from "@/features/character-sheet/components/RollResult";
 import {
   getCraftMaterials,
+  getCraftQuantity,
   getCraftToolBonus,
   getSuperiorCrafting,
   isImprovable,
@@ -42,6 +43,8 @@ function CraftDialog({
   const [itemKey, setItemKey] = useState(items[0]!.key);
   const [improvements, setImprovements] = useState(0);
   const [materialId, setMaterialId] = useState("");
+  const [secondMaterialId, setSecondMaterialId] = useState("");
+  const [units, setUnits] = useState(1);
   const [bonus, setBonus] = useState("");
   const [die, setDie] = useState<number | null>(null);
   const matches = items.filter(({ name }) =>
@@ -55,19 +58,31 @@ function CraftDialog({
   const { skill } = item;
   const materials = getCraftMaterials(item);
   const material = materials.find(({ id }) => id === materialId);
-  // O material especial conta como melhoria, e o limite é de quatro.
-  const materialCount = material ? 1 : 0;
-  const others = isImprovable(item)
-    ? Math.min(improvements, 4 - materialCount)
-    : 0;
-  const count = others + materialCount;
-  // Entre as habilidades vai a origem, que também pode ensinar a fazer melhorias.
-  const superior = getSuperiorCrafting(item, context.rest.abilities);
+  // Entre as habilidades vai a origem, que também muda a fabricação.
+  const { abilities } = context.rest;
+  const superior = getSuperiorCrafting(item, abilities);
+  const secondMaterials =
+    superior.genius && material
+      ? materials.filter((other) => other !== material)
+      : [];
+  const secondMaterial = secondMaterials.find(
+    ({ id }) => id === secondMaterialId,
+  );
+  // Cada material especial conta como melhoria.
+  const materialIds = [material, secondMaterial].flatMap((entry) =>
+    entry ? [entry.id] : [],
+  );
+  const maximumOthers = (superior.genius ? 5 : 4) - materialIds.length;
+  const others = isImprovable(item) ? Math.min(improvements, maximumOthers) : 0;
+  const count = others + materialIds.length;
   const canCraft = count <= superior.maximum;
+  const batch = getCraftQuantity(item, abilities);
+  const quantity = Math.min(units, batch.maximum);
   const plan = planCrafting(item, {
     ...superior,
     improvements: count,
-    materialId: material?.id,
+    materialIds,
+    paidUnits: batch.paysOnce ? 1 : quantity,
   });
   const toolBonus = getCraftToolBonus({
     hasTools: context.hasCraftTools,
@@ -80,6 +95,10 @@ function CraftDialog({
         ? "Instrumentos de ofício"
         : "Sem instrumentos de ofício",
       value: toolBonus,
+    },
+    {
+      label: `${quantity} unidades de uma vez`,
+      value: quantity > batch.withoutPenalty ? -5 : 0,
     },
     { label: "Ajuste", value: Math.trunc(Number(bonus)) || 0 },
   ];
@@ -101,7 +120,13 @@ function CraftDialog({
                 total={total}
                 dice={[die]}
                 parts={parts}
-                note={success ? "Passou: item fabricado!" : "Falhou."}
+                note={
+                  !success
+                    ? "Falhou."
+                    : quantity > 1
+                      ? `Passou: ${quantity} unidades fabricadas!`
+                      : "Passou: item fabricado!"
+                }
               />
             )}
           </div>
@@ -158,6 +183,40 @@ function CraftDialog({
             ))}
           </SelectField>
         )}
+        {secondMaterials.length > 0 && (
+          <SelectField
+            label="Segundo material especial"
+            value={secondMaterial?.id ?? ""}
+            onChange={(event) => {
+              setSecondMaterialId(event.target.value);
+              setDie(null);
+            }}
+          >
+            <option value="">Nenhum</option>
+            {secondMaterials.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {batch.maximum > 1 && (
+          <SelectField
+            label="Quantidade"
+            value={quantity}
+            onChange={(event) => {
+              setUnits(Number(event.target.value));
+              setDie(null);
+            }}
+          >
+            {Array.from({ length: batch.maximum }, (_, index) => (
+              <option key={index} value={index + 1}>
+                {index + 1}
+                {index + 1 > batch.withoutPenalty && " (-5 no teste)"}
+              </option>
+            ))}
+          </SelectField>
+        )}
         {isImprovable(item) && (
           <SelectField
             label={material ? "Outras melhorias" : "Melhorias"}
@@ -167,7 +226,7 @@ function CraftDialog({
               setDie(null);
             }}
           >
-            {Array.from({ length: 5 - materialCount }, (_, value) => (
+            {Array.from({ length: maximumOthers + 1 }, (_, value) => (
               <option key={value} value={value}>
                 {value || "Nenhuma"}
               </option>
@@ -177,7 +236,10 @@ function CraftDialog({
       </div>
       <FactList
         facts={[
-          ["Preço do item", money(plan.price)],
+          [
+            quantity > 1 ? "Preço de cada um" : "Preço do item",
+            money(plan.price),
+          ],
           [
             superior.cheaper ? "Matéria-prima" : "Matéria-prima (um terço)",
             money(plan.craftingCost),
@@ -192,6 +254,9 @@ function CraftDialog({
           ],
         ]}
       />
+      {superior.genius && count > 1 && (
+        <p>Uma das melhorias já está de graça, pelo Gênio Inovador.</p>
+      )}
       {!canCraft && (
         <Alert role="status">
           <AlertDescription>

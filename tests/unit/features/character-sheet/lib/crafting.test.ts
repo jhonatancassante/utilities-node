@@ -1,6 +1,7 @@
 import {
   craftableItems,
   getCraftMaterials,
+  getCraftQuantity,
   getCraftToolBonus,
   getCraftableItems,
   getSuperiorCrafting,
@@ -117,7 +118,7 @@ describe("features/character-sheet/lib/crafting.ts", () => {
       expect(
         planCrafting(itemByKey("weapon:longsword"), {
           improvements: 1,
-          materialId: "adamant",
+          materialIds: ["adamant"],
         }),
       ).toEqual({
         price: 3315,
@@ -125,6 +126,84 @@ describe("features/character-sheet/lib/crafting.ts", () => {
         difficultyClass: 25,
         time: "1 mês",
       });
+    });
+  });
+
+  describe("Gênio Inovador", () => {
+    const abilities = ["craft-superior-item-4", "innovative-genius"];
+
+    test("Cinco melhorias pelo preço e pela CD de quatro", () => {
+      const superior = getSuperiorCrafting({ category: "weapon" }, abilities);
+      const sword = itemByKey("weapon:longsword");
+
+      expect(superior).toMatchObject({ maximum: 5, genius: true });
+      expect(
+        planCrafting(sword, { ...superior, improvements: 5 }),
+      ).toMatchObject({ price: 18015, difficultyClass: 40 });
+      // Uma só ainda é paga: o item precisa já ser superior.
+      expect(planCrafting(sword, { ...superior, improvements: 1 }).price).toBe(
+        315,
+      );
+      // Dois materiais são duas melhorias, e se paga o preço dos dois.
+      expect(
+        planCrafting(sword, {
+          ...superior,
+          improvements: 2,
+          materialIds: ["adamant", "mithral"],
+        }).price,
+      ).toBe(15 + 300 + 3000 + 1500);
+    });
+
+    test("Não ensina a fazer itens superiores", () => {
+      expect(
+        getSuperiorCrafting({ category: "weapon" }, ["innovative-genius"]),
+      ).toMatchObject({ maximum: 0, genius: false });
+    });
+  });
+
+  describe(".getCraftQuantity()", () => {
+    const quantity = (
+      category: string,
+      consumable: boolean,
+      ...abilities: string[]
+    ) => {
+      const { maximum, withoutPenalty, paysOnce } = getCraftQuantity(
+        { category, consumable },
+        abilities,
+      );
+
+      return [maximum, withoutPenalty, paysOnce];
+    };
+
+    test("Uma unidade, duas com –5 e até cinco pratos", () => {
+      expect(quantity("weapon", false)).toEqual([1, 1, false]);
+      expect(quantity("ammunition", true)).toEqual([2, 1, false]);
+      expect(quantity("food", true)).toEqual([5, 1, false]);
+    });
+
+    test("As habilidades que tiram a penalidade", () => {
+      expect(quantity("food", true, "slop")).toEqual([5, 2, false]);
+      expect(quantity("food", true, "hearty-meal")).toEqual([5, 5, true]);
+      expect(quantity("poison", true, "rapid-synthesis")).toEqual([
+        4,
+        2,
+        false,
+      ]);
+      expect(quantity("ammunition", true, "rapid-synthesis")).toEqual([
+        2,
+        1,
+        false,
+      ]);
+    });
+
+    test("A matéria-prima é de todas, e um prato leva 1 hora", () => {
+      const poison = craftableItems.find(({ name }) => name === "Beladona")!;
+      const food = craftableItems.find(({ category }) => category === "food")!;
+
+      expect(planCrafting(poison, { paidUnits: 2 }).craftingCost).toBe(
+        Math.floor((poison.price * 2) / 3),
+      );
+      expect(planCrafting(food, {}).time).toBe("1 hora");
     });
   });
 
@@ -183,7 +262,7 @@ describe("features/character-sheet/lib/crafting.ts", () => {
           "forjador-virtude-do-forjador",
           "craft-superior-item-1",
         ]),
-      ).toEqual({ maximum: 1, cheaper: false, faster: true });
+      ).toMatchObject({ maximum: 1, cheaper: false, faster: true });
 
       const item = itemByKey("weapon:longsword");
       const superior = getSuperiorCrafting(weapon, [

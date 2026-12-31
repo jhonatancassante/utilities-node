@@ -45,6 +45,7 @@ import {
   newPartnerEntry,
 } from "@/features/character-sheet/lib/partner-options.ts";
 import {
+  describeAdjustment,
   getProficiencyLabel,
   signed,
 } from "@/features/character-sheet/lib/labels.ts";
@@ -484,19 +485,24 @@ function CharacterSheet({
     () => window.matchMedia(WIDE_SCREEN).matches,
     () => true,
   );
-  // Mudanças de PV e PM desde que a ficha abriu, para o "Desfazer".
-  const [history, setHistory] = useState<{ label: string; vitals: Vitals }[]>(
-    [],
-  );
+  // Mudanças de PV, PM e experiência desde que a ficha abriu, para o "Desfazer".
+  const [history, setHistory] = useState<
+    { label: string; vitals: Vitals; experience: number }[]
+  >([]);
   const { vitals } = draft;
+  const remember = (label: string) =>
+    setHistory([...history, { label, vitals, experience: draft.experience }]);
   const totalHitPoints = view.summaryHitPoints ?? null;
   const totalMana = view.summaryMana ?? null;
   const changeVitals = (label: string, next: Vitals) => {
-    setHistory([...history, { label, vitals }]);
+    remember(label);
     character.actions.set("vitals", next);
   };
   const undo = () => {
-    character.actions.set("vitals", history.at(-1)!.vitals);
+    const { vitals, experience } = history.at(-1)!;
+
+    character.actions.set("vitals", vitals);
+    character.actions.set("experience", experience);
     setHistory(history.slice(0, -1));
   };
   const nextExperience = getLevelExperience(sheet.level + 1);
@@ -509,7 +515,8 @@ function CharacterSheet({
       return `O nível ${sheet.level} começa em ${formatXp(minimum)}.`;
     }
 
-    return character.actions.set("experience", toPoints(experience));
+    remember(describeAdjustment(adjustment, "experiência"));
+    character.actions.set("experience", toPoints(experience));
   };
   const mana: ManaPool =
     totalMana === null

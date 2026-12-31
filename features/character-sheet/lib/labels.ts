@@ -1,3 +1,4 @@
+import type { Adjustment } from "@/features/character-sheet/lib/vitals.ts";
 import { heroesOfArtonRacePowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-powers.ts";
 import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
 import {
@@ -258,3 +259,9 @@ export const POWER_CATEGORY_LABELS: Readonly<Record<string, string>> = {
 // "+3", "-1" ou "0".
 export const signed = (value: number) =>
   value > 0 ? `+${value}` : String(value);
+
+// Como o "Desfazer" chama um ajuste: "+3 PV" ou "PV em 20".
+export const describeAdjustment = (
+  { amount, replaces }: Adjustment,
+  unit: string,
+) => (replaces ? `${unit} em ${amount}` : `${signed(amount)} ${unit}`);
