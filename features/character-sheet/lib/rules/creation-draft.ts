@@ -234,6 +234,8 @@ export type CharacterDraft = {
   skillSpecializations: Record<string, string | string[]>;
   // PV e PM perdidos e efeitos ligados na mesa.
   vitals: Vitals;
+  // Vale no mínimo a do nível: quem lê é `buildSheetView`.
+  experience: number;
 };
 
 type ListKey = {
@@ -382,6 +384,7 @@ export const initialDraft: CharacterDraft = {
   deformityPower: "",
   skillSpecializations: {},
   vitals: initialVitals,
+  experience: 0,
 };
 
 const withStartingEquipment = (

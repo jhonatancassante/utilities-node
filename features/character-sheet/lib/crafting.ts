@@ -1,7 +1,8 @@
-import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.ts";
+import { craftMatches } from "@/features/character-sheet/lib/rules/craft.ts";
 import {
   calculateSuperiorItemCrafting,
   getCompatibleMaterials,
+  getSuperiorItemPriceIncrease,
 } from "@/features/character-sheet/lib/rules/equipment.ts";
 import {
   inventoryOptions,
@@ -45,9 +46,6 @@ const CATEGORY_CRAFTS: Readonly<Record<string, string>> = {
   food: "cook",
   clothing: "tailor",
 };
-
-export const getItemCraft = ({ category }: Pick<CraftableItem, "category">) =>
-  CRAFT_OPTIONS.find(({ id }) => id === CATEGORY_CRAFTS[category])!;
 
 // Sem instrumentos de ofício, –5; o goblin Engenhoso não perde nada e ganha +2
 // com eles.
@@ -138,40 +136,157 @@ function toCraftable(option: InventoryOption): CraftableItem[] {
 
 export const craftableItems = inventoryOptions.flatMap(toCraftable);
 
-// Quantas melhorias o personagem sabe fazer: Fabricar Item Superior (p. 68).
-export function getMaximumImprovements(features: readonly string[]) {
-  return Math.max(
+export type CraftSkill = {
+  id: string;
+  name: string;
+  score: number | null | undefined;
+};
+
+// Ofício do Mosteiro: o artesão também faz vestuário, e itens com uma melhoria.
+const MONASTERY_CRAFT = "monastery-craft";
+
+// O que o personagem fabrica, cada item com a perícia usada. Ofício só se usa com
+// treinamento, e cada um tem as suas categorias (p. 121).
+export function getCraftableItems(
+  skills: readonly CraftSkill[],
+  abilities: readonly string[],
+) {
+  const findSkill = (craft: string) =>
+    skills.find(
+      ({ name, score }) => score != null && craftMatches(name, craft),
+    );
+
+  return craftableItems.flatMap((item) => {
+    const skill =
+      (item.category === "clothing" &&
+        abilities.includes(MONASTERY_CRAFT) &&
+        findSkill("artisan")) ||
+      findSkill(CATEGORY_CRAFTS[item.category]!);
+
+    return skill ? [{ ...item, skill }] : [];
+  });
+}
+
+// Só estas categorias recebem melhorias (p. 164).
+const IMPROVABLE_CATEGORIES = [
+  "weapon",
+  "armor",
+  "shield",
+  "tool",
+  "clothing",
+  "esoteric",
+];
+
+export const isImprovable = ({ category }: Pick<CraftableItem, "category">) =>
+  IMPROVABLE_CATEGORIES.includes(category);
+
+// Habilidades, além de Fabricar Item Superior (p. 68), que deixam fazer itens com
+// melhorias. `again` é o ganho de quem já aprendeu de outro jeito.
+const SUPERIOR_ABILITIES: readonly {
+  id: string;
+  categories: readonly string[];
+  // Cada poder com este começo, além do próprio, dá uma melhoria a mais.
+  extraPrefix?: string;
+  again?: "cheaper" | "faster";
+}[] = [
+  {
+    id: "hobgoblin-metallurgy",
+    categories: ["weapon", "armor"],
+    again: "cheaper",
+  },
+  { id: "armeiro-armado", categories: ["weapon"], again: "cheaper" },
+  {
+    id: "forjador-virtude-do-forjador",
+    categories: ["weapon"],
+    extraPrefix: "forjador-",
+    again: "faster",
+  },
+  { id: MONASTERY_CRAFT, categories: ["tool", "esoteric", "clothing"] },
+];
+
+// Quantas melhorias o personagem sabe pôr no item e o que ele economiza nelas.
+export function getSuperiorCrafting(
+  { category }: Pick<CraftableItem, "category">,
+  abilities: readonly string[],
+) {
+  const inventor = Math.max(
     0,
-    ...features.map((id) =>
+    ...abilities.map((id) =>
       Number(/^craft-superior-item-(\d)$/.exec(id)?.[1] ?? 0),
     ),
   );
+  const others = SUPERIOR_ABILITIES.filter(
+    ({ id, categories }) =>
+      abilities.includes(id) && categories.includes(category),
+  );
+  const learnedTwice = others.length + Math.min(inventor, 1) > 1;
+  const gains = (again: "cheaper" | "faster") =>
+    learnedTwice && others.some((other) => other.again === again);
+
+  return {
+    maximum: Math.max(
+      inventor,
+      ...others.map(({ extraPrefix }) =>
+        extraPrefix
+          ? Math.min(
+              4,
+              new Set(abilities.filter((id) => id.startsWith(extraPrefix)))
+                .size,
+            )
+          : 1,
+      ),
+    ),
+    cheaper: gains("cheaper"),
+    faster: gains("faster"),
+  };
 }
 
 export const getCraftMaterials = (item: CraftableItem) =>
-  getCompatibleMaterials({
-    itemCategory: item.category,
-    itemId: item.itemId,
-    armorCategory: item.armorCategory,
-  });
+  isImprovable(item)
+    ? getCompatibleMaterials({
+        itemCategory: item.category,
+        itemId: item.itemId,
+        armorCategory: item.armorCategory,
+      })
+    : [];
 
-// Preço, matéria-prima, CD e tempo para fabricar o item.
+// Preço, matéria-prima, CD e tempo para fabricar o item. O material especial é uma
+// das `improvements`.
 export function planCrafting(
   item: CraftableItem,
   {
     improvements = 0,
     materialId,
-  }: { improvements?: number; materialId?: string },
+    cheaper = false,
+    faster = false,
+  }: {
+    improvements?: number;
+    materialId?: string;
+    cheaper?: boolean;
+    faster?: boolean;
+  },
 ) {
+  const plan = calculateSuperiorItemCrafting({
+    basePrice: item.price,
+    improvementCount: improvements,
+    itemCategory: item.category,
+    armorCategory: item.armorCategory,
+    materialId,
+    baseDifficultyClass: item.difficulty,
+  });
+  const improvementPrice = getSuperiorItemPriceIncrease(improvements);
+
   return {
-    ...calculateSuperiorItemCrafting({
-      basePrice: item.price,
-      improvementCount: improvements,
-      itemCategory: item.category,
-      armorCategory: item.armorCategory,
-      materialId,
-      baseDifficultyClass: item.difficulty,
-    }),
-    time: item.consumable ? "1 dia" : improvements ? "1 mês" : "1 semana",
+    ...plan,
+    craftingCost: cheaper
+      ? Math.floor((plan.price - improvementPrice) / 3 + improvementPrice / 4)
+      : plan.craftingCost,
+    time: item.consumable
+      ? "1 dia"
+      : improvements === 0
+        ? "1 semana"
+        : faster
+          ? "15 dias"
+          : "1 mês",
   };
 }

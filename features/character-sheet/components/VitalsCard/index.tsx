@@ -1,9 +1,8 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
   BedIcon,
-  CheckIcon,
   CircleHelp,
   TriangleAlertIcon,
   Undo2Icon,
@@ -18,94 +17,30 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import AdjustmentField from "@/features/character-sheet/components/AdjustmentField";
 import CheckboxField from "@/features/character-sheet/components/CheckboxField";
 import RestDialog from "@/features/character-sheet/components/RestDialog";
 import { signed } from "@/features/character-sheet/lib/labels.ts";
 import type { RestContext } from "@/features/character-sheet/lib/rules/rest.ts";
 import {
+  adjust,
   changeHitPoints,
   changeMana,
   getAvailableMana,
   getDeathThreshold,
   getLifeStatus,
-  parseAdjustment,
+  toPoints,
+  type Adjustment,
   type Vitals,
 } from "@/features/character-sheet/lib/vitals.ts";
 
-// Campo que soma ou desconta: "-5" e Enter. `onApply` devolve o motivo quando não dá.
-function AdjustmentField({
-  label,
-  onApply,
-}: {
-  label: string;
-  onApply: (amount: number) => string | void;
-}) {
-  const id = useId();
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-
-    const amount = parseAdjustment(text);
-    const problem =
-      amount === null
-        ? "Comece com + ou -. Ex.: -5 ou +3."
-        : onApply(amount) || "";
-
-    setError(problem);
-    if (!problem) {
-      setText("");
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <Field data-invalid={Boolean(error)} className="gap-2">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <InputGroup>
-          <InputGroupInput
-            id={id}
-            value={text}
-            placeholder="Ex.: -5 ou +3"
-            autoComplete="off"
-            // O teclado numérico do iPhone não tem o sinal de menos.
-            inputMode="text"
-            enterKeyHint="done"
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${id}-error` : undefined}
-            onChange={(event) => {
-              setText(event.target.value);
-              setError("");
-            }}
-          />
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              type="submit"
-              size="icon-sm"
-              aria-label={`Aplicar em ${label}`}
-            >
-              <CheckIcon />
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
-        <FieldError id={`${id}-error`}>{error}</FieldError>
-      </Field>
-    </form>
-  );
-}
+const describe = ({ amount, replaces }: Adjustment, unit: string) =>
+  replaces ? `${unit} em ${amount}` : `${signed(amount)} ${unit}`;
 
 // PV e PM da mesa: dano, cura, gasto, temporários, descanso e desfazer.
 function VitalsCard({
@@ -163,7 +98,9 @@ function VitalsCard({
             >
               <p>
                 Digite <strong>-5</strong> e tecle Enter: a ficha já desconta 5.
-                Com <strong>+3</strong>, já soma 3. Vale para os quatro campos.
+                Com <strong>+3</strong>, já soma 3. Sem sinal, o número é o
+                valor novo: <strong>20</strong> deixa em 20. Vale para os quatro
+                campos.
               </p>
               <p>
                 O que você tira sai primeiro dos temporários. O que você soma
@@ -194,32 +131,37 @@ function VitalsCard({
         <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-4">
           <AdjustmentField
             label="PV"
-            onApply={(amount) =>
+            onApply={(adjustment) =>
               onChange(
-                `${signed(amount)} PV`,
-                changeHitPoints(
-                  vitals,
-                  amount,
-                  overflowing ? overflowLimit : 0,
-                ),
+                describe(adjustment, "PV"),
+                adjustment.replaces
+                  ? {
+                      ...vitals,
+                      hitPointsLost: toPoints(hitPoints - adjustment.amount),
+                    }
+                  : changeHitPoints(
+                      vitals,
+                      adjustment.amount,
+                      overflowing ? overflowLimit : 0,
+                    ),
               )
             }
           />
           <AdjustmentField
             label="PV temporários"
-            onApply={(amount) =>
-              onChange(`${signed(amount)} PV temporários`, {
+            onApply={(adjustment) =>
+              onChange(describe(adjustment, "PV temporários"), {
                 ...vitals,
-                temporaryHitPoints: Math.max(
-                  0,
-                  vitals.temporaryHitPoints + amount,
+                temporaryHitPoints: toPoints(
+                  adjust(vitals.temporaryHitPoints, adjustment),
                 ),
               })
             }
           />
           <AdjustmentField
             label="PM"
-            onApply={(amount) => {
+            onApply={(adjustment) => {
+              const { amount, replaces } = adjustment;
               const available = getAvailableMana(vitals, mana);
 
               if (-amount > available) {
@@ -227,17 +169,21 @@ function VitalsCard({
               }
 
               return onChange(
-                `${signed(amount)} PM`,
-                changeMana(vitals, amount, mana),
+                describe(adjustment, "PM"),
+                replaces
+                  ? { ...vitals, manaLost: toPoints(mana - amount) }
+                  : changeMana(vitals, amount, mana),
               );
             }}
           />
           <AdjustmentField
             label="PM temporários"
-            onApply={(amount) =>
-              onChange(`${signed(amount)} PM temporários`, {
+            onApply={(adjustment) =>
+              onChange(describe(adjustment, "PM temporários"), {
                 ...vitals,
-                temporaryMana: Math.max(0, vitals.temporaryMana + amount),
+                temporaryMana: toPoints(
+                  adjust(vitals.temporaryMana, adjustment),
+                ),
               })
             }
           />

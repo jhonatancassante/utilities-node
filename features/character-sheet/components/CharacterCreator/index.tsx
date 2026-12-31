@@ -94,8 +94,9 @@ type LoadErrors = { title: string; messages: string[] };
 
 type ImportedProgression = CharacterState["progression"] & { id: number };
 
-// A ficha salva e a da tela são iguais, a não ser pelos PV, PM e efeitos da mesa.
-function differsOnlyInVitals(
+// A ficha salva e a da tela são iguais, a não ser pelo que muda na mesa: PV, PM,
+// efeitos e experiência.
+function differsOnlyInTableState(
   savedText: string | null,
   current: Pick<CharacterState, "draft">,
 ) {
@@ -108,7 +109,11 @@ function differsOnlyInVitals(
   return (
     JSON.stringify({
       ...current,
-      draft: { ...current.draft, vitals: draft.vitals },
+      draft: {
+        ...current.draft,
+        vitals: draft.vitals,
+        experience: draft.experience,
+      },
     }) === savedText
   );
 }
@@ -187,7 +192,7 @@ function CharacterCreator() {
     return () => clearTimeout(timer);
   }, [hasUnsavedChanges, savedId, savedText, snapshotInput, saveLocalDraft]);
 
-  // Dano, PM gastos e efeitos da mesa se salvam sozinhos na conta. As outras
+  // Dano, PM gastos, efeitos e experiência se salvam sozinhos na conta. As outras
   // mudanças continuam esperando o "Salvar alterações".
   const canAutoSave =
     hasUnsavedChanges &&
@@ -196,7 +201,7 @@ function CharacterCreator() {
     saved.canSave &&
     currentText !== failedText &&
     saveState.status !== "saving" &&
-    differsOnlyInVitals(savedText, snapshotInput);
+    differsOnlyInTableState(savedText, snapshotInput);
   const autoSave = useEffectEvent(() => handleSave({ quiet: true }));
 
   useEffect(() => {

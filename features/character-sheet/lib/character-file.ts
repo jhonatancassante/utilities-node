@@ -41,7 +41,7 @@ import {
   getSourceName,
   SOURCE_BASE_BOOK,
 } from "@/features/character-sheet/lib/rules/data/index.ts";
-import { isVitals } from "@/features/character-sheet/lib/vitals.ts";
+import { isPoints, isVitals } from "@/features/character-sheet/lib/vitals.ts";
 
 // Saldo inicial de um nível, com os dados rolados quando houve rolagem.
 export type InitialMoneyState = {
@@ -330,6 +330,7 @@ const isPartnerOptions = fields({
 // com, por exemplo, um texto no lugar de uma lista faria a tela parar.
 const DRAFT_CHECKS: Partial<Record<keyof CharacterDraft, Check>> = {
   vitals: isVitals,
+  experience: isPoints,
   attributeRolls: recordOf(isNumber),
   baseAttributes: recordOf(isNumber),
   rolledAttributeAssignments: recordOf(isText),

@@ -552,6 +552,11 @@ describe("features/character-sheet/lib/character-file.ts", () => {
         "Tipo inválido no campo vitals.",
       ],
       [
+        "experiência negativa",
+        (s) => (s.draft.experience = -1),
+        "Tipo inválido no campo experience.",
+      ],
+      [
         "campo desconhecido",
         (s) => (s.draft.campoNovo = 1),
         "Campo desconhecido na ficha: campoNovo.",

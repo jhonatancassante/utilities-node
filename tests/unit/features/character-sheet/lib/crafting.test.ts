@@ -2,8 +2,8 @@ import {
   craftableItems,
   getCraftMaterials,
   getCraftToolBonus,
-  getItemCraft,
-  getMaximumImprovements,
+  getCraftableItems,
+  getSuperiorCrafting,
   planCrafting,
 } from "@/features/character-sheet/lib/crafting.ts";
 
@@ -11,11 +11,61 @@ const itemByKey = (key: string) =>
   craftableItems.find((item) => item.key === key)!;
 
 describe("features/character-sheet/lib/crafting.ts", () => {
-  describe(".getItemCraft()", () => {
-    test("Cada item do catálogo tem o seu Ofício", () => {
-      expect(craftableItems.filter((item) => !getItemCraft(item))).toEqual([]);
-      expect(getItemCraft(itemByKey("weapon:dagger")).id).toBe("armorer");
-      expect(getItemCraft({ category: "poison" }).id).toBe("alchemist");
+  describe(".getCraftableItems()", () => {
+    const skill = (name: string, score: number | null = 3) => ({
+      id: name,
+      name: `Ofício (${name})`,
+      score,
+    });
+    const categoriesOf = (names: string[], abilities: string[] = []) => [
+      ...new Set(
+        getCraftableItems(
+          names.map((name) => skill(name)),
+          abilities,
+        ).map(({ category, skill }) => `${category}: ${skill.id}`),
+      ),
+    ];
+
+    test("Cada Ofício só fabrica as suas categorias", () => {
+      expect(categoriesOf(["Armeiro"]).toSorted()).toEqual([
+        "ammunition: Armeiro",
+        "armor: Armeiro",
+        "shield: Armeiro",
+        "weapon: Armeiro",
+      ]);
+      expect(categoriesOf(["Armeiro", "Alquimista"])).toContain(
+        "poison: Alquimista",
+      );
+    });
+
+    test("Sem treinamento, ou com Ofício sem itens no livro, não há nada", () => {
+      expect(getCraftableItems([], [])).toEqual([]);
+      expect(getCraftableItems([skill("Armeiro", null)], [])).toEqual([]);
+      expect(categoriesOf(["Fazendeiro"])).toEqual([]);
+    });
+
+    test("Todo item do catálogo tem um Ofício que o fabrica", () => {
+      const names = [
+        "Armeiro",
+        "Artesão",
+        "Alquimista",
+        "Cozinheiro",
+        "Alfaiate",
+      ];
+
+      expect(
+        getCraftableItems(
+          names.map((name) => skill(name)),
+          [],
+        ),
+      ).toHaveLength(craftableItems.length);
+    });
+
+    test("O artesão do mosteiro também faz vestuário", () => {
+      expect(categoriesOf(["Artesão"])).not.toContain("clothing: Artesão");
+      expect(categoriesOf(["Artesão"], ["monastery-craft"])).toContain(
+        "clothing: Artesão",
+      );
     });
   });
 
@@ -62,6 +112,22 @@ describe("features/character-sheet/lib/crafting.ts", () => {
     });
   });
 
+  describe("Material especial", () => {
+    test("Espada longa de adamante: uma melhoria mais o preço do material", () => {
+      expect(
+        planCrafting(itemByKey("weapon:longsword"), {
+          improvements: 1,
+          materialId: "adamant",
+        }),
+      ).toEqual({
+        price: 3315,
+        craftingCost: 1105,
+        difficultyClass: 25,
+        time: "1 mês",
+      });
+    });
+  });
+
   describe("craftableItems", () => {
     test("Sem itens mágicos, animais, serviços e veículos", () => {
       const names = craftableItems.map(({ name }) => name);
@@ -80,18 +146,55 @@ describe("features/character-sheet/lib/crafting.ts", () => {
 
       expect(ids("weapon:longsword")).toContain("mithral");
       expect(ids("weapon:longsword")).not.toContain("tollon-wood");
+      expect(ids("ammunition:arrows")).toEqual([]);
     });
   });
 
-  describe(".getMaximumImprovements()", () => {
-    test("Com e sem a habilidade do inventor", () => {
-      expect(getMaximumImprovements(["merchant"])).toBe(0);
+  describe(".getSuperiorCrafting()", () => {
+    const maximum = (category: string, ...abilities: string[]) =>
+      getSuperiorCrafting({ category }, abilities).maximum;
+
+    test("Fabricar Item Superior vale para tudo; as outras, para a sua categoria", () => {
+      expect(maximum("weapon", "merchant")).toBe(0);
       expect(
-        getMaximumImprovements([
-          "craft-superior-item-1",
-          "craft-superior-item-3",
-        ]),
+        maximum("tool", "craft-superior-item-1", "craft-superior-item-3"),
       ).toBe(3);
+      expect(maximum("armor", "hobgoblin-metallurgy")).toBe(1);
+      expect(maximum("tool", "hobgoblin-metallurgy")).toBe(0);
+      expect(maximum("weapon", "armeiro-armado")).toBe(1);
+      expect(maximum("clothing", "monastery-craft")).toBe(1);
+      expect(
+        maximum(
+          "weapon",
+          "forjador-virtude-do-forjador",
+          "forjador-armamento-sagrado",
+        ),
+      ).toBe(2);
+    });
+
+    test("Quem aprende duas vezes gasta menos dinheiro ou tempo", () => {
+      const weapon = { category: "weapon" };
+
+      expect(getSuperiorCrafting(weapon, ["armeiro-armado"])).toMatchObject({
+        cheaper: false,
+      });
+      expect(
+        getSuperiorCrafting(weapon, [
+          "forjador-virtude-do-forjador",
+          "craft-superior-item-1",
+        ]),
+      ).toEqual({ maximum: 1, cheaper: false, faster: true });
+
+      const item = itemByKey("weapon:longsword");
+      const superior = getSuperiorCrafting(weapon, [
+        "hobgoblin-metallurgy",
+        "craft-superior-item-1",
+      ]);
+
+      // 15 da espada em ⅓ e 300 da melhoria em ¼.
+      expect(
+        planCrafting(item, { ...superior, improvements: 1 }).craftingCost,
+      ).toBe(80);
     });
   });
 });

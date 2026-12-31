@@ -17,12 +17,14 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 
+import ConfirmDialog from "@/components/ConfirmDialog";
 import StatCard from "@/components/StatCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AdjustmentField from "@/features/character-sheet/components/AdjustmentField";
 import AttacksCard from "@/features/character-sheet/components/AttacksCard";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
@@ -49,6 +51,7 @@ import {
 import { canLevelUp } from "@/features/character-sheet/lib/level-up.ts";
 import {
   buildSheetView,
+  getLevelExperience,
   needsInitialMoneyRoll,
   type SheetEntry,
 } from "@/features/character-sheet/lib/sheet-view.ts";
@@ -69,10 +72,14 @@ import {
 } from "@/features/character-sheet/lib/table-tools.ts";
 import type { PartnerSelection } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { getCharacterLevel } from "@/features/character-sheet/lib/rules/progression.ts";
 import {
+  adjust,
   changeMana,
   getAvailableMana,
   startTurn,
+  toPoints,
+  type Adjustment,
   type ManaPool,
   type Vitals,
 } from "@/features/character-sheet/lib/vitals.ts";
@@ -82,6 +89,8 @@ type SheetView = ReturnType<typeof buildSheetView>;
 
 const formatScore = (score: number | null | undefined) =>
   score == null ? "—" : signed(score);
+
+const formatXp = (experience: number) => experience.toLocaleString("pt-BR");
 
 const formatPoints = (total: number | null, lost: number) =>
   total === null ? "—" : `${total - lost}/${total}`;
@@ -467,6 +476,7 @@ function CharacterSheet({
   const hasCompanion = sheet.trainer.companions.length > 0;
   const [usesSkillId, setUsesSkillId] = useState<string | null>(null);
   const [testRoll, setTestRoll] = useState<TestRoll | null>(null);
+  const [confirmingLevel, setConfirmingLevel] = useState(false);
   // Em telas menores, informações e perícias viram duas abas.
   const [mobileView, setMobileView] = useState("info");
   const isWide = useSyncExternalStore(
@@ -488,6 +498,18 @@ function CharacterSheet({
   const undo = () => {
     character.actions.set("vitals", history.at(-1)!.vitals);
     setHistory(history.slice(0, -1));
+  };
+  const nextExperience = getLevelExperience(sheet.level + 1);
+  const canReachNext = getCharacterLevel(sheet.experience) > sheet.level;
+  const changeExperience = (adjustment: Adjustment) => {
+    const experience = adjust(sheet.experience, adjustment);
+    const minimum = getLevelExperience(sheet.level) ?? 0;
+
+    if (experience < minimum) {
+      return `O nível ${sheet.level} começa em ${formatXp(minimum)}.`;
+    }
+
+    return character.actions.set("experience", toPoints(experience));
   };
   const mana: ManaPool =
     totalMana === null
@@ -603,16 +625,37 @@ function CharacterSheet({
                 {sheet.name}
               </h2>
               <p>{sheet.subtitle}</p>
-              <p className="text-muted-foreground">
-                Nível {sheet.level}
-                {sheet.experience !== null &&
-                  ` (${sheet.experience.toLocaleString("pt-BR")} exp.)`}
+              <p className="text-muted-foreground">Nível {sheet.level}</p>
+              <div className="mt-1 w-40 max-w-full">
+                <AdjustmentField
+                  label="Experiência"
+                  value={formatXp(sheet.experience)}
+                  onApply={changeExperience}
+                />
+              </div>
+              <p
+                role="status"
+                className={cn(
+                  "text-sm",
+                  canReachNext
+                    ? "font-medium text-success"
+                    : "text-muted-foreground",
+                )}
+              >
+                {nextExperience === undefined
+                  ? "Nível máximo"
+                  : canReachNext
+                    ? `Já pode subir para o nível ${sheet.level + 1}!`
+                    : `Nível ${sheet.level + 1} com ${formatXp(nextExperience)}`}
               </p>
               {onLevelUp && (
                 <Button
                   className="mt-1"
+                  variant={canReachNext ? "default" : "outline"}
                   disabled={!canLevelUp(sheet.level)}
-                  onClick={onLevelUp}
+                  onClick={() =>
+                    canReachNext ? onLevelUp() : setConfirmingLevel(true)
+                  }
                 >
                   <ArrowUpIcon />
                   Subir de nível
@@ -844,10 +887,9 @@ function CharacterSheet({
             effects={effects}
             mana={mana}
             divineStatus={draft.divineStatus || 0}
-            craftSkills={view.summarySkillRows.filter(({ id }) =>
-              id.startsWith("craft"),
+            craftSkills={view.summarySkillRows.filter(
+              ({ id, trained }) => id.startsWith("craft") && trained,
             )}
-            onLevelUp={canLevelUp(sheet.level) ? onLevelUp : undefined}
           />
         </div>
 
@@ -916,6 +958,19 @@ function CharacterSheet({
         </Card>
       </div>
 
+      {onLevelUp && nextExperience !== undefined && (
+        <ConfirmDialog
+          open={confirmingLevel}
+          onOpenChange={setConfirmingLevel}
+          title={`Subir para o nível ${sheet.level + 1}?`}
+          confirmLabel="Subir de nível"
+          onConfirm={onLevelUp}
+        >
+          Ainda não há experiência para isso. Se continuar, ela muda de{" "}
+          {formatXp(sheet.experience)} para {formatXp(nextExperience)}, o mínimo
+          do nível {sheet.level + 1}.
+        </ConfirmDialog>
+      )}
       {testRoll && (
         <RollDialog
           {...testRoll}

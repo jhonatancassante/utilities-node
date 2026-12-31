@@ -23,8 +23,16 @@ export const initialVitals: Vitals = {
   activeEffects: [],
 };
 
-const isPoints = (value: unknown) =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) < 1e6;
+const MAX_POINTS = 999_999;
+
+export const isPoints = (value: unknown) =>
+  Number.isInteger(value) &&
+  (value as number) >= 0 &&
+  (value as number) <= MAX_POINTS;
+
+// Fora destes limites a ficha não abriria de novo.
+export const toPoints = (value: number) =>
+  Math.min(MAX_POINTS, Math.max(0, value));
 
 export function isVitals(value: unknown) {
   const { activeEffects, ...points } = (value ?? {}) as Partial<Vitals>;
@@ -39,13 +47,26 @@ export function isVitals(value: unknown) {
   );
 }
 
-// "-5" ou "+3"; `null` sem sinal ou com outra coisa. O travessão é o que alguns
-// teclados de celular escrevem no lugar do hífen.
-export function parseAdjustment(text: string) {
-  const [, sign, digits] = /^\s*([+\-−–])\s*(\d{1,4})\s*$/.exec(text) || [];
+// Com sinal, o quanto muda; sem ele, `replaces` diz que é o valor novo.
+export type Adjustment = { amount: number; replaces: boolean };
 
-  return sign ? Number(digits) * (sign === "+" ? 1 : -1) : null;
+// "-5", "+3" ou "1.000"; `null` com outra coisa. O travessão é o que alguns teclados
+// de celular escrevem no lugar do hífen.
+export function parseAdjustment(text: string): Adjustment | null {
+  const [, sign, digits] =
+    /^\s*([+\-−–]?)\s*(\d{1,6}|\d{1,3}\.\d{3})\s*$/.exec(text) || [];
+
+  if (!digits) {
+    return null;
+  }
+
+  const amount = Number(digits.replace(".", ""));
+
+  return { amount: sign && sign !== "+" ? -amount : amount, replaces: !sign };
 }
+
+export const adjust = (current: number, { amount, replaces }: Adjustment) =>
+  replaces ? amount : current + amount;
 
 // Os temporários são os primeiros a serem gastos (p. 106).
 const spend = (temporary: number, amount: number) => {
@@ -67,7 +88,7 @@ export function changeHitPoints(
     return {
       ...vitals,
       temporaryHitPoints: temporary,
-      hitPointsLost: vitals.hitPointsLost + rest,
+      hitPointsLost: toPoints(vitals.hitPointsLost + rest),
     };
   }
 

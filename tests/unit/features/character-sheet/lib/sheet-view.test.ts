@@ -342,6 +342,25 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
     });
   });
 
+  describe(".buildSheetView() experience", () => {
+    test("A guardada, ou a do nível quando ela é menor", () => {
+      const experienceOf = (experience: number, level: number) => {
+        const character = makeSheetCharacter();
+
+        return buildSheetView({
+          ...character,
+          draft: { ...character.draft, experience },
+          view: { ...character.view, summaryLevel: level },
+        }).experience;
+      };
+
+      expect(experienceOf(0, 1)).toBe(0);
+      expect(experienceOf(900, 1)).toBe(900);
+      expect(experienceOf(900, 2)).toBe(1000);
+      expect(experienceOf(1100, 2)).toBe(1100);
+    });
+  });
+
   describe(".getLevelExperience()", () => {
     test("Com nível dentro e fora da tabela", () => {
       expect(getLevelExperience(2)).toBe(1000);

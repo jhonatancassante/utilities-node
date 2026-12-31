@@ -470,12 +470,7 @@ function drawVitals(
   });
   const rows = (
     [
-      [
-        "Experiência",
-        model.experience === null || model.experience === undefined
-          ? "—"
-          : `${model.experience.toLocaleString("pt-BR")} XP`,
-      ],
+      ["Experiência", `${model.experience.toLocaleString("pt-BR")} XP`],
       ["Tamanho", model.size],
       ...model.movement.map((row) => [row.label, `${row.meters} m`]),
     ] as [label: string, value: string][]

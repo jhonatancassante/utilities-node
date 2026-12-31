@@ -25,11 +25,13 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 
 ## Rolagens e ferramentas de mesa
 
-Na ficha pronta, o botão com o ícone de dados rola os testes. A ficha não guarda os resultados, só os PV, os PM e os efeitos ligados (`draft.vitals`). O PDF continua com os totais.
+Na ficha pronta, o botão com o ícone de dados rola os testes. A ficha não guarda os resultados, só os PV, os PM e os efeitos ligados (`draft.vitals`) e a experiência (`draft.experience`). O PDF continua com os totais.
 
 As janelas calculam tudo o que a ficha sabe. O que depende da cena (flanquear, gastar PM) vira uma chave, que só aparece para quem tem a habilidade e já mostra o bônus e o custo. Os campos de digitar ficam fechados em "Ajustar à mão" (`components/ManualAdjustments`).
 
 - **PV e PM** (`components/VitalsCard` e `lib/vitals.ts`): a ficha guarda quanto foi **perdido**, não o atual. Por isso uma ficha antiga abre inteira e subir de nível aumenta o atual junto com o total. Os temporários são gastos primeiro (p. 106). Com 0 PV ou menos o personagem sangra, e morre com –10 ou metade negativa do total, o que for mais baixo (p. 236). "Desfazer" volta as mudanças feitas desde que a ficha abriu.
+- **Campos de ajuste** (`components/AdjustmentField`): `-5` desconta, `+3` soma e `20` troca o valor.
+- **Experiência:** fica no cabeçalho e vale no mínimo a do nível (`buildSheetView`). Por isso subir de nível não grava nada nela, e desistir no meio volta ao número de antes. Com o bastante para o próximo nível, a ficha avisa e o botão "Subir de nível" muda de cor; sem o bastante, ele pede confirmação, mas não bloqueia.
 - **Descanso** (`components/RestDialog` e `lib/rules/rest.ts`): condição, comida e cuidados. O que muda o descanso sempre (raça, poder, origem) entra sozinho; o que depende da noite é uma chave de `restRules`.
 - **Gasto de PM:** as janelas recebem um `ManaPool`. Rolar um ataque, lançar uma magia ou ligar uma habilidade num teste desconta os PM, e a janela diz quanto falta quando não dá.
 - **Efeitos ativos:** habilidade com `lasts: true` (as de ataque em `activeAttackRules`, as demais em `data/lasting-effects.ts`) fica no cartão de ataques, é paga ao ligar e vale até ser desligada ou até o descanso. Ela pode mudar ataque, dano, Defesa, perícias e atributos e dar pontos temporários; o que a ficha não soma, como redução de dano, vai em `note`.
@@ -37,7 +39,8 @@ As janelas calculam tudo o que a ficha sabe. O que depende da cena (flanquear, g
 - **Atributos e perícias** (`components/RollDialog`): 1d20 mais o valor da ficha e as habilidades de `getTestBoosts`. Um 20 no dado é sempre sucesso e um 1 é sempre falha (p. 221). Perícia que exige treinamento fica sem rolagem para quem não é treinado.
 - **Ataques** (`components/AttacksCard` e `components/AttackDialog`): armas do inventário, escudo, arma natural e ataque desarmado. Um botão rola o ataque e o dano, com o crítico. `lib/rules/attacks.ts` faz a conta e `lib/rules/data/attack-effects.ts` lista as habilidades: `passiveAttackRules` valem sempre e `activeAttackRules` são as chaves. No crítico só os dados da arma são multiplicados (p. 230).
 - **Magias** (`components/SpellDialog`): custo, limite, CD e dados já com esotéricos, itens mágicos, linhagens e poderes (`lib/rules/data/spell-effects.ts`). Um botão rola os testes que a magia pede (armadura, foco, concentração, Usurpar) e, se passar, os dados.
-- **Ferramentas de mesa** (`components/TableTools`): Forma Selvagem (só para quem tem o poder), fabricar item (`lib/crafting.ts`, com o Ofício certo e a penalidade por falta de instrumentos), nível pela experiência e desafio divino (só para deuses menores).
+- **Ferramentas de mesa** (`components/TableTools`): Forma Selvagem (só para quem tem o poder), fabricar item (só para quem é treinado em um Ofício que fabrica algo) e desafio divino (só para deuses menores). Sem nenhuma, o cartão não aparece.
+- **Fabricar item** (`components/CraftDialog` e `lib/crafting.ts`): lista só o que os Ofícios do personagem fazem (p. 121), com a penalidade por falta de instrumentos. Melhorias e materiais especiais mostram preço, CD e tempo para todos, mas a rolagem exige Fabricar Item Superior ou outra habilidade de `SUPERIOR_ABILITIES` (p. 166).
 
 Item, poder ou habilidade nova que mexa num ataque ou numa magia entra como uma linha nessas duas tabelas.
 
@@ -57,7 +60,7 @@ Item, poder ou habilidade nova que mexa num ataque ou numa magia entra como uma 
 - `lib/character-file.ts`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida, id inexistente e escolha em formato errado (`DRAFT_CHECKS`): um texto no lugar de uma lista faria a tela parar. É o mesmo conteúdo guardado no banco.
 - `lib/character-pdf-model.ts` e `lib/character-pdf.ts`: PDF no navegador com pdf-lib, nas versões resumida (só nomes) e completa (com descrições). A página 1 traz a experiência (acima de Tamanho), o equipamento, os parceiros e montarias e, logo depois, Carga e Dinheiro; a versão completa detalha os parceiros nas páginas seguintes. Parceiros e montarias também aparecem na ficha em tela, em abas próprias abaixo do card de Defesa/Poderes/Magias/Equipamento (`buildPartnerGroups`).
 - Personagens salvos (só logados): `models/character.ts` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.ts` e `components/SavedCharacters` formam a lista "Meus personagens".
-- Numa ficha já salva na conta, mudar só os PV, os PM e os efeitos salva sozinho depois de 2 segundos (`differsOnlyInVitals`, em `components/CharacterCreator`). Qualquer outra mudança espera o "Salvar alterações".
+- Numa ficha já salva na conta, mudar só os PV, os PM, os efeitos e a experiência salva sozinho depois de 2 segundos (`differsOnlyInTableState`, em `components/CharacterCreator`). Qualquer outra mudança espera o "Salvar alterações".
 - `hooks/use-local-draft.ts`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.
 - Ao mudar o formato de forma incompatível, aumente `SCHEMA_VERSION` e escreva a conversão das versões antigas antes de recusá-las.
 

@@ -1,4 +1,5 @@
 import {
+  adjust,
   changeHitPoints,
   changeMana,
   getAvailableMana,
@@ -8,17 +9,40 @@ import {
   isVitals,
   parseAdjustment,
   startTurn,
+  toPoints,
 } from "@/features/character-sheet/lib/vitals.ts";
 
 describe("features/character-sheet/lib/vitals.ts", () => {
   describe(".parseAdjustment()", () => {
-    test("Só aceita número com sinal", () => {
-      expect(["-5", " + 3 ", "−2", "–2"].map(parseAdjustment)).toEqual([
-        -5, 3, -2, -2,
-      ]);
+    test("Com sinal soma ou tira; sem sinal troca o valor", () => {
       expect(
-        ["5", "", "-", "+1.5", "1d6", "--5", "-12345"].map(parseAdjustment),
-      ).toEqual(Array(7).fill(null));
+        ["-5", " + 3 ", "−2", "–2"].map((text) => parseAdjustment(text)),
+      ).toEqual([-5, 3, -2, -2].map((amount) => ({ amount, replaces: false })));
+      expect(["5", "0", "1.000", "190000"].map(parseAdjustment)).toEqual(
+        [5, 0, 1000, 190000].map((amount) => ({ amount, replaces: true })),
+      );
+      expect(adjust(900, { amount: 200, replaces: false })).toBe(1100);
+      expect(adjust(900, { amount: 200, replaces: true })).toBe(200);
+    });
+
+    test("Com o que não é número", () => {
+      expect(
+        ["", "-", "+1.5", "1.00", "1,5", "1d6", "--5", "1234567"].map(
+          parseAdjustment,
+        ),
+      ).toEqual(Array(8).fill(null));
+    });
+  });
+
+  describe(".toPoints()", () => {
+    test("Fica no que a ficha aceita ao abrir", () => {
+      expect([-3, 7, 2e6].map(toPoints)).toEqual([0, 7, 999999]);
+      const huge = changeHitPoints(
+        changeHitPoints(initialVitals, -999999),
+        -999999,
+      );
+
+      expect(isVitals(huge)).toBe(true);
     });
   });
 

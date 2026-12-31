@@ -1399,7 +1399,10 @@ export function buildSheetView(character: SheetCharacter) {
     imageUrl: draft.imageUrl,
     subtitle: `${selectedRace?.name || "Raça"} · ${view.summaryClassLabel}`,
     level: view.summaryLevel,
-    experience: getLevelExperience(view.summaryLevel) ?? null,
+    experience: Math.max(
+      draft.experience,
+      getLevelExperience(view.summaryLevel) ?? 0,
+    ),
     money: getCharacterMoney(character),
     size: SIZE_LABELS[stats?.size as string] || "—",
     movement: buildMovementRows(stats?.movement),
